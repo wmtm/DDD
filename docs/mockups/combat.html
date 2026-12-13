@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette écran de combat</title>
+<meta name="claude:search" content="Maquette jouable d'un écran de combat pour un jeu de cartes tactique sur grille isométrique. On joue deux héros contre un boss golem et ses diablotins : on choisit une carte dans la main, on vise une cible, on se déplace avec les PM et on termine le tour. Ambiance de donjon sombre, cartes colorées par type, journal d'événements. Proche d'un Slay the Spire sur plateau isométrique de type tactique.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14111b;--panel:#1f1a2b;--panel2:#2a2339;--line:#3a3150;--ink:#ece8f3;--mute:#a59fb3;--torch:#ff6b3d;
+--atk:#e5484d;--def:#3b82f6;--cmp:#ca8a04;--rea:#a855f7;--hp:#e5484d;--blk:#60a5fa}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--torch);outline-offset:2px}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr) 290px;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 16px;background:#1a1524;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:22px}
+.note{font-size:13px;color:var(--mute)}
+.order{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
+.ini{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;font-size:13px}
+.ini.on{border-color:var(--torch);background:#3a2230}
+.ini.dead{opacity:.4;text-decoration:line-through}
+.ini svg{width:26px;height:26px;border-radius:50%;background:var(--panel2)}
+.round{font:700 15px "Chakra Petch",sans-serif;color:var(--torch)}
+aside{background:var(--panel);padding:14px;overflow:auto}
+aside.left{border-right:1px solid var(--line)}
+aside.log{border-left:1px solid var(--line)}
+.board{position:relative;background:radial-gradient(ellipse at 50% 45%,#2c2340 0%,#0f0c15 75%);overflow:hidden}
+.board svg{position:absolute;inset:0;width:100%;height:100%}
+#fx{pointer-events:none}
+.hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:13px;color:#d9d1e8;background:#0009;border-radius:8px;padding:6px 10px;pointer-events:none;width:max-content;max-width:calc(100% - 24px)}
+.tile{cursor:default}
+.tile.reach{cursor:pointer}
+.unit{cursor:pointer}
+@keyframes pulse{50%{opacity:.35}}
+.tgt{animation:pulse 1s infinite}
+@keyframes up{from{transform:translateY(0);opacity:1}to{transform:translateY(-46px);opacity:0}}
+.float{animation:up 1.1s ease-out forwards;font:700 30px "Chakra Petch",sans-serif;paint-order:stroke;stroke:#0b0910;stroke-width:5px}
+.who{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.who svg{width:64px;height:64px;background:var(--panel2);border-radius:12px;flex:none}
+.who h2{font-size:22px}
+.who .sub{font-size:13px;color:var(--mute)}
+.stat{margin-bottom:10px}
+.stat .l{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:3px}
+.stat .l b{color:var(--ink);font-weight:600}
+.meter{height:12px;background:var(--panel2);border-radius:6px;overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.pips{display:flex;gap:5px;flex-wrap:wrap}
+.pip{width:18px;height:18px;border-radius:50%;border:2px solid #f5b342;}
+.pip.on{background:#f5b342}
+.pip.pm{border-color:#4ade80}.pip.pm.on{background:#4ade80}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--panel2)}
+.slot{border:2px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;color:var(--mute);margin-top:8px}
+.slot.armed{border-style:solid;border-color:var(--rea);color:var(--ink);background:#2b1f3d}
+.back{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:10px;min-height:36px}
+.log h3{font-size:17px;margin-bottom:8px}
+.log ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.log li{font-size:13.5px;padding:6px 8px;border-radius:6px;background:var(--panel2)}
+.log li.t{background:#3a2230;font-family:"Chakra Petch",sans-serif;font-size:14px}
+.log li code{display:block;font-size:11.5px;color:var(--mute);font-family:ui-monospace,monospace}
+footer{grid-column:1/-1;display:flex;gap:14px;align-items:flex-end;padding:10px 16px 14px;background:#1a1524;border-top:1px solid var(--line)}
+.pile{flex:none;text-align:center;font-size:13px;color:var(--mute);width:70px}
+.pile b{display:block;width:56px;height:76px;margin:0 auto 4px;border-radius:8px;background:repeating-linear-gradient(45deg,#3a2c52 0 6px,#2a1f3d 6px 12px);border:2px solid var(--line);font:700 22px/72px "Chakra Petch",sans-serif;color:var(--ink)}
+.hand{flex:1;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 4px 4px}
+.card{flex:none;scroll-snap-align:start;width:150px;min-height:208px;border-radius:12px;background:#f4f1f8;color:#1a1622;border:3px solid var(--c);padding:0;text-align:left;display:flex;flex-direction:column;position:relative;transition:transform .15s}
+.card:hover{transform:translateY(-8px)}
+.card.sel{transform:translateY(-14px);box-shadow:0 0 0 3px var(--torch),0 10px 24px #000a}
+.card.no{opacity:.5}
+.card .hd{background:var(--c);color:#fff;padding:6px 8px 6px 38px;border-radius:8px 8px 0 0;font:700 15px/1.1 "Chakra Petch",sans-serif;min-height:40px;display:flex;align-items:center}
+.card .cost{position:absolute;left:-8px;top:-10px;width:38px;height:38px;border-radius:50%;background:#f5b342;color:#1a1622;font:700 20px/34px "Chakra Petch",sans-serif;text-align:center;border:3px solid #1a1524}
+.card .art{height:62px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff)}
+.card .art svg{width:46px;height:46px}
+.card .ty{font-size:11.5px;color:#5f5870;padding:5px 8px 0;font-weight:600}
+.card .tx{font-size:13px;padding:2px 8px 8px;line-height:1.3;flex:1}
+.card .el{position:absolute;right:6px;bottom:6px;font-size:11px;padding:1px 7px;border-radius:999px;color:#fff}
+.end{flex:none;background:var(--torch);color:#1a0c06;border:0;border-radius:12px;padding:14px 18px;font:700 17px "Chakra Petch",sans-serif;min-height:56px}
+.end:disabled{opacity:.5;cursor:wait}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:9;padding:16px}
+.modal.on{display:grid}
+.modal div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:420px}
+.modal h3{font-size:20px;margin-bottom:8px}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px 16px;min-height:44px}
+.btn.p{background:var(--torch);color:#1a0c06;border-color:var(--torch);font-weight:600}
+.over{position:absolute;inset:0;display:none;place-items:center;background:#0008;z-index:3}
+.over.on{display:grid}
+.over div{text-align:center}
+.over h2{font-size:48px;color:var(--torch);margin-bottom:12px}
+@media(max-width:980px){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto}
+ .board{height:auto;aspect-ratio:1060/650;order:1}
+ .hint{position:static;margin:0;max-width:none;width:auto;border-radius:0}
+ header{order:0}aside.left{order:2;border:0}footer{order:3;flex-wrap:wrap}aside.log{order:4;border:0;max-height:320px}
+ .hand{order:-1;flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>Maquette : écran de combat</h1>
+<span class="note">Jetable, hors Godot. Cartes et valeurs de test (GDD §15), règles simplifiées.</span>
+<div class="order" id="order"></div>
+</header>
+
+<aside class="left" id="panel" aria-live="polite"></aside>
+
+<main class="board" id="boardWrap">
+<svg id="board" viewBox="-530 -130 1060 650" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plateau isométrique de 8 par 8 cases"></svg>
+<svg id="fx" viewBox="-530 -130 1060 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<div class="hint" id="hint"></div>
+<div class="over" id="over"><div><h2 id="overT"></h2><button class="btn p" id="again">Rejouer (nouvelle graine)</button></div></div>
+</main>
+
+<aside class="log"><h3>Journal des événements</h3><p class="note" style="margin:0 0 8px">Ce que l'Engine émet. Le rendu ne fait que l'écouter.</p><ul id="log"></ul></aside>
+
+<footer>
+<div class="pile"><b id="nDeck">0</b>Pioche</div>
+<div class="hand" id="hand" aria-label="Main"></div>
+<div class="pile"><b id="nDisc">0</b>Défausse</div>
+<button class="end" id="end">Fin du tour</button>
+</footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div><h3 id="mT">Remplacer la réaction ?</h3><p id="mB"></p><div class="row"><button class="btn" id="mNo">Annuler</button><button class="btn p" id="mYes">Jouer quand même</button></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const W=64,H=32,FACE=18;
+const iso=(c,r)=>[(c-r)*W,(c+r)*H];
+const EL={physique:'#78716c',feu:'#dc2626',glace:'#0284c7',foudre:'#ca8a04','ténèbres':'#6d28d9',poison:'#15803d'};
+const TYC={'ATTAQUE':'var(--atk)','DÉFENSE':'var(--def)','COMPÉTENCE':'var(--cmp)','RÉACTION':'var(--rea)'};
+
+/* Cartes de test (GDD §15) : données, pas de code par carte */
+const CARDS={
+ frappe:{nom:'Frappe',type:'ATTAQUE',cout:1,portee:1,el:'physique',tx:'Dégâts de l\'arme. Portée 1.',fx:{w:0},art:'sword'},
+ frappe1:{nom:'Frappe +1',type:'ATTAQUE',cout:1,portee:1,el:'physique',tx:'Dégâts de l\'arme +1. Portée 1.',fx:{w:1},art:'sword'},
+ tir:{nom:'Tir',type:'ATTAQUE',cout:1,portee:3,el:'physique',tx:'Dégâts de l\'arme. Portée 3.',fx:{w:0},art:'arrow'},
+ dague:{nom:'Dague empoisonnée',type:'ATTAQUE',cout:1,portee:1,el:'poison',tx:'Dégâts de l\'arme, puis Poison 3.',fx:{w:0,poison:3},art:'dagger'},
+ flamme:{nom:'Jet de flamme',type:'ATTAQUE',cout:2,portee:3,el:'feu',tx:'4 dégâts de feu. Portée 3.',fx:{mag:4,mel:'feu'},art:'flame'},
+ bouclier:{nom:'Bouclier',type:'DÉFENSE',cout:1,el:'physique',tx:'Gagne 5 block.',fx:{block:5},art:'shield'},
+ givre:{nom:'Mur de givre',type:'DÉFENSE',cout:2,el:'glace',tx:'Gagne 8 block de glace. Réduit ta Brûlure d\'autant.',fx:{block:8,bel:'glace'},art:'ice'},
+ elan:{nom:'Élan',type:'COMPÉTENCE',cout:1,el:'foudre',tx:'Gagne 2 PM.',fx:{pm:2},art:'bolt'},
+ fureur:{nom:'Fureur',type:'COMPÉTENCE',cout:1,el:'physique',tx:'Gagne 2 Rage jusqu\'à la fin du tour.',fx:{rage:2},art:'fist'},
+ pacte:{nom:'Pacte sombre',type:'COMPÉTENCE',cout:0,el:'ténèbres',tx:'Perds 3 PV, gagne 2 PA. Injouable s\'il te tuerait.',fx:{hpcost:3,pa:2},art:'skull'},
+ parade:{nom:'Parade !',type:'RÉACTION',cout:1,el:'physique',tx:'Si tu subis une attaque : l\'annule et gagne 1 PA.',fx:{react:'parade'},art:'parry'},
+ esquive:{nom:'Esquive !',type:'RÉACTION',cout:1,el:'physique',tx:'Si tu subis des dégâts physiques : les annule et recule d\'1 case.',fx:{react:'esquive'},art:'dodge'}
+};
+const ART={
+ sword:'<path d="M10 38 L34 14 L38 10 L36 16 L12 40Z" fill="#cbd5e1" stroke="#475569"/><path d="M8 32 L16 40" stroke="#a16207" stroke-width="4"/><circle cx="7" cy="41" r="3" fill="#713f12"/>',
+ arrow:'<path d="M6 40 L38 8" stroke="#92400e" stroke-width="3"/><path d="M38 8 L28 10 L36 18Z" fill="#475569"/><path d="M6 40 L4 32 M6 40 L14 42" stroke="#16a34a" stroke-width="3"/>',
+ dagger:'<path d="M14 34 L32 12 L34 14 L18 36Z" fill="#cbd5e1"/><path d="M10 30 L20 40" stroke="#713f12" stroke-width="4"/><circle cx="34" cy="30" r="5" fill="#16a34a"/><circle cx="38" cy="38" r="3" fill="#16a34a"/>',
+ flame:'<path d="M23 42 C8 38 10 24 18 16 C18 24 22 24 22 24 C20 14 26 8 30 4 C30 14 40 20 36 32 C34 40 28 42 23 42Z" fill="#f97316"/><path d="M23 42 C16 38 18 30 22 26 C24 32 28 30 28 34 C28 40 26 42 23 42Z" fill="#fde047"/>',
+ shield:'<path d="M23 4 L40 10 C40 28 32 38 23 44 C14 38 6 28 6 10Z" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2"/><path d="M23 4 L40 10 C40 28 32 38 23 44Z" fill="#2563eb"/>',
+ ice:'<path d="M23 4 V42 M7 13 L39 33 M39 13 L7 33" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="23" r="6" fill="#bae6fd"/>',
+ bolt:'<path d="M27 2 L10 26 H22 L18 44 L37 18 H25Z" fill="#eab308" stroke="#713f12" stroke-width="1.5"/>',
+ fist:'<rect x="10" y="14" width="26" height="22" rx="7" fill="#f59e0b"/><path d="M10 22 H36 M18 14 V22 M26 14 V22" stroke="#92400e" stroke-width="2"/><path d="M4 8 L10 14 M42 8 L36 14 M23 2 V9" stroke="#dc2626" stroke-width="3"/>',
+ skull:'<path d="M23 5 C12 5 7 13 7 21 C7 28 12 31 14 32 V40 H32 V32 C34 31 39 28 39 21 C39 13 34 5 23 5Z" fill="#ddd6fe"/><circle cx="17" cy="21" r="4" fill="#4c1d95"/><circle cx="29" cy="21" r="4" fill="#4c1d95"/>',
+ parry:'<path d="M8 38 L36 8 M38 38 L10 8" stroke="#a855f7" stroke-width="5" stroke-linecap="round"/><circle cx="23" cy="23" r="5" fill="#f5b342"/>',
+ dodge:'<path d="M30 8 C14 12 12 30 22 40" stroke="#a855f7" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M14 34 L22 40 L26 30" stroke="#a855f7" stroke-width="4" fill="none"/>'
+};
+
+/* Sprites, ancrés aux pieds (0,0) */
+const SPR={
+ knight:`<path d="M-15 -60 Q-22 -22 -17 -4 L17 -4 Q22 -22 15 -60Z" fill="#b91c1c"/><path d="M0 -60 L15 -60 Q22 -22 17 -4 L0 -4Z" fill="#8f1515"/>
+  <rect x="-10" y="-27" width="8" height="25" rx="2" fill="#3b3347"/><rect x="2" y="-27" width="8" height="25" rx="2" fill="#2c2636"/>
+  <path d="M-13 -62 L13 -62 L11 -25 L-11 -25Z" fill="#cbd5e1"/><path d="M0 -62 L13 -62 L11 -25 L0 -25Z" fill="#94a3b8"/><rect x="-11" y="-36" width="22" height="4" fill="#a16207"/>
+  <circle cy="-73" r="12" fill="#e2e8f0"/><path d="M0 -85 A12 12 0 0 1 12 -73 L0 -73Z" fill="#94a3b8"/><rect x="-9" y="-75" width="18" height="3" rx="1" fill="#1e1b2e"/>
+  <path d="M-1 -85 Q5 -98 13 -93" stroke="#dc2626" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <g transform="translate(17,-42) rotate(-30)"><rect x="-2.5" y="-38" width="5" height="38" fill="#e2e8f0"/><rect x="0" y="-38" width="2.5" height="38" fill="#cbd5e1"/><rect x="-8" y="0" width="16" height="4" rx="1" fill="#a16207"/><rect x="-2" y="4" width="4" height="9" fill="#713f12"/></g>
+  <circle cx="-16" cy="-42" r="11" fill="#b91c1c" stroke="#f5b342" stroke-width="3"/>`,
+ archer:`<rect x="-9" y="-26" width="7" height="24" rx="2" fill="#3f3a2c"/><rect x="2" y="-26" width="7" height="24" rx="2" fill="#2f2b20"/>
+  <path d="M-13 -62 Q-16 -40 -12 -24 L12 -24 Q16 -40 13 -62Z" fill="#3f6b3a"/><path d="M0 -62 L13 -62 Q16 -40 12 -24 L0 -24Z" fill="#2f5229"/>
+  <rect x="-12" y="-38" width="24" height="4" fill="#78350f"/><rect x="-20" y="-66" width="7" height="30" rx="3" fill="#78350f" transform="rotate(-15 -16 -50)"/>
+  <path d="M-14 -70 Q-14 -90 0 -92 Q14 -90 14 -70 Q14 -60 0 -60 Q-14 -60 -14 -70Z" fill="#3f6b3a"/><circle cy="-71" r="8" fill="#f2c7a5"/><path d="M-6 -72 H-2 M2 -72 H6" stroke="#1e1b2e" stroke-width="2"/>
+  <path d="M16 -82 Q34 -52 16 -20" stroke="#92400e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M16 -82 L16 -20" stroke="#e7e5e4" stroke-width="1.2"/>`,
+ boss:`<path d="M-30 -6 L-24 -40 L-10 -40 L-12 -4Z" fill="#3a2c52"/><path d="M30 -6 L24 -40 L10 -40 L12 -4Z" fill="#2a1f3d"/>
+  <path d="M-44 -96 Q-48 -50 -32 -36 L32 -36 Q48 -50 44 -96 Q0 -116 -44 -96Z" fill="#6a5590"/><path d="M0 -106 Q44 -104 44 -96 Q48 -50 32 -36 L0 -36Z" fill="#4c3a6e"/>
+  <path d="M-30 -70 L-12 -66 L-20 -52Z M14 -80 L30 -74 L24 -60Z" fill="#8f78b8" opacity=".7"/>
+  <path d="M-22 -104 Q-40 -130 -52 -126 Q-40 -120 -34 -100Z" fill="#e9e3f5"/><path d="M22 -104 Q40 -130 52 -126 Q40 -120 34 -100Z" fill="#cfc6e0"/>
+  <path d="M-18 -92 L-6 -88 L-18 -84Z M18 -92 L6 -88 L18 -84Z" fill="#ff6b3d"/><path d="M-12 -74 H12" stroke="#1a1524" stroke-width="3"/>
+  <path d="M-44 -86 Q-62 -66 -56 -40" stroke="#4c3a6e" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M44 -86 Q62 -70 58 -50" stroke="#3a2c52" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <g transform="translate(60,-48) rotate(20)"><rect x="-3" y="-4" width="6" height="40" fill="#713f12"/><rect x="-14" y="-24" width="28" height="22" rx="3" fill="#64748b"/><rect x="0" y="-24" width="14" height="22" rx="3" fill="#475569"/></g>`,
+ imp:`<path d="M-8 -4 L-6 -14 M8 -4 L6 -14" stroke="#4a1d0c" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cy="-24" rx="15" ry="14" fill="#9a3412"/><path d="M0 -38 A15 14 0 0 1 15 -24 Q15 -10 0 -10Z" fill="#7c2d12"/>
+  <path d="M-10 -34 L-16 -48 L-4 -37Z M10 -34 L16 -48 L4 -37Z" fill="#fde68a"/><circle cx="-5" cy="-27" r="3" fill="#ff6b3d"/><circle cx="5" cy="-27" r="3" fill="#ff6b3d"/>
+  <path d="M-5 -18 Q0 -14 5 -18" stroke="#1a1524" stroke-width="2" fill="none"/><path d="M14 -20 Q28 -22 24 -36" stroke="#7c2d12" stroke-width="3" fill="none"/>`,
+ rock:`<path d="M-36 -2 L-30 -30 L-8 -44 L18 -38 L36 -14 L30 4 L-4 10Z" fill="#6b6478"/><path d="M-8 -44 L18 -38 L36 -14 L30 4 L-4 10 L2 -20Z" fill="#4e485a"/><path d="M-30 -30 L-8 -44 L2 -20 L-20 -16Z" fill="#8a8398"/>`,
+ crate:`<path d="M0 -50 L28 -36 L0 -22 L-28 -36Z" fill="#c08a4a"/><path d="M-28 -36 L0 -22 L0 8 L-28 -6Z" fill="#9a6a33"/><path d="M28 -36 L0 -22 L0 8 L28 -6Z" fill="#7a5226"/>
+  <path d="M-28 -21 L0 -7 L28 -21 M-14 -43 L14 -29" stroke="#5c3d1c" stroke-width="2.5" fill="none"/>`
+};
+const PORT={knight:'0 -100 70 100',archer:'-25 -100 70 100',boss:'-70 -135 140 140',imp:'-30 -55 60 60',rock:'-40 -50 80 64',crate:'-34 -56 68 68'};
+const sprIcon=(k)=>`<svg viewBox="${PORT[k]}" aria-hidden="true">${SPR[k]}</svg>`;
+
+/* RNG seedé unique (mulberry32) */
+let G;
+const rnd=()=>{let t=G.rng=(G.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const HOLES=['7,0','6,0','0,7','7,7'];
+function newGame(seed){
+ G={seed,rng:seed,round:1,turn:0,order:[],units:{},log:[],over:null,insp:null};
+ const mk=(id,o)=>G.units[id]=Object.assign({id,block:0,pa:0,pm:0,rage:0,poison:0,burn:0,reaction:null,stat:0,mult:{},deck:[],hand:[],discard:[],dead:false},o);
+ const deck=a=>shuffle(a.flatMap(([id,n])=>Array(n).fill(id)));
+ mk('lame',{name:'Lame',side:'h',spr:'knight',c:1,r:5,hp:40,max:40,weapon:'Épée 3 (FOR)',wv:3,stat:0,statN:'FOR 0',
+  deck:deck([['frappe',3],['frappe1',1],['bouclier',3],['dague',1],['fureur',1],['parade',1],['elan',1],['pacte',1]])});
+ mk('arc',{name:'Arc',side:'h',spr:'archer',c:3,r:6,hp:40,max:40,weapon:'Arc 4 (DEX)',wv:4,stat:-2,statN:'DEX −2',
+  deck:deck([['tir',4],['flamme',2],['bouclier',2],['givre',1],['esquive',1],['elan',2]])});
+ mk('boss',{name:'Golem',side:'b',spr:'boss',c:5,r:3,hp:120,max:120,weapon:'Masse 6 (FOR)',wv:6,stat:0,statN:'FOR 0',mult:{feu:2},portee:2});
+ mk('m1',{name:'Diablotin 1',side:'b',spr:'imp',c:2,r:5,hp:1,max:1,weapon:'Griffes 1',wv:1,portee:1,minion:true});
+ mk('m2',{name:'Diablotin 2',side:'b',spr:'imp',c:3,r:1,hp:1,max:1,weapon:'Griffes 1',wv:1,portee:1,minion:true});
+ mk('roc1',{name:'Rocher',side:'o',spr:'rock',c:3,r:4,hp:null,indestr:true});
+ mk('roc2',{name:'Rocher',side:'o',spr:'rock',c:5,r:6,hp:null,indestr:true});
+ mk('caisse',{name:'Caisse',side:'o',spr:'crate',c:2,r:3,hp:6,max:6});
+ G.moss=[];for(let c=0;c<8;c++)for(let r=0;r<8;r++)if(rnd()<.18)G.moss.push(c+','+r);
+ G.order=shuffle(['lame','arc','boss']);
+ log(`Combat lancé, graine ${seed}. Initiative 0 pour tous : ordre tiré au sort.`,'combat_started');
+ startTurn();
+}
+const U=()=>Object.values(G.units);
+const cur=()=>G.units[G.order[G.turn]];
+const at=(c,r)=>U().find(u=>!u.dead&&u.c===c&&u.r===r);
+const inB=(c,r)=>c>=0&&r>=0&&c<8&&r<8&&!HOLES.includes(c+','+r);
+const free=(c,r)=>inB(c,r)&&!at(c,r);
+const man=(a,b)=>Math.abs(a.c-b.c)+Math.abs(a.r-b.r);
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+
+function log(t,code,turn){G.log.unshift({t,code,turn:!!turn});if(G.log.length>80)G.log.pop()}
+function fx(u,txt,col){const [x,y]=iso(u.c,u.r);const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+ t.setAttribute('x',x+(rnd()*20-10));t.setAttribute('y',y-(u.spr==='boss'?140:100));t.setAttribute('text-anchor','middle');t.setAttribute('fill',col);t.setAttribute('class','float');t.textContent=txt;
+ $('#fx').appendChild(t);setTimeout(()=>t.remove(),1200)}
+
+/* Début de tour : ordre du GDD §5 */
+function startTurn(){
+ if(G.over)return;
+ const u=cur();
+ if(u.dead){advance();return}
+ log(`Tour de ${u.name}`+(G.turn===0?` · manche ${G.round}`:''),'turn_started',true);
+ if(u.reaction){u.discard.push(u.reaction);log(`${CARDS[u.reaction].nom} non déclenchée : défaussée.`,'reaction_discarded');u.reaction=null}
+ if(u.block){u.block=0;log(`Le block de ${u.name} disparaît.`,'block_changed')}
+ if(u.hand.length){u.discard.push(...u.hand);u.hand=[]}
+ if(u.poison>0){direct(u,u.poison,'poison');u.poison--}
+ if(u.burn>0&&!u.dead)direct(u,u.burn,'feu');
+ if(u.dead){render();setTimeout(advance,500);return}
+ u.pa+=3;u.pm+=1;log(`${u.name} : +3 PA, +1 PM.`,'PA_changed');
+ if(u.side==='h'){draw(u,5);G.insp=null;render()}else{render();bossTurn()}
+}
+function draw(u,n){let k=0;for(let i=0;i<n;i++){
+ if(!u.deck.length){if(!u.discard.length)break;u.deck=shuffle(u.discard);u.discard=[];log(`Pioche vide : la défausse de ${u.name} est remélangée.`,'deck_reshuffled')}
+ const c=u.deck.pop();if(u.hand.length>=10){u.discard.push(c);log(`Main pleine : ${CARDS[c].nom} va en défausse.`,'card_discarded')}else{u.hand.push(c);k++}}
+ log(`${u.name} pioche ${k} cartes.`,'cards_drawn')}
+function endTurn(u){u.pa=0;u.pm=0;u.rage=0}
+function advance(){if(G.over)return;endTurn(cur());G.turn=(G.turn+1)%G.order.length;if(G.turn===0)G.round++;G.sel=null;startTurn()}
+
+/* Dégâts d'état : ignorent le block, aucune réaction */
+function direct(u,v,el){u.hp=Math.max(0,u.hp-v);fx(u,'−'+v,EL[el]);log(`${u.name} subit ${v} (${el}, état). Block ignoré.`,'PV_changed');if(u.hp<=0)kill(u)}
+
+/* Un coup = liste d'instances (GDD §8) */
+function hit(src,tgt,spec){
+ const rageOk=spec.origin==='attaque'||spec.origin==='effet_de_carte';
+ const inst=spec.inst.map((i,k)=>{let v=i.base,d=[`${i.base} base`];
+  if(i.stat&&src.stat){v+=src.stat;d.push(`${src.stat>0?'+':'−'}${Math.abs(src.stat)} stat`)}
+  if(k===0&&spec.bonus){v+=spec.bonus;d.push(`+${spec.bonus} carte`)}
+  if(rageOk&&src.rage){v+=src.rage;d.push(`+${src.rage} Rage`)}
+  v=Math.max(0,v);const m=(tgt.mult&&tgt.mult[i.el])||1;if(m!==1){v*=m;d.push(`×${m} ${i.el}`)}
+  return{el:i.el,v,d}});
+ if(tgt.reaction&&spec.origin!=='réaction'){const rc=CARDS[tgt.reaction].fx.react;
+  if(rc==='parade'&&rageOk){tgt.discard.push(tgt.reaction);tgt.reaction=null;tgt.pa+=1;fx(tgt,'Parade !','#c084fc');
+   log(`Parade ! de ${tgt.name} annule le coup entier et lui donne 1 PA (hors tour).`,'reaction_triggered');return}
+  if(rc==='esquive'&&inst.some(i=>i.el==='physique')){
+   const dc=Math.sign(tgt.c-src.c),dr=Math.sign(tgt.r-src.r);let opts=[];
+   if(Math.abs(tgt.c-src.c)>Math.abs(tgt.r-src.r))opts=[[dc,0]];else if(Math.abs(tgt.r-src.r)>Math.abs(tgt.c-src.c))opts=[[0,dr]];else opts=shuffle([[dc,0],[0,dr]]);
+   const ok=opts.find(([a,b])=>free(tgt.c+a,tgt.r+b));
+   if(ok){tgt.c+=ok[0];tgt.r+=ok[1];tgt.discard.push(tgt.reaction);tgt.reaction=null;fx(tgt,'Esquive !','#c084fc');
+    log(`Esquive ! de ${tgt.name} annule le coup et le fait reculer d'1 case.`,'reaction_triggered');return}
+   log(`Esquive ! : case de recul bloquée, rien ne se passe, elle reste armée.`,'reaction_failed')}
+ }
+ let tot=0;
+ inst.forEach(i=>{
+  if(i.el==='glace'&&tgt.burn&&i.v>0){const b=Math.min(tgt.burn,i.v);tgt.burn-=b;log(`La glace réduit la Brûlure de ${tgt.name} de ${b}.`,'status_changed')}
+  const ab=Math.min(tgt.block||0,i.v);if(ab){tgt.block-=ab}
+  const dmg=i.v-ab;tot+=dmg;tgt.hp=Math.max(0,tgt.hp-dmg);
+  log(`${src.name} → ${tgt.name} : ${i.d.join(' ')} = ${i.v} ${i.el}${ab?`, ${ab} bloqués`:''}, −${dmg} PV.`,'PV_changed');
+  fx(tgt,dmg?'−'+dmg:'bloqué',dmg?EL[i.el]==='#78716c'?'#ffffff':EL[i.el]:'#60a5fa')});
+ if(spec.poison&&!tgt.indestr&&tgt.hp>0){tgt.poison+=spec.poison;log(`${tgt.name} reçoit Poison ${spec.poison} (total ${tgt.poison}).`,'status_changed')}
+ if(spec.burn&&tgt.hp>0){tgt.burn+=spec.burn}
+ if(tgt.hp<=0)kill(tgt);
+}
+function kill(u){if(u.dead)return;u.dead=true;log(`${u.name} meurt.`,'unit_died');
+ if(u.id==='boss'){U().filter(x=>x.minion&&!x.dead).forEach(m=>{m.dead=true;log(`${m.name} disparaît avec son maître.`,'unit_died')});G.over='Victoire'}
+ else if(U().filter(x=>x.side==='h').every(x=>x.dead))G.over='Défaite';
+ if(G.over)log(G.over+' !','combat_ended',true)}
+
+/* Portée, déplacement (BFS 4 directions) */
+function reach(u){const dist={},prev={},k0=u.c+','+u.r;dist[k0]=0;const q=[[u.c,u.r]];
+ while(q.length){const [c,r]=q.shift(),d=dist[c+','+r];if(d>=u.pm)continue;
+  for(const [a,b] of D4){const n=[c+a,r+b],k=n.join(',');if(dist[k]===undefined&&free(...n)){dist[k]=d+1;prev[k]=c+','+r;q.push(n)}}}
+ delete dist[k0];return{dist,prev}}
+function targets(u,card){const p=card.portee||1;return U().filter(t=>!t.dead&&t.side!==u.side&&!t.indestr&&man(u,t)<=p)}
+let busy=false;
+function moveTo(u,k){const {dist,prev}=reach(u);if(dist[k]===undefined)return;const path=[];let x=k;while(x&&x!==u.c+','+u.r){path.unshift(x);x=prev[x]}
+ u.pm-=dist[k];log(`${u.name} se déplace de ${dist[k]} case${dist[k]>1?'s':''} (−${dist[k]} PM).`,'unit_moved');walk(u,path)}
+function walk(u,path,then){busy=true;const step=()=>{const n=path.shift();if(!n){busy=false;render();then&&then();return}
+ [u.c,u.r]=n.split(',').map(Number);render();setTimeout(step,matchMedia('(prefers-reduced-motion:reduce)').matches?0:140)};step()}
+
+/* Jouer une carte : les effets viennent des données */
+function clickCard(i){if(busy||G.over)return;const u=cur();if(u.side!=='h')return;const c=CARDS[u.hand[i]];
+ if(c.cout>u.pa){flash(`Il faut ${c.cout} PA pour jouer ${c.nom}.`);return}
+ if(c.fx.hpcost&&u.hp<=c.fx.hpcost){flash('Ce pacte te tuerait : carte injouable.');return}
+ if(c.fx.w!==undefined||c.fx.mag){G.sel=G.sel===i?null:i;if(G.sel!==null&&!targets(u,c).length)flash(`Aucune cible à portée ${c.portee}.`);render();return}
+ if(c.fx.react&&u.reaction){ask(`${CARDS[u.reaction].nom} est déjà armée. Jouer ${c.nom} la défaussera.`,()=>play(i));return}
+ play(i)}
+function play(i,tgt){const u=cur(),id=u.hand[i],c=CARDS[id];u.pa-=c.cout;u.hand.splice(i,1);G.sel=null;
+ log(`${u.name} joue ${c.nom} (−${c.cout} PA).`,'card_played');const f=c.fx;
+ if(f.react){if(u.reaction){u.discard.push(u.reaction);log(`${CARDS[u.reaction].nom} est remplacée et défaussée.`,'reaction_discarded')}u.reaction=id;log(`${c.nom} est armée.`,'reaction_armed')}
+ else{u.discard.push(id);
+  if(f.w!==undefined)hit(u,tgt,{origin:'attaque',inst:[{el:'physique',base:u.wv,stat:true}],bonus:f.w,poison:f.poison});
+  if(f.mag)hit(u,tgt,{origin:'attaque',inst:[{el:f.mel,base:f.mag}]});
+  if(f.block){u.block+=f.block;log(`${u.name} gagne ${f.block} block${f.bel?' de glace':''}.`,'block_changed');fx(u,'+'+f.block,'#60a5fa');
+   if(f.bel==='glace'&&u.burn){const b=Math.min(u.burn,f.block);u.burn-=b;log(`La glace réduit la Brûlure de ${b}.`,'status_changed')}}
+  if(f.pm){u.pm+=f.pm;log(`${u.name} gagne ${f.pm} PM.`,'PM_changed')}
+  if(f.rage){u.rage+=f.rage;log(`${u.name} gagne ${f.rage} Rage.`,'rage_changed')}
+  if(f.hpcost){u.hp-=f.hpcost;u.pa+=f.pa;log(`${u.name} perd ${f.hpcost} PV (coût, pas un dégât) et gagne ${f.pa} PA.`,'PV_changed');fx(u,'−'+f.hpcost,'#c084fc')}}
+ render()}
+
+/* Tour du boss (IA très simple, maquette) */
+function bossTurn(){busy=true;const acts=[];
+ U().filter(m=>m.minion&&!m.dead).forEach(m=>acts.push(()=>aiAct(m,1)));
+ acts.push(()=>aiAct(G.units.boss,G.units.boss.pm));
+ const run=()=>{if(G.over){busy=false;render();return}const a=acts.shift();if(!a){busy=false;advance();return}a();render();setTimeout(run,650)};
+ setTimeout(run,500)}
+function aiAct(u,pm){if(u.dead)return;const heroes=U().filter(h=>h.side==='h'&&!h.dead);if(!heroes.length)return;
+ const near=()=>heroes.reduce((a,b)=>man(u,a)<=man(u,b)?a:b);let steps=pm;
+ while(steps>0&&man(u,near())>u.portee){const h=near();let best=null,bd=man(u,h);
+  for(const [a,b] of D4){const n={c:u.c+a,r:u.r+b};if(free(n.c,n.r)&&man(n,h)<bd){bd=man(n,h);best=n}}
+  if(!best)break;u.c=best.c;u.r=best.r;steps--}
+ if(pm-steps)log(`${u.name} avance de ${pm-steps} case${pm-steps>1?'s':''}.`,'unit_moved');
+ const h=near();if(man(u,h)<=u.portee){log(`${u.name} attaque ${h.name}.`,'card_played');hit(u,h,{origin:'attaque',inst:[{el:'physique',base:u.wv,stat:true}]})}}
+
+/* Rendu : lit l'état, ne le modifie jamais */
+function render(){
+ const u=cur(),sel=G.sel!=null&&u.side==='h'?CARDS[u.hand[G.sel]]:null;
+ const R=!sel&&u.side==='h'&&!busy?reach(u).dist:{};
+ const T=sel?targets(u,sel).map(t=>t.id):[];
+ let s='';
+ const cells=[];for(let c=0;c<8;c++)for(let r=0;r<8;r++)cells.push([c,r]);
+ cells.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
+ for(const [c,r] of cells){if(HOLES.includes(c+','+r))continue;const [x,y]=iso(c,r),k=c+','+r,ms=G.moss.includes(k),alt=(c+r)%2;
+  const top=ms?'#4d5a52':alt?'#564a6c':'#5d5175';
+  s+=`<g class="tile${R[k]!==undefined?' reach':''}" data-k="${k}" transform="translate(${x},${y})">
+  <path d="M-64 0 L0 32 L0 ${32+FACE} L-64 ${FACE}Z" fill="#3a2f4d"/><path d="M64 0 L0 32 L0 ${32+FACE} L64 ${FACE}Z" fill="#2c2440"/>
+  <path d="M0 -32 L64 0 L0 32 L-64 0Z" fill="${top}" stroke="#ffffff14"/>
+  ${R[k]!==undefined?`<path d="M0 -26 L52 0 L0 26 L-52 0Z" fill="#4ade80" opacity=".28"/><text y="6" text-anchor="middle" font-size="16" fill="#d9fbe5" font-family="Chakra Petch">${R[k]}</text>`:''}</g>`}
+ const us=U().filter(x=>!x.dead).sort((a,b)=>a.c+a.r-b.c-b.r||a.c-b.c);
+ for(const x of us){const [px,py]=iso(x.c,x.r),isT=T.includes(x.id),isC=x.id===u.id,big=x.spr==='boss';
+  const hb=x.hp!=null?`<g transform="translate(0,${big?-138:x.spr==='imp'?-60:-104})"><rect x="-32" y="-6" width="64" height="9" rx="3" fill="#0b0910"/><rect x="-31" y="-5" width="${62*x.hp/x.max}" height="7" rx="2" fill="${x.side==='h'?'#4ade80':'#e5484d'}"/>
+   <text y="-12" text-anchor="middle" font-size="19" fill="#fff" font-family="Chakra Petch" paint-order="stroke" stroke="#0b0910" stroke-width="3">${x.hp}${x.block?` · 🛡${x.block}`.replace('🛡','◆'):''}${x.poison?` · ☠${x.poison}`.replace('☠','P'):''}${x.burn?` · B${x.burn}`:''}${x.reaction?' · R':''}</text></g>`:'';
+  s+=`<g class="unit" data-u="${x.id}" transform="translate(${px},${py})">
+   ${isC?`<ellipse rx="${big?46:30}" ry="${big?20:13}" fill="none" stroke="#ff6b3d" stroke-width="3"/>`:''}
+   <ellipse rx="${big?40:22}" ry="${big?15:8}" fill="#0007"/>
+   ${big?`<g transform="scale(1)">${SPR[x.spr]}</g>`:SPR[x.spr]}${hb}</g>`}
+ for(const x of us.filter(x=>T.includes(x.id))){const [px,py]=iso(x.c,x.r),hgt=x.spr==='boss'?130:x.spr==='imp'?50:95;
+  s+=`<g class="unit" data-u="${x.id}" transform="translate(${px},${py})"><path class="tgt" d="M0 -30 L60 0 L0 30 L-60 0Z" fill="#e5484d" opacity=".55"/><rect x="-30" y="${-hgt}" width="60" height="${hgt}" fill="#e5484d" opacity=".12" rx="8"/><path d="M0 ${-hgt-26} l-9 -14 h18z" fill="#e5484d"/></g>`}
+ $('#board').innerHTML=s;
+ /* panneau */
+ const p=G.insp?G.units[G.insp]:u;
+ const pips=(n,cl)=>n?Array.from({length:Math.max(n,0)},()=>`<span class="pip ${cl} on"></span>`).join(''):'<span class="note">0</span>';
+ $('#panel').innerHTML=`${G.insp?'<button class="back" id="back">← Retour au personnage actif</button>':''}
+  <div class="who">${sprIcon(p.spr)}<div><h2>${p.name}</h2><div class="sub">${p.side==='h'?'Héros':p.side==='b'?(p.minion?'Minion':'Boss'):(p.indestr?'Obstacle indestructible':'Obstacle destructible')}${p.weapon?' · '+p.weapon:''}${p.statN?' · '+p.statN:''}</div></div></div>
+  ${p.hp!=null?`<div class="stat"><div class="l">PV <b>${p.hp} / ${p.max}</b></div><div class="meter"><i style="width:${100*p.hp/p.max}%;background:var(--hp)"></i></div></div>`:''}
+  ${p.side!=='o'?`<div class="stat"><div class="l">Block <b>${p.block}</b></div><div class="meter"><i style="width:${Math.min(100,p.block*5)}%;background:var(--blk)"></i></div></div>
+  <div class="stat"><div class="l">PA <b>${p.pa}</b></div><div class="pips">${pips(p.pa,'')}</div></div>
+  <div class="stat"><div class="l">PM <b>${p.pm}</b></div><div class="pips">${pips(p.pm,'pm')}</div></div>
+  <div class="tags">${p.rage?`<span class="tag">Rage ${p.rage}</span>`:''}${p.poison?`<span class="tag" style="background:#15803d">Poison ${p.poison}</span>`:''}${p.burn?`<span class="tag" style="background:#b91c1c">Brûlure ${p.burn}</span>`:''}${Object.entries(p.mult||{}).map(([e,m])=>`<span class="tag">Faiblesse ${e} ×${m}</span>`).join('')}</div>
+  ${p.side==='h'?`<div class="slot ${p.reaction?'armed':''}">${p.reaction?`<b>Réaction armée :</b> ${CARDS[p.reaction].nom}<br>${CARDS[p.reaction].tx}`:'Emplacement de réaction vide'}</div>`:''}`:''}
+  <p class="note" style="margin-top:14px">Clique un personnage pour voir ses stats. Sur le plateau : ◆ block, P poison, B brûlure, R réaction armée.</p>`;
+ $('#back')?.addEventListener('click',()=>{G.insp=null;render()});
+ /* ordre */
+ $('#order').innerHTML=`<span class="round">Manche ${G.round}</span>`+G.order.map((id,i)=>{const x=G.units[id];return`<span class="ini ${i===G.turn?'on':''} ${x.dead?'dead':''}">${sprIcon(x.spr)}${x.name} · ${x.hp} PV</span>`}).join('');
+ /* main */
+ const hs=u.side==='h'?u:null;
+ $('#hand').innerHTML=hs?hs.hand.map((id,i)=>{const c=CARDS[id];return`<button class="card ${G.sel===i?'sel':''} ${c.cout>hs.pa?'no':''}" data-i="${i}" style="--c:${TYC[c.type]}" aria-pressed="${G.sel===i}">
+  <span class="cost">${c.cout}</span><span class="hd">${c.nom}</span><span class="art"><svg viewBox="0 0 46 46" aria-hidden="true">${ART[c.art]}</svg></span>
+  <span class="ty">${c.type}${c.portee?' · portée '+c.portee:''}</span><span class="tx">${c.tx}</span><span class="el" style="background:${EL[c.el]}">${c.el}</span></button>`}).join('')||'<p class="note">Main vide.</p>':'<p class="note">Le boss et ses minions jouent…</p>';
+ $('#nDeck').textContent=hs?hs.deck.length:'–';$('#nDisc').textContent=hs?hs.discard.length:'–';
+ $('#end').disabled=busy||u.side!=='h'||!!G.over;
+ $('#hint').textContent=G.over?'':sel?`${sel.nom} : clique une cible en rouge (portée ${sel.portee}). Reclique la carte pour annuler.`:u.side==='h'?`${u.name} joue. Choisis une carte, ou clique une case verte pour te déplacer (chiffre = PM).`:'Tour du boss…';
+ $('#log').innerHTML=G.log.slice(0,40).map(l=>`<li class="${l.turn?'t':''}">${l.t}<code>${l.code}</code></li>`).join('');
+ $('#over').classList.toggle('on',!!G.over);$('#overT').textContent=G.over||'';
+}
+let ft;function flash(t){$('#hint').textContent=t;clearTimeout(ft);ft=setTimeout(render,1800)}
+let onYes=null;function ask(t,f){$('#mB').textContent=t;onYes=f;$('#modal').classList.add('on');$('#mYes').focus()}
+$('#mNo').addEventListener('click',()=>$('#modal').classList.remove('on'));
+$('#mYes').addEventListener('click',()=>{$('#modal').classList.remove('on');onYes&&onYes()});
+$('#hand').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)clickCard(+b.dataset.i)});
+$('#board').addEventListener('click',e=>{if(busy||G.over)return;const u=cur();
+ const ug=e.target.closest('[data-u]'),tg=e.target.closest('[data-k]');
+ let t=ug?G.units[ug.dataset.u]:tg?at(...tg.dataset.k.split(',').map(Number)):null;
+ if(G.sel!=null&&u.side==='h'){const c=CARDS[u.hand[G.sel]];if(t&&targets(u,c).includes(t)){play(G.sel,t)}else{G.sel=null;render()}return}
+ if(t){G.insp=t.id===u.id?null:t.id;render();return}
+ if(tg&&u.side==='h')moveTo(u,tg.dataset.k)});
+$('#end').addEventListener('click',()=>{if(!busy&&!G.over){G.sel=null;advance()}});
+$('#again').addEventListener('click',()=>newGame(Math.floor(Math.random()*9000)+1000));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').classList.remove('on');if(G.sel!=null){G.sel=null;render()}}});
+window.claude?.hot?.snapshot?.(()=>G);
+const start=d=>{if(d&&d.units){G=d;render()}else newGame(2026)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
