@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDD dev map</title>
+<meta name="claude:search" content="An interactive development map for a tactical deckbuilding card game on an isometric grid. It shows the eight-phase roadmap as isometric dungeon tiles, a filterable codex of card types, mechanics, statuses, tags and entities, a damage-tag matrix, live damage and collision calculators, and a board of open design questions. Similar to a game design document dashboard or production roadmap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14111b);--ink:light-dark(#1a1622,#ece8f3);--mute:light-dark(#5f5870,#a59fb3);
+--panel:light-dark(#f4f2f7,#1e1a28);--line:light-dark(#e2dee9,#2f2a3b);
+--hero:#2a1f3d;--hero2:#3a2c52;--torch:#ff6b3d;--torchink:light-dark(#c2410c,#ff8a63);
+--card:#e5484d;--mech:#3b82f6;--status:#a855f7;--tag:#d97706;--entity:#0d9488;--tech:#64748b;
+--ok:#16a34a;--def:#2563eb;--ex:#9333ea;--open:#dc2626}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:8px}
+h3{font-size:19px}
+p{margin:0 0 10px}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mute);max-width:70ch;margin-bottom:22px}
+.scroll{overflow-x:auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--torch);outline-offset:2px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--hero);border-bottom:1px solid #ffffff1a}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:#e9e3f5;text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px}
+nav a:hover{background:#ffffff14}
+
+/* hero */
+.hero{background:var(--hero);color:#f3eefc}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px);margin-bottom:12px}
+.hero .lead{color:#c9bfdc}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.kpi{background:var(--hero2);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font:700 34px/1 "Chakra Petch",sans-serif}
+.kpi span{font-size:14px;color:#c9bfdc}
+.kpi.hot b{color:var(--torch)}
+#road{width:100%;max-height:440px;height:auto;display:block}
+#road .blk{cursor:pointer}
+#road .blk:hover .top{filter:brightness(1.15)}
+#road text{font-family:"Chakra Petch",sans-serif;pointer-events:none}
+.phase-card{background:var(--hero2);border-radius:12px;padding:16px 18px;margin-top:12px;min-height:118px}
+.phase-card h3{color:#fff;margin-bottom:6px}
+.phase-card ul{margin:6px 0 0;padding-left:18px;color:#ddd4ee;font-size:15px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* now */
+.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.col{background:var(--panel);border-radius:14px;padding:18px}
+.col h3{margin-bottom:10px}
+.col ul{margin:0;padding-left:18px}
+.col li{margin-bottom:6px}
+.col.next{background:var(--hero);color:#f3eefc}
+@media(max-width:760px){.now{grid-template-columns:minmax(0,1fr)}}
+
+/* arch */
+.arch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
+.lay{border-radius:14px;padding:16px;color:#fff}
+.lay h3{margin-bottom:6px}
+.lay p{font-size:15px;opacity:.92;margin:0}
+.lay.in{background:#4c3a6e}.lay.eng{background:var(--hero)}.lay.ren{background:#4c3a6e}
+.arrow{align-self:center;font:700 26px "Chakra Petch",sans-serif;color:var(--torchink);text-align:center}
+.feeds{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.feed{background:#ffffff1f;border-radius:999px;padding:4px 10px;font-size:13px}
+@media(max-width:820px){.arch{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg)}}
+
+/* codex */
+.filters{display:grid;gap:10px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row>span{font-size:14px;color:var(--mute);width:62px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:40px;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+#q{font:16px Inter,sans-serif;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:min(100%,360px)}
+.count{font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.item{background:var(--panel);border:1px solid transparent;border-radius:12px;padding:12px 14px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.item:hover{border-color:var(--line)}
+.item[aria-expanded=true]{border-color:var(--ink)}
+.item .top{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.item b{font-size:15px}
+.kind{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.badges{display:flex;gap:5px;flex-wrap:wrap}
+.bdg{font-size:12.5px;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.bdg.ph{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.item .d{font-size:14px;color:var(--mute);display:none}
+.item[aria-expanded=true] .d{display:block;color:var(--ink)}
+.item .gdd{font-size:13px;color:var(--mute)}
+
+/* flows */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;counter-reset:s}
+.step{background:var(--panel);border-radius:12px;padding:12px;position:relative;font-size:14px}
+.step b{display:block;font:700 15px "Chakra Petch",sans-serif;margin-bottom:2px}
+.step i{font-style:normal;display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--hero);color:#fff;text-align:center;line-height:26px;font-size:13px;margin-bottom:6px}
+.step.warn i{background:var(--torch)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+
+/* matrix */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:"Chakra Petch",sans-serif;font-size:15px}
+.y{color:var(--ok);font-weight:600}.n{color:var(--mute)}.u{color:var(--open);font-weight:600}
+.elems{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:16px}
+.el{border-radius:12px;padding:12px;color:#fff}
+.el b{font:700 17px "Chakra Petch",sans-serif;display:block}
+.el span{font-size:14px;opacity:.95}
+
+/* calc */
+.calc{background:var(--panel);border-radius:14px;padding:18px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+label{font-size:13.5px;color:var(--mute);display:grid;gap:4px}
+input[type=number],select{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.cb{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;min-height:44px}
+.cb input{width:20px;height:20px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.bars{display:grid;gap:5px;margin-top:10px}
+.bar{display:grid;grid-template-columns:118px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13.5px}
+.bar .t{height:16px;border-radius:4px;background:var(--hero2)}
+.bar .t.hp{background:var(--card)}.bar .t.bl{background:var(--mech)}
+.bar em{font-style:normal;text-align:right;font-weight:600}
+.result{font:700 30px "Chakra Petch",sans-serif;margin-top:10px}
+.result small{font:500 14px Inter,sans-serif;color:var(--mute);display:block}
+
+/* questions */
+.qs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.qcol h3{margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.q{background:var(--panel);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.q b{display:block;margin-bottom:3px}
+.q .pr{font-size:14px;color:var(--mute)}
+.q .pr strong{color:var(--torchink);font-weight:600}
+.flag{background:light-dark(#fff1ec,#2b1a16);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+@media(max-width:820px){.qs{grid-template-columns:minmax(0,1fr)}}
+
+/* plan */
+.plan{display:grid;gap:8px}
+.ms{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1.1fr);gap:14px;background:var(--panel);border-radius:12px;padding:14px;align-items:start}
+.ms .n{font:700 28px/1 "Chakra Petch",sans-serif;color:var(--torchink)}
+.ms ul{margin:0;padding-left:18px;font-size:14.5px}
+.ms .tests{font-size:14px;color:var(--mute)}
+.ms .tests b{color:var(--ink)}
+@media(max-width:700px){.ms{grid-template-columns:40px minmax(0,1fr)}.ms .tests{grid-column:2}}
+footer{background:var(--hero);color:#c9bfdc;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav><div class="scroll">
+<a href="#roadmap">Roadmap</a><a href="#now">Where we are</a><a href="#arch">Architecture</a><a href="#codex">Codex</a><a href="#flows">Turn &amp; damage</a><a href="#tags">Tags</a><a href="#calc">Calculators</a><a href="#questions">Open questions</a><a href="#plan">Phase 1 plan</a>
+</div></nav>
+
+<header class="band hero" id="roadmap"><div class="wrap">
+<div>
+<h1>Phase 1 is next: build the combat engine as pure logic</h1>
+<p class="lead">The rules are well framed in GDD v0.1, and the repository is still empty. Before coding the engine we need answers on deck rules, death, and starting stats. Click a tile to see what each phase covers.</p>
+<div class="kpis" id="kpis"></div>
+</div>
+<div>
+<svg id="road" viewBox="0 0 600 440" role="img" aria-label="Eight development phases drawn as isometric tiles along a dungeon path"></svg>
+<div class="phase-card" id="phase" aria-live="polite"></div>
+</div>
+</div></header>
+
+<section class="band" id="now"><div class="wrap">
+<h2>What we have today: two documents and an empty repo</h2>
+<p class="lead">Nothing has been coded yet. The GDD is the only source of truth, and CLAUDE.md sets how the work is done.</p>
+<div class="now">
+<div class="col"><h3>Exists</h3><ul>
+<li><b>GDD.md v0.1</b>: 14 sections, the rules for turns, cards, reactions, damage, push and statuses</li>
+<li><b>CLAUDE.md</b>: working rules (3 layers, data-driven, seeded RNG, tests)</li>
+<li><b>Repo wmtm/DDD</b>: created and connected, no commits yet</li>
+</ul></div>
+<div class="col"><h3>Decided</h3><ul>
+<li>Godot 4, 2D isometric, PC + Mac on Steam</li>
+<li>Engine, Input and Render layers kept separate</li>
+<li>Cards, statuses and weapons as CSV/JSON</li>
+<li>1 to 5 heroes, never hard-coded at 2</li>
+<li>One seeded RNG for everything</li>
+<li>Network multiplayer comes last</li>
+</ul></div>
+<div class="col next"><h3>Next</h3><ul>
+<li>Answer the 6 Phase 1 blockers below</li>
+<li>Set up the Godot project and test framework</li>
+<li>Write the data loader, settings file and RNG</li>
+<li>Build the damage pipeline first, tested against the GDD examples</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band" id="arch" style="background:var(--panel)"><div class="wrap">
+<h2>The engine knows the rules and nothing else</h2>
+<p class="lead">Every change of state goes through the Engine, which sends an event. The Render layer only listens and replays events in order.</p>
+<div class="arch">
+<div class="lay in"><h3>Input layer</h3><p>Local human, AI, later network. Sends actions: play card, move, end turn.</p></div>
+<div class="arrow" aria-hidden="true">→</div>
+<div class="lay eng"><h3>Engine</h3><p>All the rules. Doesn't know who controls whom, or how anything is drawn.</p>
+<div class="feeds"><span class="feed">cards.csv</span><span class="feed">statuses</span><span class="feed">weapons</span><span class="feed">settings (collision = 3)</span><span class="feed">seeded RNG</span></div></div>
+<div class="arrow" aria-hidden="true">→</div>
+<div class="lay ren"><h3>Render layer</h3><p>Queues events (PV_changed, card_played, collision…) and plays them as animations. Never changes state.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="codex"><div class="wrap">
+<h2>Codex: every card, mechanism and tag in one place</h2>
+<p class="lead">Each GDD element is filed by kind, decision status and phase. Filter to review one area at a time, and click an item to read its rule.</p>
+<div class="filters">
+<div class="row"><span>Kind</span><div class="row" id="fk"></div></div>
+<div class="row"><span>Status</span><div class="row" id="fs"></div></div>
+<div class="row"><span>Phase</span><div class="row" id="fp"></div></div>
+<div class="row"><span>Search</span><input id="q" type="search" placeholder="poison, block, collision…" aria-label="Search the codex"><span class="count" id="cnt" style="width:auto"></span></div>
+</div>
+<div class="grid" id="items"></div>
+</div></section>
+
+<section class="band" id="flows" style="background:var(--panel)"><div class="wrap">
+<h2>Two sequences the engine must get exactly right</h2>
+<div class="two">
+<div><h3 style="margin-bottom:12px">Start of a character's turn</h3><div class="flow" id="turn"></div>
+<p class="lead" style="margin-top:12px;font-size:15px">During the turn: cards and 1-PM moves in any order. End of turn: PA and PM reset to 0.</p></div>
+<div><h3 style="margin-bottom:12px">One damage instance</h3><div class="flow" id="dmg"></div>
+<p class="lead" style="margin-top:12px;font-size:15px">A hit is a list of instances (element, value, target), each computed on its own.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="tags"><div class="wrap">
+<h2>What each damage origin receives, and two gaps</h2>
+<p class="lead">Every damage instance carries an origin and an element. This table lists the GDD rules by origin. Red cells are not covered by the GDD yet.</p>
+<div class="scroll"><table>
+<thead><tr><th>Origin</th><th>Rage</th><th>Attack card bonus</th><th>Block absorbs</th><th>Reactions</th></tr></thead>
+<tbody id="mx"></tbody></table></div>
+<div class="elems" id="els"></div>
+</div></section>
+
+<section class="band" id="calc" style="background:var(--panel)"><div class="wrap">
+<h2>Check the formulas against the GDD examples</h2>
+<p class="lead">These calculators follow the GDD formulas exactly. Each preset is a GDD example that will become an automated test.</p>
+<div class="two">
+<div class="calc">
+<h3>Damage instance</h3>
+<div class="presets" id="dpre"></div>
+<div class="fields">
+<label>Element<select id="el"><option value="phys">physique</option><option>feu</option><option>glace</option><option>foudre</option><option>ténèbres</option><option>poison</option></select></label>
+<label>Base<input id="base" type="number" value="4"></label>
+<label>FOR/DEX stat<input id="stat" type="number" value="-2"></label>
+<label>Card bonus<input id="cbon" type="number" value="0"></label>
+<label>Element bonus<input id="ebon" type="number" value="0"></label>
+<label>Rage<input id="rage" type="number" value="0" min="0"></label>
+<label>Target multiplier<select id="mul"><option value="1">×1</option><option value="2">×2 (weak)</option><option value="0">0 (immune)</option></select></label>
+<label>Target block<input id="blk" type="number" value="0" min="0"></label>
+<label class="cb"><input id="react" type="checkbox"> Reaction cancels</label>
+</div>
+<div class="bars" id="dbars"></div>
+<div class="result" id="dres"></div>
+</div>
+<div class="calc">
+<h3>Push and collision</h3>
+<div class="presets" id="cpre"></div>
+<div class="fields">
+<label>Push distance<input id="pd" type="number" value="4" min="0"></label>
+<label>Free cells before obstacle<input id="gap" type="number" value="0" min="0"></label>
+<label>Pusher damage bonus<input id="pb" type="number" value="0"></label>
+<label>Obstacle<select id="obs"><option value="d">destructible / character</option><option value="i">indestructible</option></select></label>
+</div>
+<svg id="pushsvg" viewBox="0 0 400 70" style="width:100%;height:auto" aria-hidden="true"></svg>
+<div class="result" id="cres"></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="questions"><div class="wrap">
+<h2>Six answers unblock Phase 1</h2>
+<p class="lead">Following CLAUDE.md, missing rules are questions, not guesses. Each one comes with a suggested default you can accept or change.</p>
+<div class="qs">
+<div class="qcol"><h3><span class="dot" style="background:var(--open)"></span>Blocks Phase 1</h3><div id="qa"></div></div>
+<div class="qcol"><h3><span class="dot" style="background:var(--def)"></span>Can wait</h3><div id="qb"></div>
+<h3 style="margin:18px 0 10px">Points to check in the GDD</h3><div id="qf"></div></div>
+</div>
+</div></section>
+
+<section class="band" id="plan" style="background:var(--panel)"><div class="wrap">
+<h2>Phase 1 in eight milestones, tests first</h2>
+<p class="lead">Each milestone ends with passing tests and a console log of a combat. No board, no UI, no network.</p>
+<div class="plan" id="ms"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Built from GDD.md v0.1 and CLAUDE.md. Suggested defaults and the milestone breakdown are proposals, not decisions yet.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const PH=[
+ {n:1,t:'Combat engine',s:'now',l:['1 to 5 heroes vs 1 boss, console and logs','PV, PA, draw and discard, cards','States, damage, reactions','Automated tests on damage and reactions']},
+ {n:2,t:'Board',l:['Grid data (x, y, z), one-way tiles','Movement, A* pathfinding in 4 directions','Range, push and collision']},
+ {n:3,t:'Minimal visuals',l:['Isometric tiles 256×128, placeholders','Y-sorted characters and objects','Event queue replayed as animations']},
+ {n:4,t:'AI',l:['Boss and minions first','Then hero AI']},
+ {n:5,t:'Gear & tattoos',l:['Equipment slots','3 random tattoos per hero']},
+ {n:6,t:'Dungeon & shop',l:['Prefab rooms assembled by script','Gold, shop, card rewards']},
+ {n:7,t:'Content',l:['Heroes, bosses, cards, events','Card file from the author']},
+ {n:8,t:'Network',l:['Server reuses the same Engine','Hidden information']}
+];
+
+const K={card:['Card type','--card'],ex:['Example card','--card'],mech:['Mechanic','--mech'],status:['Status','--status'],tag:['Tag','--tag'],entity:['Entity','--entity'],tech:['Tech rule','--tech']};
+const S={ok:['Validated','--ok'],def:['Default','--def'],exm:['Example','--ex'],open:['Open','--open']};
+
+const D=[
+['card','ATTAQUE','ok',1,'§6','Deals damage. Has a range and may carry bonus effects.'],
+['card','DÉFENSE','ok',1,'§6','Gives block to self or a target, as in Slay the Spire.'],
+['card','COMPÉTENCE','ok',1,'§6','Extra movement (convert PA to PM), healing, other effects.'],
+['card','ÉQUIPEMENT','ok',1,'§6','Placed in front of the owner. Permanent buff, stays equipped all game and never returns to the deck.'],
+['card','RÉACTION','ok',1,'§7','Played on your own turn for its PA cost, then stays armed until it triggers or your next turn starts.'],
+['ex','Esquive !','exm',1,'§7','Physical damage taken: cancel it and step 1 cell away. Blocked cell: nothing, stays armed. Does not trigger when pushed. No direction source: random valid direction (seeded RNG).'],
+['ex','Parade !','exm',1,'§7','Damage whose origin is an attack: cancel it and gain 1 PA.'],
+['ex','Comme un Roc','exm',2,'§7','Cancels a push.'],
+['ex','Jet de flamme','exm',1,'§8','Pure magic card: 4 fire, independent of the weapon.'],
+['ex','Basic attack / "+1" card','exm',1,'§8','Basic attack deals weapon damage. A "+1" card adds 1 to that total.'],
+['mech','Start of turn sequence','ok',1,'§5','Discard armed reaction, drop block, discard hand, resolve states, +3 PA, +1 PM, draw 5. A state that kills skips the turn and checks for end of combat.'],
+['mech','PA cost and free order','ok',1,'§5','Each card costs 0, 1, 2, 3 or more PA. Cards and moves can be interleaved in any order. Doing nothing is allowed.'],
+['mech','End of turn','ok',1,'§5','PA and PM reset to 0.'],
+['mech','Off-turn resources','ok',1,'§5','PA, PM, PV, block and Rage can be gained during another character\'s turn. PA, PM and Rage last until the end of the holder\'s next turn.'],
+['mech','Reaction slot','ok',1,'§7','One slot per character. Playing a second reaction discards the first, after a confirmation pop-up. The AI decides directly.'],
+['mech','No reaction chains','ok',1,'§7','A reaction never triggers a reaction (source = réaction is ignored by triggers).'],
+['mech','Reaction cancels the whole hit','ok',1,'§7','Even with several elements. The filter only decides whether it triggers. It acts before block, so block is not consumed.'],
+['mech','Effect impossible: stays armed','ok',1,'§7','Condition met but effect impossible (blocked cell): nothing happens and the reaction stays armed.'],
+['mech','Armed reactions at end of combat','def',1,'§7','Removed.'],
+['mech','Damage pipeline','ok',1,'§8','Base + stat + card bonus + element bonus + Rage, floor at 0, target multipliers, reactions, block, PV.'],
+['mech','Weapon damage','ok',1,'§8','Physical and magical values, a FOR or DEX type, maybe a passive. The stat applies to the physical part only. Bow 4 (DEX) with −2 DEX = 2.'],
+['mech','Pure magic weapon has no FOR/DEX','def',1,'§8','A purely magical weapon has no FOR or DEX type.'],
+['mech','Damage never negative','ok',1,'§8','Floor at 0 before multipliers. Bonuses and maluses from several sources add up.'],
+['mech','HP-cost card cannot kill','def',1,'§6','A card that costs PV cannot be played if it would kill the player.'],
+['mech','Initiative','ok',1,'§4','0 for everyone, changed by gear. Ties broken by seeded RNG. Order fixed at combat start. Boss plays one turn per round, with its minions.'],
+['mech','Deck: hand size, reshuffle, exhaust','open',1,'§14.2','Max hand size, empty draw pile, removed cards and starting deck are not defined.'],
+['mech','Death and end of combat','open',1,'§14.4','Is a dead hero gone for good? Win and loss conditions?'],
+['mech','Boss scaling','open',1,'§14.5','Boss PV and attacks scale with hero count. Formula to define.'],
+['mech','Voluntary move','ok',2,'§9','Costs PM, 4 directions. Never onto an obstacle, never stop on an occupied cell, one-way tiles respected.'],
+['mech','Traversal','ok',2,'§9','Passing through a character is forbidden unless an effect allows it. Independent fields: peut_traverser and dégâts_de_traversée. The destination must be free.'],
+['mech','Forced move','ok',2,'§9','Free in PM. Stops on the last free cell of the path.'],
+['mech','Push and collision','ok',2,'§9','Distance = card + pusher bonus + pushed modifiers, never below 0. Damage = 3 + (R − 1) + pusher bonus, computed once. Both parties take it, except an indestructible obstacle.'],
+['mech','Range, targeting, line of sight, areas','open',2,'§14.3','Not defined yet.'],
+['mech','Height (z)','def',2,'§3','Field present from V1, always 0. Height rule planned but disabled.'],
+['status','Poison','ok',1,'§10','Start of holder\'s turn: take X, then X drops by 1. Stops at 0. Values add up. Ignores block, no reaction possible.'],
+['status','Brûlure','ok',1,'§10','Start of turn: take X fire. Lasts until combat end. Lowered by every ice effect applied to the holder: ice block gained, ice damage taken (after multipliers, before block). Never below 0.'],
+['status','Rage','ok',1,'§10','Each damage instance from a played attack gets +X in its own element. Gone at end of holder\'s turn. Never adds a missing component (default).'],
+['status','Gel','open',1,'§10','Idea: lowers PM by X each turn, X decreases. Proposed: applied once at start of turn, PM floor 0.'],
+['status','Other statuses','open',1,'§14.1','To be described using the template: name, trigger, duration, stacking, removal, type, worked example.'],
+['tag','Origin: attaque','ok',1,'§6','Receives Rage and attack card bonuses. Can be blocked and reacted to.'],
+['tag','Origin: état','ok',1,'§6','No Rage, no attack bonuses. Ignores block. No reaction.'],
+['tag','Origin: collision','ok',2,'§9','Physical. No Rage, no attack bonuses. Absorbed by block. Can trigger reactions.'],
+['tag','Origin: effet_de_carte','open',1,'§6','Listed as an origin, but its interaction with Rage, block and reactions is not stated.'],
+['tag','Elements','ok',1,'§6','physique, feu, glace, foudre, ténèbres, poison.'],
+['tag','Family: magique','ok',1,'§6','Groups feu, glace, foudre and ténèbres.'],
+['tag','produit / exploite','ok',1,'§6','Synergy tags on each card: what it produces and what it exploits.'],
+['tag','Tags per effect','ok',1,'§6','Tags belong to each effect, not to the whole card. A pure block card can be tagged glace.'],
+['tag','source = réaction','ok',1,'§7','Marks effects from reactions so that no trigger reacts to them.'],
+['entity','Hero','ok',1,'§4','PV, PM, PA, deck, a weapon, FOR and DEX, equipment, 3 random tattoos.'],
+['entity','Hero base stats','open',1,'§14.6','Starting PV and stats, differences between heroes.'],
+['entity','Boss','ok',1,'§4','PV, PM, PA, deck, two passives (one of its own, one that summons minions). Has a weapon and FOR/DEX so damage works the same.'],
+['entity','Minions','open',4,'§4','Controlled by the boss, play during its turn with its cards and PM. Current stats 1 PA, 1 PM, 1 PV, to review.'],
+['entity','Obstacles','ok',2,'§4','Fixed. Destructible (have PV, take damage like a character) or indestructible.'],
+['entity','Weapon','ok',1,'§8','An attribute of the hero, not a card type. Fixed for the run, random or tied to the hero: open (§14.11).'],
+['entity','Equipment slots','open',5,'§14.7','Number of slots, limit, replacement.'],
+['entity','Tattoos','open',5,'§11','3 per hero, random at creation, blessings or curses. List and draw rules open.'],
+['tech','Three layers','ok',1,'§2','Engine, Input, Render, strictly separate. The Engine depends on neither display nor network.'],
+['tech','Events as signals','ok',1,'§2','Every change (PA_changed, PV_changed, card_played, collision…) is emitted by the Engine. Render consumes a queue in order.'],
+['tech','One seeded RNG','ok',1,'§2','Initiative, random direction, dungeon, draw. Lets a combat replay identically.'],
+['tech','Data-driven content','ok',1,'§2','Cards, weapons, gear, tattoos, statuses, bosses in CSV or JSON. Card row: id, nom, type, coût_PA, portée, effets, produit, exploite, description.'],
+['tech','Settings file','ok',1,'§2','Global constants such as the collision 3.'],
+['tech','1 to 5 heroes','ok',1,'§2','Always a list, never "2 heroes" hard-coded.'],
+['tech','Map cell data','ok',2,'§3','x, y, z, type_sol, marchable, obstacle {destructible, PV}, entrées_autorisées, effet_de_case.'],
+['tech','Isometric tiles','ok',3,'§3','2:1 diamond, 256×128 footprint, 256×328 canvas. Screen X = (c − r) × 128, Y = (c + r) × 64. Linear filtering.'],
+['tech','Procedural dungeon','ok',6,'§3','Prefab rooms assembled by a script.'],
+['tech','Network last','ok',8,'§2','Solo and hotseat first. The server reuses the same Engine.'],
+['tech','Hidden info in hotseat','open',8,'§14.12','Players\' hands, a human boss\'s hand.']
+].map(([k,n,s,p,g,d],i)=>({i,k,n,s,p,g,d}));
+
+/* KPIs */
+const c=s=>D.filter(x=>x.s===s).length;
+const blockers=D.filter(x=>x.s==='open'&&x.p===1).length;
+$('#kpis').innerHTML=[[c('ok'),'rules validated'],[c('def'),'defaults to confirm'],[c('open'),'open points'],[blockers,'open points touch Phase 1','hot']].map(([v,l,h])=>`<div class="kpi ${h||''}"><b>${v}</b><span>${l}</span></div>`).join('');
+
+/* Roadmap iso tiles */
+const road=$('#road');
+const pos=[[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[3,4]];
+let sel=1;
+const ctr=([c,r])=>[150+(c-r)*92,60+(c+r)*46];
+function drawRoad(){
+ let out='';
+ PH.forEach((p,i)=>{
+  const [x,y]=ctr(pos[i]);
+  const on=p.n===sel, now=p.s==='now';
+  const top=now?'#ff6b3d':on?'#9a83c4':'#6a5590', l=now?'#c24a22':'#4d3c6b', rr=now?'#a83c18':'#3e3058';
+  const d=on?-8:0, lab=i<4?`x="46" y="-16"`:`x="50" y="6"`;
+  out+=`<g class="blk" data-n="${p.n}" tabindex="0" role="button" aria-label="Phase ${p.n}: ${esc(p.t)}" transform="translate(${x},${y+d})">
+   <path class="top" d="M0 -21 L42 0 L0 21 L-42 0Z" fill="${top}" stroke="${on?'#fff':'none'}" stroke-width="2"/>
+   <path d="M-42 0 L0 21 L0 37 L-42 16Z" fill="${l}"/><path d="M42 0 L0 21 L0 37 L42 16Z" fill="${rr}"/>
+   <text x="0" y="7" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">${p.n}</text>
+   <text ${lab} font-size="15" fill="${on||now?'#fff':'#c9bfdc'}">${esc(p.t)}</text></g>`;
+ });
+ road.innerHTML=`<polyline points="${pos.map(q=>ctr(q).join(',')).join(' ')}" stroke="#ffffff30" stroke-width="3" stroke-dasharray="4 7" fill="none"/>`+out;
+ const p=PH[sel-1];
+ $('#phase').innerHTML=`<h3>Phase ${p.n}: ${esc(p.t)}${p.s==='now'?' (next up)':''}</h3><ul>${p.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+}
+road.addEventListener('click',e=>{const g=e.target.closest('.blk');if(g){sel=+g.dataset.n;drawRoad()}});
+road.addEventListener('keydown',e=>{const g=e.target.closest('.blk');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=+g.dataset.n;drawRoad();road.querySelector(`[data-n="${sel}"]`)?.focus()}});
+drawRoad();
+
+/* Codex */
+const st={k:new Set(),s:new Set(),p:new Set(),q:'',open:new Set()};
+try{const m=JSON.parse(localStorage.getItem('ddd-codex')||'{}');['k','s','p'].forEach(f=>(m[f]||[]).forEach(v=>st[f].add(v)))}catch(e){}
+const save=()=>{try{localStorage.setItem('ddd-codex',JSON.stringify({k:[...st.k],s:[...st.s],p:[...st.p]}))}catch(e){}};
+const chips=(el,f,opts)=>{$(el).innerHTML=opts.map(([v,l,col])=>`<button class="chip" data-f="${f}" data-v="${v}" aria-pressed="${st[f].has(String(v))}">${col?`<span class="dot" style="background:var(${col})"></span>`:''}${esc(l)}</button>`).join('')};
+chips('#fk','k',Object.entries(K).map(([v,[l,c]])=>[v,l,c]));
+chips('#fs','s',Object.entries(S).map(([v,[l,c]])=>[v,l,c]));
+chips('#fp','p',[...new Set(D.map(x=>x.p))].sort().map(p=>[p,'Phase '+p+' · '+PH[p-1].t]));
+document.querySelector('.filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f,v=b.dataset.v;st[f].has(v)?st[f].delete(v):st[f].add(v);b.setAttribute('aria-pressed',st[f].has(v));save();render()});
+$('#q').addEventListener('input',e=>{st.q=e.target.value.toLowerCase();render()});
+function render(){
+ const L=D.filter(x=>(!st.k.size||st.k.has(x.k))&&(!st.s.size||st.s.has(x.s))&&(!st.p.size||st.p.has(String(x.p)))&&(!st.q||(x.n+' '+x.d).toLowerCase().includes(st.q)));
+ $('#cnt').textContent=L.length+' of '+D.length+' shown';
+ $('#items').innerHTML=L.map(x=>`<button class="item" data-i="${x.i}" aria-expanded="${st.open.has(x.i)}">
+  <span class="kind"><span class="dot" style="background:var(${K[x.k][1]})"></span>${K[x.k][0]}</span>
+  <b>${esc(x.n)}</b>
+  <span class="badges"><span class="bdg" style="background:var(${S[x.s][1]})">${S[x.s][0]}</span><span class="bdg ph">Phase ${x.p}</span><span class="bdg ph">GDD ${esc(x.g)}</span></span>
+  <span class="d">${esc(x.d)}</span></button>`).join('')||'<p class="lead">Nothing matches these filters.</p>';
+}
+$('#items').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;const i=+b.dataset.i;st.open.has(i)?st.open.delete(i):st.open.add(i);b.setAttribute('aria-expanded',st.open.has(i))});
+render();
+
+/* Flows */
+const T=[['Reaction','Unfired armed reaction discarded'],['Block','Disappears (unless effect)'],['Hand','Discarded (unless effect)'],['States','Poison, burn… ignore block. Death skips turn','warn'],['+3 PA','Added to PA gained off-turn'],['+1 PM','Or more with effects'],['Draw 5','Or more with effects']];
+$('#turn').innerHTML=T.map(([b,t,w],i)=>`<div class="step ${w||''}"><i>${i+1}</i><b>${b}</b>${t}</div>`).join('');
+const G=[['Base','Weapon or card value'],['+ FOR/DEX','Physical part of the weapon only'],['+ Bonuses','Card bonus, element bonus'],['+ Rage','In the instance\'s element'],['Floor 0','Never negative'],['× Target','×2 fire, immunity 0…'],['Reaction','Cancels the whole hit','warn'],['Block','Then PV']];
+$('#dmg').innerHTML=G.map(([b,t,w],i)=>`<div class="step ${w||''}"><i>${i+1}</i><b>${b}</b>${t}</div>`).join('');
+
+/* Matrix */
+const Y='<span class="y">Yes</span>',N='<span class="n">No</span>',U='<span class="u">Not stated</span>';
+$('#mx').innerHTML=[['attaque',Y,Y,Y,Y],['état (poison, brûlure)',N,N,'<span class="n">No, ignores block</span>',N],['collision',N,N,Y,Y],['effet_de_carte',U,U,U,U]].map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('');
+const E=[['physique','Weapons, collisions. Gets FOR/DEX','#78716c'],['feu','Strong attacks, PA gain','#dc2626'],['glace','Block. Lowers Brûlure','#0284c7'],['foudre','Movement, PA/PM gain','#ca8a04'],['ténèbres','Double-edged, may cost PV','#6d28d9'],['poison','Status damage over time','#15803d']];
+$('#els').innerHTML=E.map(([n,t,c])=>`<div class="el" style="background:${c}"><b>${n}</b><span>${t}</span></div>`).join('');
+
+/* Damage calc */
+const DP=[['Bow 4 DEX, −2 DEX → 2',{el:'phys',base:4,stat:-2,cbon:0,ebon:0,rage:0,mul:1,blk:0,react:false}],['Hammer 4 FOR, +1 FOR → 5',{el:'phys',base:4,stat:1,cbon:0,ebon:0,rage:0,mul:1,blk:0,react:false}],['1 physical + 1 Rage → 2',{el:'phys',base:1,stat:0,cbon:0,ebon:0,rage:1,mul:1,blk:0,react:false}],['Flame jet 4 fire on ×2 target',{el:'feu',base:4,stat:0,cbon:0,ebon:0,rage:0,mul:2,blk:3,react:false}]];
+$('#dpre').innerHTML=DP.map(([l],i)=>`<button class="chip" data-d="${i}">${esc(l)}</button>`).join('');
+$('#dpre').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const v=DP[+b.dataset.d][1];for(const k in v){const el=$('#'+k);el.type==='checkbox'?el.checked=v[k]:el.value=v[k]}calcD()});
+function calcD(){
+ const g=id=>+$('#'+id).value||0, phys=$('#el').value==='phys';
+ const base=g('base'),stat=phys?g('stat'):0,cb=g('cbon'),eb=g('ebon'),rg=Math.max(0,g('rage'));
+ const raw=base+stat+cb+eb+rg, fl=Math.max(0,raw), mu=Math.round(fl*g('mul'));
+ const re=$('#react').checked, after=re?0:mu, blk=Math.max(0,g('blk')), absorbed=Math.min(blk,after), hp=after-absorbed;
+ const rows=[['Base',base],['+ stat'+(phys?'':' (n/a)'),stat],['+ card bonus',cb],['+ element bonus',eb],['+ Rage',rg],['Floor 0',fl],['× target',mu],['After reaction',after],['Blocked',absorbed,'bl'],['PV lost',hp,'hp']];
+ const mx=Math.max(1,...rows.map(r=>Math.abs(r[1])));
+ $('#dbars').innerHTML=rows.map(([l,v,c])=>`<div class="bar"><span>${l}</span><div class="t ${c||''}" style="width:${Math.abs(v)/mx*100}%"></div><em>${v}</em></div>`).join('');
+ const burn=$('#el').value==='glace'&&!re&&mu>0?` · lowers Brûlure by ${mu}`:'';
+ $('#dres').innerHTML=`${hp} PV lost<small>${re?'Reaction cancelled the hit, block untouched':absorbed+' absorbed by block, '+(blk-absorbed)+' block left'}${burn}</small>`;
+}
+document.querySelectorAll('#calc .calc:first-child input,#calc .calc:first-child select').forEach(el=>el.addEventListener('input',calcD));
+calcD();
+
+/* Collision calc */
+const CP=[['A against B → 3',{pd:1,gap:0,pb:0}],['1 cell short → 4',{pd:2,gap:0,pb:0}],['Contact, pushed 4 → 6',{pd:4,gap:0,pb:0}],['No collision',{pd:2,gap:3,pb:0}]];
+$('#cpre').innerHTML=CP.map(([l],i)=>`<button class="chip" data-c="${i}">${esc(l)}</button>`).join('');
+$('#cpre').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const v=CP[+b.dataset.c][1];for(const k in v)$('#'+k).value=v[k];calcC()});
+function calcC(){
+ const d=Math.max(0,+$('#pd').value||0),gp=Math.max(0,+$('#gap').value||0),pb=+$('#pb').value||0,ind=$('#obs').value==='i';
+ const moved=Math.min(d,gp),R=d>gp?d-gp:0,dmg=R?3+(R-1)+pb:0;
+ const cells=Math.min(gp,8),cw=400/(cells+3);
+ let s='';
+ for(let i=0;i<cells+3;i++)s+=`<rect x="${i*cw+2}" y="22" width="${cw-4}" height="34" rx="5" fill="var(--line)"/>`;
+ s+=`<rect x="${(cells+2)*cw+2}" y="14" width="${cw-4}" height="42" rx="5" fill="${ind?'#64748b':'#0d9488'}"/>`;
+ const sx=cw+cw/2, ex=(1+Math.min(moved,cells))*cw+cw/2;
+ s+=`<circle cx="${sx}" cy="39" r="11" fill="none" stroke="var(--mute)" stroke-dasharray="3 3"/><circle cx="${ex}" cy="39" r="11" fill="#ff6b3d"/>`;
+ if(R)s+=`<text x="${(cells+2)*cw-6}" y="12" text-anchor="end" font-size="13" fill="var(--ink)">R = ${R}</text>`;
+ $('#pushsvg').innerHTML=s;
+ $('#cres').innerHTML=R?`${dmg} collision damage<small>3 + (${R} − 1) + ${pb}. Pushed character takes it${ind?'; the indestructible obstacle takes nothing':', and so does the obstacle or character hit'}. Then each applies its own defences and block.</small>`:`No collision<small>Moved ${moved} cell${moved===1?'':'s'}, no damage.</small>`;
+}
+['pd','gap','pb','obs'].forEach(id=>$('#'+id).addEventListener('input',calcC));
+calcC();
+
+/* Questions */
+const QA=[
+ ['Deck rules','Max hand size? What happens when the draw pile is empty?','Shuffle the discard into a new draw pile (seeded RNG). Hand max 10, extra draws are lost.'],
+ ['Death and end of combat','Does a hero at 0 PV stay dead for the run? When is the fight won or lost?','Win when the boss dies (minions vanish). Lose when every hero is dead. A dead hero stays dead.'],
+ ['Hero and boss starting stats','Starting PV, FOR, DEX, weapon and deck for a test hero and test boss.','Test hero: 40 PV, FOR 0, DEX 0, Sword 3 (FOR). Test boss: 120 PV. Placeholder only.'],
+ ['Starter cards','We need 10 to 15 placeholder cards to test with.','I write a placeholder cards.csv covering each type and the three statuses, marked as test content.'],
+ ['Rage and the basic attack','Does Rage apply to "effet_de_carte" damage, or only to damage from a played ATTAQUE card?','Only damage whose origin is attaque. effet_de_carte: no Rage, blockable, can trigger reactions.'],
+ ['Language and tooling','GDScript or C#? Code and docs in French or English? Test framework?','GDScript, English identifiers, comments and GDD in French, GUT for tests.']
+];
+const QB=[
+ ['Gel','Rule still an idea.','Applied once at start of turn, PM floor 0, X −1 per turn.'],
+ ['Boss scaling','Formula by hero count.','PV × hero count, attacks +1 per extra hero. Tune in Phase 4.'],
+ ['Weapon','Fixed for the run? Random or tied to the hero?','Tied to the hero, fixed for the run.'],
+ ['Range, line of sight, areas','Needed in Phase 2.','Manhattan distance, line of sight blocked by obstacles.']
+];
+const QF=[
+ ['Reactions with movement in Phase 1','Esquive ! moves the holder, but Phase 1 has no board. Suggest: Phase 1 tests only the cancel; the step back waits for Phase 2.'],
+ ['Rage and multi-hit','The GDD says 1 physical × 3 hits with 1 Rage = 6. That matches +1 per instance. Confirm that a 3-hit card is 3 instances.'],
+ ['Off-turn PA timing','Step 5 adds PA to those gained off-turn, but end of turn sets PA to 0. Confirm that off-turn PA are spent during the next turn and do not carry further.']
+];
+const qh=(a)=>a.map(([t,q,p])=>`<div class="q"><b>${esc(t)}</b>${esc(q)}<div class="pr"><strong>Suggested:</strong> ${esc(p)}</div></div>`).join('');
+$('#qa').innerHTML=qh(QA);$('#qb').innerHTML=qh(QB);
+$('#qf').innerHTML=QF.map(([t,q])=>`<div class="flag"><b>${esc(t)}</b><div style="font-size:15px">${esc(q)}</div></div>`).join('');
+
+/* Plan */
+const M=[
+ ['Project skeleton','Godot 4 project, folders engine/ input/ render/ data/ tests/','GUT runs headless in CI'],
+ ['Data and settings','Loader for cards.csv, statuses, weapons; settings file; one seeded RNG','Same seed gives the same draws'],
+ ['Entities and events','Hero, Boss, list of 1 to 5 heroes; PV/PA/PM/block changes emit signals','Every change emits exactly one event'],
+ ['Deck and turn loop','Draw, discard, hand; start-of-turn steps 1 to 7; end of turn; initiative','Step order; off-turn PA kept'],
+ ['Damage pipeline','Instances (element, value, target), weapon + stat, bonuses, floor, multipliers, block','Bow = 2, Hammer = 5, floor at 0'],
+ ['Statuses','Poison, Brûlure, Rage; ice lowers Brûlure','Poison 3 → 3, 2, 1; Rage 1 × 3 hits = 6; 1 phys + 1 ice → 2 + 2'],
+ ['Reactions','Slot, arming, auto-trigger, whole-hit cancel, no chains, before block','Parade gives 1 PA; block untouched'],
+ ['Console combat','1 to 5 heroes vs boss, logs every event; replay from seed','A full scripted combat runs to the end']
+];
+$('#ms').innerHTML=M.map(([t,w,ts],i)=>`<div class="ms"><span class="n">M${i+1}</span><div><h3 style="margin-bottom:4px">${esc(t)}</h3><ul><li>${esc(w)}</li></ul></div><div class="tests"><b>Tests:</b> ${esc(ts)}</div></div>`).join('');
+}
+</script>
+</body>
+</html>
