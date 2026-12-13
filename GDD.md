@@ -337,7 +337,7 @@ Idée de départ : réduit les PM du porteur de X par tour, X diminue chaque tou
 | Mort d'un héros | **Définitive** pour toute la partie |
 | Victoire | Le boss meurt (ses minions disparaissent) |
 | Défaite | Tous les héros sont morts |
-| `effet_de_carte` | Traité comme une attaque : Rage, bonus, block, réactions |
+| `effet_de_carte` | Traité comme une attaque : Rage, bonus, block, réactions (Parade ! l'annule aussi) |
 | Coût en PV | Perte directe, pas un dégât |
 | Coups multiples | N coups = N résolutions ; une réaction n'annule que le coup déclencheur |
 | PA/PM/Rage hors tour | Utilisables au prochain tour du porteur, remis à 0 à sa fin |
@@ -347,5 +347,5 @@ Idée de départ : réduit les PM du porteur de X par tour, X diminue chaque tou
 
 ### Valeurs de test (provisoires, dans les fichiers de données, marquées « test »)
 - **Héros test** : 40 PV, FOR 0, DEX 0, arme Épée 3 physique (FOR).
-- **Boss test** : 120 PV pour 1 héros (scaling à définir, §14.5), mêmes PA/PM de base que les héros.
+- **Boss test** : 120 PV pour 1 héros (scaling à définir, §14.5), mêmes PA/PM de base que les héros (confirmé).
 - **cards.csv provisoire** : 10 à 15 cartes couvrant ATTAQUE, DÉFENSE, COMPÉTENCE, RÉACTION, Poison, Brûlure et Rage, à partir des exemples du GDD. Remplacé par le fichier de l'auteur.
