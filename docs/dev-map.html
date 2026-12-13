@@ -163,7 +163,7 @@ footer{background:var(--hero);color:#c9bfdc;font-size:14px}
 <header class="band hero" id="roadmap"><div class="wrap">
 <div>
 <h1>Phase 1 is next: build the combat engine as pure logic</h1>
-<p class="lead">The rules are well framed in GDD v0.1, and the repository is still empty. Before coding the engine we need answers on deck rules, death, and starting stats. Click a tile to see what each phase covers.</p>
+<p class="lead">GDD v0.2 settles the Phase 1 questions: deck, death, damage origins, tooling. The engine can now be built. Click a tile to see what each phase covers.</p>
 <div class="kpis" id="kpis"></div>
 </div>
 <div>
@@ -177,9 +177,9 @@ footer{background:var(--hero);color:#c9bfdc;font-size:14px}
 <p class="lead">Nothing has been coded yet. The GDD is the only source of truth, and CLAUDE.md sets how the work is done.</p>
 <div class="now">
 <div class="col"><h3>Exists</h3><ul>
-<li><b>GDD.md v0.1</b>: 14 sections, the rules for turns, cards, reactions, damage, push and statuses</li>
+<li><b>GDD.md v0.2</b>: 15 sections, the rules for turns, cards, reactions, damage, push and statuses</li>
 <li><b>CLAUDE.md</b>: working rules (3 layers, data-driven, seeded RNG, tests)</li>
-<li><b>Repo wmtm/DDD</b>: created and connected, no commits yet</li>
+<li><b>Repo wmtm/DDD</b>: GDD, CLAUDE.md and this map committed</li>
 </ul></div>
 <div class="col"><h3>Decided</h3><ul>
 <li>Godot 4, 2D isometric, PC + Mac on Steam</li>
@@ -188,9 +188,10 @@ footer{background:var(--hero);color:#c9bfdc;font-size:14px}
 <li>1 to 5 heroes, never hard-coded at 2</li>
 <li>One seeded RNG for everything</li>
 <li>Network multiplayer comes last</li>
+<li>GDScript + GUT, code in English, GDD in French</li>
 </ul></div>
 <div class="col next"><h3>Next</h3><ul>
-<li>Answer the 6 Phase 1 blockers below</li>
+<li>Phase 1 questions answered (GDD §15)</li>
 <li>Set up the Godot project and test framework</li>
 <li>Write the data loader, settings file and RNG</li>
 <li>Build the damage pipeline first, tested against the GDD examples</li>
@@ -234,8 +235,8 @@ footer{background:var(--hero);color:#c9bfdc;font-size:14px}
 </div></section>
 
 <section class="band" id="tags"><div class="wrap">
-<h2>What each damage origin receives, and two gaps</h2>
-<p class="lead">Every damage instance carries an origin and an element. This table lists the GDD rules by origin. Red cells are not covered by the GDD yet.</p>
+<h2>What each damage origin receives</h2>
+<p class="lead">Every damage instance carries an origin and an element. effet_de_carte now behaves exactly like an attack (GDD v0.2).</p>
 <div class="scroll"><table>
 <thead><tr><th>Origin</th><th>Rage</th><th>Attack card bonus</th><th>Block absorbs</th><th>Reactions</th></tr></thead>
 <tbody id="mx"></tbody></table></div>
@@ -279,12 +280,12 @@ footer{background:var(--hero);color:#c9bfdc;font-size:14px}
 </div></section>
 
 <section class="band" id="questions"><div class="wrap">
-<h2>Six answers unblock Phase 1</h2>
-<p class="lead">Following CLAUDE.md, missing rules are questions, not guesses. Each one comes with a suggested default you can accept or change.</p>
+<h2>Phase 1 is unblocked: ten decisions in GDD v0.2</h2>
+<p class="lead">Answered on 13 December 2026 and written into GDD §15. The right column lists what is still open, with a suggested default.</p>
 <div class="qs">
-<div class="qcol"><h3><span class="dot" style="background:var(--open)"></span>Blocks Phase 1</h3><div id="qa"></div></div>
+<div class="qcol"><h3><span class="dot" style="background:var(--ok)"></span>Decided</h3><div id="qa"></div></div>
 <div class="qcol"><h3><span class="dot" style="background:var(--def)"></span>Can wait</h3><div id="qb"></div>
-<h3 style="margin:18px 0 10px">Points to check in the GDD</h3><div id="qf"></div></div>
+</div>
 </div>
 </div></section>
 
@@ -321,7 +322,7 @@ const D=[
 ['card','COMPÉTENCE','ok',1,'§6','Extra movement (convert PA to PM), healing, other effects.'],
 ['card','ÉQUIPEMENT','ok',1,'§6','Placed in front of the owner. Permanent buff, stays equipped all game and never returns to the deck.'],
 ['card','RÉACTION','ok',1,'§7','Played on your own turn for its PA cost, then stays armed until it triggers or your next turn starts.'],
-['ex','Esquive !','exm',1,'§7','Physical damage taken: cancel it and step 1 cell away. Blocked cell: nothing, stays armed. Does not trigger when pushed. No direction source: random valid direction (seeded RNG).'],
+['ex','Esquive !','exm',1,'§7','Phase 1: trigger and cancel only, the step back comes in Phase 2. Physical damage taken: cancel it and step 1 cell away. Blocked cell: nothing, stays armed. Does not trigger when pushed. No direction source: random valid direction (seeded RNG).'],
 ['ex','Parade !','exm',1,'§7','Damage whose origin is an attack: cancel it and gain 1 PA.'],
 ['ex','Comme un Roc','exm',2,'§7','Cancels a push.'],
 ['ex','Jet de flamme','exm',1,'§8','Pure magic card: 4 fire, independent of the weapon.'],
@@ -340,9 +341,13 @@ const D=[
 ['mech','Pure magic weapon has no FOR/DEX','def',1,'§8','A purely magical weapon has no FOR or DEX type.'],
 ['mech','Damage never negative','ok',1,'§8','Floor at 0 before multipliers. Bonuses and maluses from several sources add up.'],
 ['mech','HP-cost card cannot kill','def',1,'§6','A card that costs PV cannot be played if it would kill the player.'],
+['mech','HP cost is not damage','ok',1,'§6','Paid like PA: no block, no reaction, no Rage, no multiplier.'],
 ['mech','Initiative','ok',1,'§4','0 for everyone, changed by gear. Ties broken by seeded RNG. Order fixed at combat start. Boss plays one turn per round, with its minions.'],
-['mech','Deck: hand size, reshuffle, exhaust','open',1,'§14.2','Max hand size, empty draw pile, removed cards and starting deck are not defined.'],
-['mech','Death and end of combat','open',1,'§14.4','Is a dead hero gone for good? Win and loss conditions?'],
+['mech','Deck: reshuffle and hand size','ok',1,'§6','Empty draw pile: the discard is reshuffled (seeded RNG). Hand max 10, extra draws go to the discard.'],
+['mech','Removed cards, final starting deck','open',1,'§14.2','Exhaust rules and the real starting deck are still open.'],
+['mech','Death and end of combat','ok',1,'§15','A dead hero stays dead for the whole run. Win when the boss dies (minions vanish). Lose when every hero is dead.'],
+['mech','Multi-hit cards','ok',1,'§7','A card that hits N times makes N hits, each resolved fully. A reaction cancels only the hit that triggered it.'],
+['mech','Off-turn PA, PM and Rage','ok',1,'§5','Usable during the holder\'s next turn, reset to 0 at its end. No further carry-over.'],
 ['mech','Boss scaling','open',1,'§14.5','Boss PV and attacks scale with hero count. Formula to define.'],
 ['mech','Voluntary move','ok',2,'§9','Costs PM, 4 directions. Never onto an obstacle, never stop on an occupied cell, one-way tiles respected.'],
 ['mech','Traversal','ok',2,'§9','Passing through a character is forbidden unless an effect allows it. Independent fields: peut_traverser and dégâts_de_traversée. The destination must be free.'],
@@ -358,14 +363,15 @@ const D=[
 ['tag','Origin: attaque','ok',1,'§6','Receives Rage and attack card bonuses. Can be blocked and reacted to.'],
 ['tag','Origin: état','ok',1,'§6','No Rage, no attack bonuses. Ignores block. No reaction.'],
 ['tag','Origin: collision','ok',2,'§9','Physical. No Rage, no attack bonuses. Absorbed by block. Can trigger reactions.'],
-['tag','Origin: effet_de_carte','open',1,'§6','Listed as an origin, but its interaction with Rage, block and reactions is not stated.'],
+['tag','Origin: effet_de_carte','ok',1,'§8','Damage from a card that is not an ATTAQUE (skill, gear, offensive reaction, traversal). Treated as an attack: Rage, bonuses, block, reactions.'],
 ['tag','Elements','ok',1,'§6','physique, feu, glace, foudre, ténèbres, poison.'],
 ['tag','Family: magique','ok',1,'§6','Groups feu, glace, foudre and ténèbres.'],
 ['tag','produit / exploite','ok',1,'§6','Synergy tags on each card: what it produces and what it exploits.'],
 ['tag','Tags per effect','ok',1,'§6','Tags belong to each effect, not to the whole card. A pure block card can be tagged glace.'],
 ['tag','source = réaction','ok',1,'§7','Marks effects from reactions so that no trigger reacts to them.'],
 ['entity','Hero','ok',1,'§4','PV, PM, PA, deck, a weapon, FOR and DEX, equipment, 3 random tattoos.'],
-['entity','Hero base stats','open',1,'§14.6','Starting PV and stats, differences between heroes.'],
+['entity','Hero and boss test stats','def',1,'§15','Test hero: 40 PV, FOR 0, DEX 0, Sword 3 (FOR). Test boss: 120 PV for 1 hero. Placeholders in data files.'],
+['entity','Final hero stats','open',7,'§14.6','Real starting PV and stats, differences between heroes.'],
 ['entity','Boss','ok',1,'§4','PV, PM, PA, deck, two passives (one of its own, one that summons minions). Has a weapon and FOR/DEX so damage works the same.'],
 ['entity','Minions','open',4,'§4','Controlled by the boss, play during its turn with its cards and PM. Current stats 1 PA, 1 PM, 1 PV, to review.'],
 ['entity','Obstacles','ok',2,'§4','Fixed. Destructible (have PV, take damage like a character) or indestructible.'],
@@ -378,6 +384,8 @@ const D=[
 ['tech','Data-driven content','ok',1,'§2','Cards, weapons, gear, tattoos, statuses, bosses in CSV or JSON. Card row: id, nom, type, coût_PA, portée, effets, produit, exploite, description.'],
 ['tech','Settings file','ok',1,'§2','Global constants such as the collision 3.'],
 ['tech','1 to 5 heroes','ok',1,'§2','Always a list, never "2 heroes" hard-coded.'],
+['tech','GDScript, GUT, languages','ok',1,'§2','GDScript with static typing, GUT tests from the command line. Code in English, GDD and card data in French.'],
+['tech','Placeholder cards.csv','def',1,'§15','10 to 15 test cards covering each type and the three statuses, until the author\'s card file arrives.'],
 ['tech','Map cell data','ok',2,'§3','x, y, z, type_sol, marchable, obstacle {destructible, PV}, entrées_autorisées, effet_de_case.'],
 ['tech','Isometric tiles','ok',3,'§3','2:1 diamond, 256×128 footprint, 256×328 canvas. Screen X = (c − r) × 128, Y = (c + r) × 64. Linear filtering.'],
 ['tech','Procedural dungeon','ok',6,'§3','Prefab rooms assembled by a script.'],
@@ -446,7 +454,7 @@ $('#dmg').innerHTML=G.map(([b,t,w],i)=>`<div class="step ${w||''}"><i>${i+1}</i>
 
 /* Matrix */
 const Y='<span class="y">Yes</span>',N='<span class="n">No</span>',U='<span class="u">Not stated</span>';
-$('#mx').innerHTML=[['attaque',Y,Y,Y,Y],['état (poison, brûlure)',N,N,'<span class="n">No, ignores block</span>',N],['collision',N,N,Y,Y],['effet_de_carte',U,U,U,U]].map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('');
+$('#mx').innerHTML=[['attaque',Y,Y,Y,Y],['état (poison, brûlure)',N,N,'<span class="n">No, ignores block</span>',N],['collision',N,N,Y,Y],['effet_de_carte',Y,Y,Y,Y]].map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('');
 const E=[['physique','Weapons, collisions. Gets FOR/DEX','#78716c'],['feu','Strong attacks, PA gain','#dc2626'],['glace','Block. Lowers Brûlure','#0284c7'],['foudre','Movement, PA/PM gain','#ca8a04'],['ténèbres','Double-edged, may cost PV','#6d28d9'],['poison','Status damage over time','#15803d']];
 $('#els').innerHTML=E.map(([n,t,c])=>`<div class="el" style="background:${c}"><b>${n}</b><span>${t}</span></div>`).join('');
 
@@ -490,12 +498,16 @@ calcC();
 
 /* Questions */
 const QA=[
- ['Deck rules','Max hand size? What happens when the draw pile is empty?','Shuffle the discard into a new draw pile (seeded RNG). Hand max 10, extra draws are lost.'],
- ['Death and end of combat','Does a hero at 0 PV stay dead for the run? When is the fight won or lost?','Win when the boss dies (minions vanish). Lose when every hero is dead. A dead hero stays dead.'],
- ['Hero and boss starting stats','Starting PV, FOR, DEX, weapon and deck for a test hero and test boss.','Test hero: 40 PV, FOR 0, DEX 0, Sword 3 (FOR). Test boss: 120 PV. Placeholder only.'],
- ['Starter cards','We need 10 to 15 placeholder cards to test with.','I write a placeholder cards.csv covering each type and the three statuses, marked as test content.'],
- ['Rage and the basic attack','Does Rage apply to "effet_de_carte" damage, or only to damage from a played ATTAQUE card?','Only damage whose origin is attaque. effet_de_carte: no Rage, blockable, can trigger reactions.'],
- ['Language and tooling','GDScript or C#? Code and docs in French or English? Test framework?','GDScript, English identifiers, comments and GDD in French, GUT for tests.']
+ ['Deck','Empty draw pile: reshuffle the discard. Hand max 10.'],
+ ['Death','A dead hero stays dead. Win: boss dies. Lose: all heroes dead.'],
+ ['Test stats','Hero 40 PV, Sword 3 (FOR). Boss 120 PV. Placeholders.'],
+ ['Cards','Placeholder cards.csv, 10 to 15 test cards.'],
+ ['effet_de_carte','Treated as an attack: Rage, bonuses, block, reactions.'],
+ ['HP cost','Direct loss, not damage.'],
+ ['Multi-hit','N hits, each resolved fully; a reaction cancels one hit.'],
+ ['Off-turn PA','Spent on the next turn, then reset to 0.'],
+ ['Esquive ! in Phase 1','Cancel only; the step back waits for Phase 2.'],
+ ['Tooling','GDScript, GUT, code in English, GDD in French.']
 ];
 const QB=[
  ['Gel','Rule still an idea.','Applied once at start of turn, PM floor 0, X −1 per turn.'],
@@ -503,15 +515,8 @@ const QB=[
  ['Weapon','Fixed for the run? Random or tied to the hero?','Tied to the hero, fixed for the run.'],
  ['Range, line of sight, areas','Needed in Phase 2.','Manhattan distance, line of sight blocked by obstacles.']
 ];
-const QF=[
- ['Reactions with movement in Phase 1','Esquive ! moves the holder, but Phase 1 has no board. Suggest: Phase 1 tests only the cancel; the step back waits for Phase 2.'],
- ['Rage and multi-hit','The GDD says 1 physical × 3 hits with 1 Rage = 6. That matches +1 per instance. Confirm that a 3-hit card is 3 instances.'],
- ['Off-turn PA timing','Step 5 adds PA to those gained off-turn, but end of turn sets PA to 0. Confirm that off-turn PA are spent during the next turn and do not carry further.']
-];
-const qh=(a)=>a.map(([t,q,p])=>`<div class="q"><b>${esc(t)}</b>${esc(q)}<div class="pr"><strong>Suggested:</strong> ${esc(p)}</div></div>`).join('');
+const qh=(a)=>a.map(([t,q,p])=>`<div class="q"><b>${esc(t)}</b>${esc(q)}${p?`<div class="pr"><strong>Suggested:</strong> ${esc(p)}</div>`:''}</div>`).join('');
 $('#qa').innerHTML=qh(QA);$('#qb').innerHTML=qh(QB);
-$('#qf').innerHTML=QF.map(([t,q])=>`<div class="flag"><b>${esc(t)}</b><div style="font-size:15px">${esc(q)}</div></div>`).join('');
-
 /* Plan */
 const M=[
  ['Project skeleton','Godot 4 project, folders engine/ input/ render/ data/ tests/','GUT runs headless in CI'],

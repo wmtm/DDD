@@ -1,6 +1,6 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Statut : v0.1, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Statut : v0.2, document vivant.** (v0.2 : décisions de cadrage Phase 1, voir §15.) Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les sections marquées **(défaut)** sont des propositions retenues par défaut, modifiables.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, pas du contenu final.
 
@@ -37,6 +37,8 @@ Les héros traversent un donjon procédural (map par map), tuent le boss de chaq
 - **RNG seedé** : un seul générateur aléatoire, avec graine, pour initiative, direction aléatoire, donjon, pioche. Permet de rejouer un combat à l'identique (debug) et prépare le multijoueur.
 - **Data-driven** : cartes, armes, équipements, tatouages, états, boss sont des **données** (CSV/JSON), pas du code. Équilibrer = modifier une cellule. Constantes globales (ex. le `3` de la collision) dans un fichier de réglages.
 - **Multijoueur réseau : en dernier.** On développe d'abord en solo/hotseat. Le serveur réutilisera le même Engine.
+- **Langage : GDScript** (typage statique). **Tests : GUT** (Godot Unit Test), exécutables en ligne de commande.
+- **Langue** : code, identifiants et commentaires en **anglais** ; GDD, données de cartes (noms, descriptions) et échanges en **français**.
 
 ---
 
@@ -103,7 +105,7 @@ Le boss joue **un seul tour** par round, avec ses minions.
 - Cartes et déplacements dans **n'importe quel ordre**, entrelacés. On peut ne rien faire.
 
 ### Fin du tour
-PA et PM remis à **0**.
+PA et PM remis à **0**, y compris ceux reçus hors tour (aucun report au-delà du prochain tour du porteur).
 
 ### Ressources reçues hors tour
 PA, PM, PV, block et **Rage** peuvent être reçus pendant le tour d'un autre. Ils s'accumulent et sont visibles en temps réel (événements, §2). PA/PM/Rage reçus hors tour restent jusqu'à la fin du **prochain** tour du porteur.
@@ -138,6 +140,12 @@ Une ligne = une carte, dans un fichier unique chargé par le jeu :
 | Ténèbres | Double tranchant, peut coûter des PV |
 
 Une carte qui coûte des PV ne peut pas être jouée si elle tuerait le joueur **(défaut)**.
+**Coût en PV = perte directe**, payée comme un coût (comme les PA) : ce n'est pas un dégât. Ni block, ni réaction, ni Rage, ni multiplicateur.
+
+### Deck, pioche et main
+- **Pioche vide** : la défausse est remélangée (RNG seedé) pour former une nouvelle pioche, puis on continue de piocher.
+- **Main max : 10 cartes** (constante dans le fichier de réglages). Une carte piochée au-delà va directement en défausse.
+- Cartes retirées du jeu et deck de départ : encore ouverts (§14).
 
 ---
 
@@ -154,6 +162,8 @@ Une carte qui coûte des PV ne peut pas être jouée si elle tuerait le joueur *
 - La réaction armée est défaussée **avant** la résolution des états : aucune réaction ne peut intervenir sur poison/brûlure.
 - Armées en fin de combat : supprimées **(défaut)**.
 - Champs d'une carte réaction : `déclencheur, moment (avant/après), condition, portée, effet`. Le moment est décidé carte par carte.
+- **Coups multiples** : une carte qui frappe N fois produit N **coups** distincts. Une réaction déclenchée n'annule que le coup qui l'a déclenchée, puis part en défausse ; les coups suivants se résolvent normalement.
+- **Phase 1 (sans plateau)** : Esquive ! est testée sur son déclenchement et l'annulation des dégâts uniquement. Le pas de recul (et le cas « case bloquée ») arrive en Phase 2.
 
 ### Exemples (non définitifs)
 - **Esquive !** : si le porteur subit des dégâts **physiques**, annule-les et se déplace de 1 case dans la direction opposée. Si la case est bloquée : rien, reste armée. Si le porteur est lui-même **poussé** : ne se déclenche pas. Sans source directionnelle : direction valide **aléatoire** (RNG seedé), sinon rien.
@@ -171,7 +181,17 @@ Chaque héros est généré avec une arme qui fixe les dégâts de base de ses a
 - Question ouverte : l'arme est-elle fixe toute la partie ? Tirage lié au héros ou aléatoire ?
 
 ### Un coup = une liste d'instances
-Chaque instance est `(élément, valeur, cible)`. Tout se calcule **instance par instance**.
+Chaque instance est `(élément, valeur, cible)`. Tout se calcule **instance par instance**. Une carte peut contenir plusieurs coups (ex. « frappe 3 fois » = 3 coups) ; chaque coup est résolu entièrement (Rage, multiplicateurs, réactions, block) avant le suivant.
+
+### Origines de dégâts
+| Origine | Rage et bonus de cartes d'attaque | Block | Réactions |
+|---|---|---|---|
+| `attaque` | oui | oui | oui |
+| `effet_de_carte` | oui (traité **comme une attaque**) | oui | oui |
+| `collision` | non | oui | oui |
+| `état` | non | non (ignore) | non |
+
+`effet_de_carte` = dégâts infligés par une carte qui n'est pas une ATTAQUE (COMPÉTENCE, ÉQUIPEMENT, réaction offensive, traversée…). Il est traité comme une attaque. Le coût en PV d'une carte n'est **pas** un dégât (§6).
 
 ```
 base (arme ou valeur propre à la carte)
@@ -292,11 +312,11 @@ Idée de départ : réduit les PM du porteur de X par tour, X diminue chaque tou
 ## 14. Points ouverts
 
 1. **États** : Gel et tous les autres à décrire.
-2. **Deck** : taille de main max, pioche vide (remélange de la défausse), cartes retirées du jeu, deck de départ.
+2. **Deck** : cartes retirées du jeu, deck de départ définitif. (Main max et pioche vide : décidés, §6.)
 3. **Portée, ciblage, ligne de vue, zones d'effet.**
-4. **Mort et fin de combat** : héros mort définitivement ? conditions de défaite et de victoire.
+4. ~~Mort et fin de combat~~ : décidé (§15).
 5. **Boss et minions** : capacités passives, règles d'invocation (nombre, placement, limite), stats des minions, formule de scaling selon le nombre de héros.
-6. **Héros** : PV et stats de base, différences entre héros.
+6. **Héros** : PV et stats de base définitifs, différences entre héros. (Valeurs de test : §15.)
 7. **Équipements** : nombre d'emplacements, limite, remplacement.
 8. **Tatouages** : liste et règles de tirage.
 9. **Donjon** : types de salles, événements, condition de victoire ou de sortie.
@@ -304,4 +324,28 @@ Idée de départ : réduit les PM du porteur de X par tour, X diminue chaque tou
 11. **Arme** : fixe pour la partie ? tirage aléatoire ou lié au héros ?
 12. **Information cachée en hotseat** (mains des joueurs, main du boss humain).
 13. **Périmètre de la V1** : 1 boss, 2 héros, une arène, un combat.
-14. **Fichier de cartes** à fournir plus tard par l'auteur.
+14. **Fichier de cartes** à fournir plus tard par l'auteur. En attendant : `cards.csv` provisoire (§15).
+
+---
+
+## 15. Décisions de cadrage Phase 1 (v0.2)
+
+| Sujet | Décision |
+|---|---|
+| Pioche vide | Remélange de la défausse (RNG seedé) |
+| Main max | 10 cartes, l'excédent pioché va en défausse |
+| Mort d'un héros | **Définitive** pour toute la partie |
+| Victoire | Le boss meurt (ses minions disparaissent) |
+| Défaite | Tous les héros sont morts |
+| `effet_de_carte` | Traité comme une attaque : Rage, bonus, block, réactions |
+| Coût en PV | Perte directe, pas un dégât |
+| Coups multiples | N coups = N résolutions ; une réaction n'annule que le coup déclencheur |
+| PA/PM/Rage hors tour | Utilisables au prochain tour du porteur, remis à 0 à sa fin |
+| Esquive ! en Phase 1 | Annulation seule ; le recul arrive en Phase 2 |
+| Langage / tests | GDScript (typage statique) / GUT |
+| Langue | Code en anglais ; GDD et données en français |
+
+### Valeurs de test (provisoires, dans les fichiers de données, marquées « test »)
+- **Héros test** : 40 PV, FOR 0, DEX 0, arme Épée 3 physique (FOR).
+- **Boss test** : 120 PV pour 1 héros (scaling à définir, §14.5), mêmes PA/PM de base que les héros.
+- **cards.csv provisoire** : 10 à 15 cartes couvrant ATTAQUE, DÉFENSE, COMPÉTENCE, RÉACTION, Poison, Brûlure et Rage, à partir des exemples du GDD. Remplacé par le fichier de l'auteur.
