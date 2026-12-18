@@ -1,0 +1,3 @@
+# Cache et fichiers générés par Godot
+.godot/
+export_presets.cfg

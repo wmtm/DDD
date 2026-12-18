@@ -1,0 +1,675 @@
+class_name CombatEngine
+extends RefCounted
+## Moteur de combat, Phase 1 : sans plateau, en logique pure (GDD §13).
+## Il ne connaît ni l'affichage, ni le réseau, ni qui pilote les personnages (GDD §2).
+## Chaque changement d'état émet un événement (signal event_emitted), aussi gardé dans event_log.
+##
+## Sans plateau, une carte vise directement une entité : pas de portée, de ligne de tir,
+## de zone, de déplacement ni de poussée. Tout cela arrive en Phase 2.
+
+signal event_emitted(event: Dictionary)
+
+enum State { NOT_STARTED, RUNNING, VICTORY, DEFEAT }
+
+const ORIGIN_ATTACK := "attaque"
+const ORIGIN_CARD_EFFECT := "effet_de_carte"
+const ORIGIN_STATUS := "etat"
+const ORIGIN_REACTION := "reaction"
+## Origines qui ne déclenchent jamais de réaction (GDD §7, §9, §11).
+const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute"]
+
+var data: GameData
+var rng: SeededRng
+var state: State = State.NOT_STARTED
+var heroes: Array[Combatant] = []
+var boss: Combatant
+var turn_order: Array[Combatant] = []
+var round_number := 0
+var event_log: Array[Dictionary] = []
+var _turn_index := -1
+
+
+func _init(p_data: GameData, seed_value: int) -> void:
+	data = p_data
+	rng = SeededRng.new(seed_value)
+
+
+# ---------------------------------------------------------------------------
+# Début et fin du combat
+# ---------------------------------------------------------------------------
+
+## Démarre le combat. fixed_order sert aux tests ; sinon l'initiative décide (GDD §4).
+func start_combat(hero_list: Array[Combatant], the_boss: Combatant, fixed_order: Array[Combatant] = []) -> void:
+	assert(hero_list.size() >= 1 and hero_list.size() <= 5, "1 à 5 héros")
+	heroes = hero_list.duplicate()
+	boss = the_boss
+	state = State.RUNNING
+	round_number = 0
+	_turn_index = -1
+
+	# Scaling du boss : +X PV (et PV max) par héros au-delà de 2 (GDD §4).
+	var extra := maxi(0, heroes.size() - 2) * boss.hp_per_extra_hero
+	boss.hp_max += extra
+	boss.hp += extra
+
+	var everyone: Array[Combatant] = heroes.duplicate()
+	everyone.append(boss)
+	for c in everyone:
+		_reset_for_combat(c)
+
+	turn_order = fixed_order.duplicate() if not fixed_order.is_empty() else _roll_initiative(everyone)
+	_emit("combat_started", {
+		"order": turn_order.map(func(c): return c.id),
+		"boss_hp": boss.hp,
+	})
+
+	# Effets de début de combat (GDD §5) : ex. la Lance ajoute Lancer à la main.
+	for c in everyone:
+		if c.weapon == null:
+			continue
+		if c.weapon.passive == "debut_combat_ajoute_carte:lancer":
+			var lancer := data.new_card("lancer", true)
+			c.hand.append(lancer)
+			_emit("card_added_to_hand", {"actor": c.id, "card": lancer.def.id})
+		elif not c.weapon.passive_supported():
+			_emit("warning", {"actor": c.id, "message": "passif d'arme pas encore géré : " + c.weapon.passive})
+
+	_begin_next_turn()
+
+
+func _reset_for_combat(c: Combatant) -> void:
+	c.alive = c.hp > 0
+	c.pa = 0
+	c.pm = 0
+	c.block = 0
+	c.statuses.clear()
+	c.disarmed_pending = false
+	c.disarmed_active = false
+	c.turn_venom = 0
+	c.armed_reaction = null
+	c.hand.clear()
+	c.discard_pile.clear()
+	c.exhausted_pile.clear()
+	c.draw_pile = c.deck.duplicate()
+	rng.shuffle(c.draw_pile)
+
+
+## Initiative : la plus haute d'abord ; égalité tirée au sort (RNG seedé).
+func _roll_initiative(everyone: Array[Combatant]) -> Array[Combatant]:
+	var keyed: Array = []
+	for c in everyone:
+		keyed.append({"c": c, "tie": rng.roll(0, 1_000_000)})
+	keyed.sort_custom(func(a, b):
+		if a.c.initiative != b.c.initiative:
+			return a.c.initiative > b.c.initiative
+		return a.tie < b.tie)
+	var order: Array[Combatant] = []
+	for k in keyed:
+		order.append(k.c)
+	return order
+
+
+func _end_combat(result: State) -> void:
+	if state != State.RUNNING:
+		return
+	state = result
+	var everyone: Array[Combatant] = heroes.duplicate()
+	everyone.append(boss)
+	for c in everyone:
+		# Réactions armées retirées ; toutes les cartes non Perdues reviennent dans le deck (GDD §5).
+		c.armed_reaction = null
+		c.hand.clear()
+		c.draw_pile.clear()
+		c.discard_pile.clear()
+		c.exhausted_pile.clear()
+		c.statuses.clear()
+		c.block = 0
+		c.pa = 0
+		c.pm = 0
+	if result == State.VICTORY:
+		var percent := data.setting("retour_mort_pv_pourcent")
+		for h in heroes:
+			if not h.alive:
+				# Retour avec 30 % des PV max, arrondi au supérieur (GDD §5).
+				h.alive = true
+				h.hp = ceili(h.hp_max * percent / 100.0)
+				_emit("hero_revived", {"actor": h.id, "hp": h.hp})
+	_emit("combat_ended", {"result": "victoire" if result == State.VICTORY else "defaite"})
+
+
+# ---------------------------------------------------------------------------
+# Tours
+# ---------------------------------------------------------------------------
+
+func current_actor() -> Combatant:
+	if state != State.RUNNING or _turn_index < 0:
+		return null
+	return turn_order[_turn_index]
+
+
+func _begin_next_turn() -> void:
+	var guard := 0
+	while state == State.RUNNING:
+		guard += 1
+		assert(guard < 1000, "Boucle de tours infinie")
+		_turn_index += 1
+		if _turn_index >= turn_order.size() or round_number == 0:
+			if _turn_index >= turn_order.size():
+				_turn_index = 0
+			round_number += 1
+			_emit("round_started", {"round": round_number})
+		var actor := turn_order[_turn_index]
+		if not actor.alive:
+			continue
+		if _start_turn(actor):
+			return
+
+
+## Début du tour (GDD §5). Renvoie false si le personnage meurt (tour sauté).
+func _start_turn(c: Combatant) -> bool:
+	_emit("turn_started", {"actor": c.id, "round": round_number})
+	# 1. Réaction armée non déclenchée : défaussée.
+	if c.armed_reaction != null:
+		var r := c.armed_reaction
+		c.armed_reaction = null
+		_put_away_card(c, r, "reaction_expiree")
+	# 2. Le block disparaît.
+	_set_block(c, 0)
+	# 3. Défausse de la main, sauf cartes Retenues.
+	for card in c.hand.duplicate():
+		if not card.def.retained:
+			c.hand.erase(card)
+			c.discard_pile.append(card)
+			_emit("card_discarded", {"actor": c.id, "card": card.def.id, "reason": "debut_de_tour"})
+	# 4. États. Dégâts d'état : ignorent le block, aucune réaction.
+	if c.status("poison") > 0:
+		var x := c.status("poison")
+		resolve_hit(null, c, [{"element": "poison", "value": x}], ORIGIN_STATUS, false, {"ignore_block": true, "status": "poison"})
+		if c.alive:
+			_set_status(c, "poison", x - 1)
+	if c.alive and c.status("brulure") > 0:
+		resolve_hit(null, c, [{"element": "feu", "value": c.status("brulure")}], ORIGIN_STATUS, false, {"ignore_block": true, "status": "brulure"})
+	if not c.alive:
+		_emit("turn_skipped", {"actor": c.id, "reason": "mort_par_etat"})
+		return false
+	# 5. Effets de début de tour des équipements : Phase 5.
+	# Désarmé posé avant ce tour : actif pendant ce tour.
+	if c.disarmed_pending:
+		c.disarmed_pending = false
+		c.disarmed_active = true
+		_emit("status_changed", {"actor": c.id, "status": "desarme", "value": 1})
+	# 6 et 7. PA et PM (ils s'ajoutent à ceux reçus hors tour).
+	_set_pa(c, c.pa + c.pa_per_turn)
+	_set_pm(c, c.pm + c.pm_per_turn)
+	# 8. Pioche.
+	draw_cards(c, data.setting("pioche_par_tour"))
+	return true
+
+
+## Fin du tour du personnage actif (action de l'Input Layer).
+func end_turn(actor: Combatant) -> Dictionary:
+	if actor != current_actor():
+		return _fail("ce n'est pas le tour de ce personnage")
+	_finish_turn(actor)
+	_begin_next_turn()
+	return {"ok": true}
+
+
+func _finish_turn(c: Combatant) -> void:
+	# Effets de fin de tour (ex. Rapière Maudite) : à venir avec les passifs d'armes.
+	_set_pa(c, 0)
+	_set_pm(c, 0)
+	# Rage : disparaît à la fin du tour du porteur (reçue hors tour : fin de son prochain tour).
+	if c.status("rage") > 0:
+		_set_status(c, "rage", 0)
+	if c.disarmed_active:
+		c.disarmed_active = false
+		_emit("status_changed", {"actor": c.id, "status": "desarme", "value": 0})
+	c.turn_venom = 0
+	_emit("turn_ended", {"actor": c.id})
+
+
+# ---------------------------------------------------------------------------
+# Pioche
+# ---------------------------------------------------------------------------
+
+## Pioche n cartes (GDD §6) : pioche vide -> on mélange la défausse ; main pleine -> défausse.
+func draw_cards(c: Combatant, n: int) -> void:
+	var hand_max := data.setting("main_max")
+	for i in n:
+		if c.draw_pile.is_empty():
+			if c.discard_pile.is_empty():
+				_emit("draw_failed", {"actor": c.id})
+				return
+			c.draw_pile = c.discard_pile.duplicate()
+			c.discard_pile.clear()
+			rng.shuffle(c.draw_pile)
+			_emit("deck_shuffled", {"actor": c.id, "count": c.draw_pile.size()})
+		var card: CardInstance = c.draw_pile.pop_back()
+		if c.hand.size() >= hand_max:
+			c.discard_pile.append(card)
+			_emit("card_discarded", {"actor": c.id, "card": card.def.id, "reason": "main_pleine"})
+		else:
+			c.hand.append(card)
+			_emit("card_drawn", {"actor": c.id, "card": card.def.id})
+
+
+# ---------------------------------------------------------------------------
+# Jouer une carte
+# ---------------------------------------------------------------------------
+
+## Vide si la carte peut être jouée, sinon la raison (en français, pour l'interface).
+func can_play(actor: Combatant, card: CardInstance, target: Combatant = null) -> String:
+	if state != State.RUNNING:
+		return "le combat est terminé"
+	if actor != current_actor():
+		return "ce n'est pas le tour de ce personnage"
+	if not card in actor.hand:
+		return "la carte n'est pas en main"
+	var def := card.def
+	if def.unsupported_reason != "":
+		return def.unsupported_reason
+	if actor.pa < def.cost_pa:
+		return "pas assez de PA"
+	if actor.pm < def.cost_pm:
+		return "pas assez de PM"
+	if def.is_attack() and actor.disarmed_active:
+		return "Désarmé : aucune carte ATTAQUE jouable"
+	if def.is_attack() and def.uses_weapon_damage and (actor.weapon == null or actor.weapon.components().is_empty()):
+		return "pas d'arme"
+	if def.target != "soi":
+		if target == null or not target.alive or not _in_combat(target):
+			return "cible invalide"
+	return ""
+
+
+func find_in_hand(actor: Combatant, card_uid: int) -> CardInstance:
+	for card in actor.hand:
+		if card.uid == card_uid:
+			return card
+	return null
+
+
+## Joue une carte de la main. La cible est ignorée pour les cartes « soi ».
+func play_card(actor: Combatant, card_uid: int, target: Combatant = null) -> Dictionary:
+	var card := find_in_hand(actor, card_uid)
+	if card == null:
+		return _fail("la carte n'est pas en main")
+	var reason := can_play(actor, card, target)
+	if reason != "":
+		return _fail(reason)
+	var def := card.def
+	if def.target == "soi":
+		target = actor
+
+	_set_pa(actor, actor.pa - def.cost_pa)
+	_set_pm(actor, actor.pm - def.cost_pm)
+	actor.hand.erase(card)
+	_emit("card_played", {"actor": actor.id, "card": def.id, "target": target.id})
+
+	if def.is_reaction():
+		_arm_reaction(actor, card)
+	else:
+		_resolve_card(actor, card, target)
+		_put_away_card(actor, card, "jouee")
+
+	# Mort pendant son propre tour (ex. renvoi d'une réaction) : le tour s'arrête.
+	if state == State.RUNNING and not actor.alive and actor == current_actor():
+		_finish_turn(actor)
+		_begin_next_turn()
+	return {"ok": true}
+
+
+func _arm_reaction(actor: Combatant, card: CardInstance) -> void:
+	# Un seul emplacement : la réaction déjà armée est défaussée (GDD §7).
+	if actor.armed_reaction != null:
+		var old := actor.armed_reaction
+		actor.armed_reaction = null
+		_put_away_card(actor, old, "remplacee")
+	actor.armed_reaction = card
+	_emit("reaction_armed", {"actor": actor.id, "card": card.def.id})
+
+
+## Range une carte après usage : Perdue, Épuisée ou défaussée (GDD §6).
+func _put_away_card(c: Combatant, card: CardInstance, reason: String) -> void:
+	if card.def.lost or card.created_in_combat:
+		c.deck.erase(card)
+		_emit("card_lost", {"actor": c.id, "card": card.def.id, "reason": reason})
+	elif card.def.exhausted:
+		c.exhausted_pile.append(card)
+		_emit("card_exhausted", {"actor": c.id, "card": card.def.id, "reason": reason})
+	else:
+		c.discard_pile.append(card)
+		_emit("card_discarded", {"actor": c.id, "card": card.def.id, "reason": reason})
+
+
+func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> void:
+	var def := card.def
+	var origin := ORIGIN_ATTACK if def.is_attack() else ORIGIN_CARD_EFFECT
+	var touched := false
+	var lost_hp := false
+
+	# Dégâts : un coup après l'autre, un jet par coup (GDD §6).
+	if def.has_damage:
+		for h in def.hits:
+			if not target.alive or state != State.RUNNING:
+				break
+			var instances := roll_card_instances(actor, def)
+			var res := resolve_hit(actor, target, instances, origin, true)
+			if not res.cancelled:
+				touched = true
+				if res.hp_lost > 0:
+					lost_hp = true
+				# Venin : +1 Poison par coup d'attaque qui touche un personnage (GDD §6).
+				if def.is_attack() and actor.turn_venom > 0 and target.alive:
+					apply_status(target, "poison", actor.turn_venom)
+			# Vampirisme, Potion Vampirique : le lanceur gagne la valeur du jet, quoi qu'il arrive.
+			if def.has_effect("soin_lanceur:valeur_du_jet"):
+				heal(actor, instances[0].roll)
+
+	if state != State.RUNNING:
+		return
+
+	# Effets sans dégâts. Sur une ATTAQUE, les gains vont au lanceur (Poing de Crystal) ;
+	# sur une COMPÉTENCE, à la cible de la carte (soi ou entité choisie).
+	var receiver := actor if def.is_attack() else target
+	for e in def.effects:
+		var bits := e.split(":")
+		match bits[0]:
+			"gain_block":
+				gain_block(receiver, int(bits[1]), false)
+			"gain_block_glace":
+				gain_block(receiver, int(bits[1]), true)
+			"gain_pm":
+				_set_pm(receiver, receiver.pm + int(bits[1]))
+			"gain_pa":
+				_set_pa(receiver, receiver.pa + int(bits[1]))
+			"soin":
+				heal(receiver, int(bits[1]))
+			"etat":
+				# Sur une ATTAQUE, l'état ne passe que si un coup a touché.
+				if not def.is_attack() or touched:
+					apply_status(target, bits[1], int(bits[2]) if bits.size() > 2 else 1)
+			"etat_lanceur":
+				apply_status(actor, bits[1], int(bits[2]) if bits.size() > 2 else 1)
+			"etat_si_pv_perdus":
+				if lost_hp:
+					apply_status(target, bits[1], int(bits[2]))
+			"si_touche_personnage":
+				# Larcin : +10 or au lanceur si le coup touche un personnage.
+				if touched and bits[1] == "gain_or":
+					actor.gold += int(bits[2])
+					_emit("gold_changed", {"actor": actor.id, "value": actor.gold})
+			"vol_or_cible":
+				if touched and target.gold > 0:
+					target.gold = maxi(0, target.gold - int(bits[1]))
+					_emit("gold_changed", {"actor": target.id, "value": target.gold})
+			"ce_tour":
+				if bits[1] == "etat_par_coup_attaques" and bits[2] == "poison":
+					actor.turn_venom += int(bits[3])
+	# Effets de fin de carte.
+	for e in def.effects:
+		var bits := e.split(":")
+		if bits[0] != "fin_carte":
+			continue
+		if bits[1] == "pioche":
+			draw_cards(actor, int(bits[2]))
+		elif bits[1] == "etat" and touched:
+			var amount := int(bits[3]) if bits.size() > 3 and bits[3].is_valid_int() else 1
+			apply_status(target, bits[2], amount)
+
+
+# ---------------------------------------------------------------------------
+# Dégâts (GDD §8)
+# ---------------------------------------------------------------------------
+
+## Tire les instances d'un coup de carte : jet + scaling + bonus de la carte.
+## Chaque instance : {element, roll, value}. La Rage est ajoutée plus tard, cible par cible.
+func roll_card_instances(actor: Combatant, def: CardDef) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if def.uses_weapon_damage:
+		var comps := actor.weapon.components()
+		# Bonus de carte et scaling en plus (Focus +4, Violence! FOR ×2) : sur la composante
+		# physique ; arme purement magique : sur sa composante magique (à confirmer, voir GDD §14).
+		var bonus_index := 0
+		for i in comps.size():
+			if comps[i].physical:
+				bonus_index = i
+				break
+		for i in comps.size():
+			var comp: Dictionary = comps[i]
+			var r := rng.roll(comp.min, comp.max)
+			var v := r
+			if comp.physical and def.uses_weapon_scaling:
+				v += _scaling_total(actor, actor.weapon.scaling)
+			if i == bonus_index:
+				v += def.damage_bonus + _scaling_total(actor, def.extra_scaling)
+			result.append({"element": comp.element, "roll": r, "value": v})
+	else:
+		var r := rng.roll(def.own_min, def.own_max)
+		result.append({"element": def.own_element, "roll": r, "value": r + _scaling_total(actor, def.extra_scaling)})
+	return result
+
+
+func _scaling_total(actor: Combatant, scaling: Dictionary) -> int:
+	var total := 0
+	for stat_name in scaling:
+		total += actor.stat(stat_name) * int(scaling[stat_name])
+	return total
+
+
+## Résout un coup sur une cible. instances : [{element, value}] (valeur avant Rage).
+## Ordre (GDD §8) : + Rage -> plancher 0 -> multiplicateurs -> réaction -> block -> PV.
+## options : ignore_block (états), status (nom de l'état à l'origine).
+func resolve_hit(source: Combatant, target: Combatant, instances: Array, origin: String,
+		from_card: bool, options: Dictionary = {}) -> Dictionary:
+	var result := {"cancelled": false, "total": 0, "blocked": 0, "hp_lost": 0, "killed": false, "lines": []}
+	if not target.alive:
+		return result
+	var rage := source.status("rage") if source != null and origin == ORIGIN_ATTACK else 0
+	var total := 0
+	var ice_before_mult := 0
+	for inst in instances:
+		var element: String = inst.element
+		var v: int = inst.value + rage
+		v = maxi(0, v)
+		if element == "glace":
+			ice_before_mult += v
+		var mult := 1.0
+		# Multiplicateurs de l'attaquant : seulement sur les dégâts de ses cartes.
+		if from_card and source != null:
+			mult *= float(source.damage_dealt_mult.get(element, 1.0))
+		mult *= float(target.damage_taken_mult.get(element, 1.0))
+		var final_value := 0 if mult == 0.0 else ceili(v * mult - 0.000001)
+		total += final_value
+		result.lines.append({"element": element, "before_mult": v, "value": final_value, "roll": inst.get("roll", -1)})
+	result.total = total
+
+	# Réaction (avant le block). Une réaction annule le coup entier.
+	if target.armed_reaction != null and _reaction_triggers(target, source, origin):
+		result.cancelled = _trigger_reaction(target, source, total)
+	if result.cancelled:
+		_emit("hit_resolved", {"source": _id(source), "target": target.id, "origin": origin, "cancelled": true, "lines": result.lines})
+		return result
+
+	# Brûlure : baisse de la glace subie, lue avant les multiplicateurs (GDD §10).
+	if ice_before_mult > 0 and target.status("brulure") > 0:
+		_set_status(target, "brulure", maxi(0, target.status("brulure") - ice_before_mult))
+
+	var blocked := 0
+	if not options.get("ignore_block", false):
+		blocked = mini(target.block, total)
+	result.blocked = blocked
+	result.hp_lost = total - blocked
+	_emit("hit_resolved", {
+		"source": _id(source), "target": target.id, "origin": origin, "cancelled": false,
+		"status": options.get("status", ""), "lines": result.lines, "total": total,
+		"blocked": blocked, "hp_lost": result.hp_lost,
+	})
+	if blocked > 0:
+		_set_block(target, target.block - blocked)
+	if result.hp_lost > 0:
+		lose_hp(target, result.hp_lost)
+	result.killed = not target.alive
+	return result
+
+
+## Perte directe de PV : ni block, ni multiplicateur, ni réaction (GDD §6).
+func lose_hp(c: Combatant, amount: int) -> void:
+	if amount <= 0 or not c.alive:
+		return
+	c.hp = maxi(0, c.hp - amount)
+	_emit("hp_changed", {"actor": c.id, "value": c.hp, "delta": -amount})
+	if c.hp == 0:
+		_on_death(c)
+
+
+func heal(c: Combatant, amount: int) -> void:
+	if amount <= 0 or not c.alive:
+		return
+	var new_hp := mini(c.hp_max, c.hp + amount)
+	if new_hp != c.hp:
+		var delta := new_hp - c.hp
+		c.hp = new_hp
+		_emit("hp_changed", {"actor": c.id, "value": c.hp, "delta": delta})
+
+
+## Gain de block. Le block de glace baisse la Brûlure au moment où il est gagné (GDD §10).
+func gain_block(c: Combatant, amount: int, ice: bool) -> void:
+	if amount <= 0 or not c.alive:
+		return
+	_set_block(c, c.block + amount)
+	if ice and c.status("brulure") > 0:
+		_set_status(c, "brulure", maxi(0, c.status("brulure") - amount))
+
+
+## Pose un état (GDD §10). Poison, Brûlure et Rage s'additionnent ; Désarmé : max 1.
+func apply_status(c: Combatant, status_name: String, amount: int) -> void:
+	if not c.alive:
+		return
+	if status_name == "desarme":
+		if not c.disarmed_pending:
+			c.disarmed_pending = true
+			_emit("status_applied", {"actor": c.id, "status": "desarme"})
+		return
+	_set_status(c, status_name, c.status(status_name) + amount)
+
+
+func _on_death(c: Combatant) -> void:
+	c.alive = false
+	c.armed_reaction = null
+	_emit("died", {"actor": c.id})
+	if c == boss:
+		_end_combat(State.VICTORY)
+	elif heroes.all(func(h): return not h.alive):
+		_end_combat(State.DEFEAT)
+
+
+# ---------------------------------------------------------------------------
+# Réactions (GDD §7)
+# ---------------------------------------------------------------------------
+
+func _reaction_triggers(bearer: Combatant, source: Combatant, origin: String) -> bool:
+	if origin in ORIGINS_WITHOUT_REACTION:
+		return false
+	var def := bearer.armed_reaction.def
+	if def.trigger != "va_subir_degats":
+		return false
+	for cond in def.conditions:
+		match cond:
+			"pas_de_soi":
+				if source == bearer:
+					return false
+			"origine:attaque":
+				if origin != ORIGIN_ATTACK:
+					return false
+			"pas_si_pousse":
+				pass  # Pas de poussée en Phase 1.
+			_:
+				push_warning("Condition de réaction inconnue : " + cond)
+				return false
+	return true
+
+
+## Déclenche la réaction armée. Renvoie true si le coup est annulé.
+func _trigger_reaction(bearer: Combatant, attacker: Combatant, incoming: int) -> bool:
+	var card := bearer.armed_reaction
+	bearer.armed_reaction = null
+	_emit("reaction_triggered", {"actor": bearer.id, "card": card.def.id, "attacker": _id(attacker)})
+	var cancelled := false
+	for e in card.def.effects:
+		var bits := e.split(":")
+		match bits[0]:
+			"annule_coup":
+				cancelled = true
+			"recul_porteur":
+				pass  # Esquive ! en Phase 1 : annulation seule, le recul arrive en Phase 2 (GDD §15).
+			"gain_pa":
+				_set_pa(bearer, bearer.pa + int(bits[1]))
+			"gain_block":
+				gain_block(bearer, int(bits[1]), false)
+			"degats_attaquant":
+				if attacker != null and attacker.alive:
+					resolve_hit(bearer, attacker, [{"element": bits[2], "value": int(bits[1])}], ORIGIN_REACTION, false)
+			"renvoie_degats_attaquant":
+				# Barrière de Glace : renvoie ce que le porteur aurait subi avant son block.
+				if attacker != null and attacker.alive:
+					resolve_hit(bearer, attacker, [{"element": bits[1], "value": incoming}], ORIGIN_REACTION, false)
+	_put_away_card(bearer, card, "reaction_declenchee")
+	return cancelled
+
+
+# ---------------------------------------------------------------------------
+# Petits outils
+# ---------------------------------------------------------------------------
+
+func _in_combat(c: Combatant) -> bool:
+	return c == boss or c in heroes
+
+
+func _set_pa(c: Combatant, value: int) -> void:
+	value = maxi(0, value)  # Jamais sous 0 (GDD §5).
+	if value != c.pa:
+		c.pa = value
+		_emit("pa_changed", {"actor": c.id, "value": value})
+
+
+func _set_pm(c: Combatant, value: int) -> void:
+	value = maxi(0, value)
+	if value != c.pm:
+		c.pm = value
+		_emit("pm_changed", {"actor": c.id, "value": value})
+
+
+func _set_block(c: Combatant, value: int) -> void:
+	value = maxi(0, value)
+	if value != c.block:
+		c.block = value
+		_emit("block_changed", {"actor": c.id, "value": value})
+
+
+func _set_status(c: Combatant, status_name: String, value: int) -> void:
+	value = maxi(0, value)
+	if value == c.status(status_name):
+		return
+	if value == 0:
+		c.statuses.erase(status_name)
+	else:
+		c.statuses[status_name] = value
+	_emit("status_changed", {"actor": c.id, "status": status_name, "value": value})
+
+
+func _id(c: Combatant) -> String:
+	return c.id if c != null else ""
+
+
+func _fail(reason: String) -> Dictionary:
+	return {"ok": false, "reason": reason}
+
+
+func _emit(type: String, payload: Dictionary = {}) -> void:
+	var ev := payload.duplicate()
+	ev["type"] = type
+	ev["seq"] = event_log.size()
+	event_log.append(ev)
+	event_emitted.emit(ev)

@@ -19,3 +19,10 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 - Quand une règle manque dans le GDD, **pose la question** plutôt que d'inventer, et propose une mise à jour du GDD.
 - Garde le GDD à jour quand une décision est prise. Les règles marquées "(défaut)" sont modifiables.
 - **Roadmap** : après chaque étape importante, mets à jour `roadmap.html` (statuts, tâches, inventaire du contenu compté dans `data/`, questions ouvertes) sans changer son style.
+
+## Code (Phase 1)
+- `engine/` : le moteur (règles seules). `input/` : qui choisit les actions. `render/` : l'affichage. `tests/unit/` : tests GUT. `tools/` : scripts à lancer.
+- Constantes du jeu dans `data/reglages.csv`.
+- Lancer les tests : `godot --headless -s addons/gut/gut_cmdln.gd`
+- Combat de démonstration en texte : `godot --headless -s tools/demo_combat.gd` (graine au choix : `-- 1234`)
+- Une carte dont un effet n'est pas encore géré est **refusée avec sa raison**, jamais jouée à moitié.
