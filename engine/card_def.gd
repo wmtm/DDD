@@ -15,7 +15,7 @@ const PHASE1_EFFECT_PREFIXES := [
 	"gain_block:", "gain_block_glace:", "gain_pm:", "gain_pa:", "soin:",
 	"soin_lanceur:valeur_du_jet", "etat:", "etat_lanceur:", "etat_si_pv_perdus:",
 	"fin_carte:etat:", "fin_carte:pioche:", "si_touche_personnage:gain_or:", "vol_or_cible:",
-	"ce_tour:etat_par_coup_attaques:poison:", "ce_tour:bonus_par_coup_attaques:",
+	"ce_tour:etat_par_coup_attaques:poison:", "ce_tour:bonus_par_coup_attaques:", "degats_soi:",
 	"annule_coup", "recul_porteur:", "degats_attaquant:", "renvoie_degats_attaquant:",
 ]
 

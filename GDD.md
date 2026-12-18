@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`).
 
+> v0.6.5 : formule complète du Rouleau des Profondeurs (§6).
 > v0.6.4 : bonus de carte et scaling en plus prennent le type de dégâts de l'arme (§8) ; la Rage ne s'ajoute pas au feu du Goudron Enflammé (§6).
 > v0.6.3 : §15, décisions techniques de la Phase 1 reprises du dépôt et mises à jour.
 > v0.6.2 : IA de l'Orizuru, Plaquage ne Coince que la case ciblée.
@@ -343,6 +344,9 @@ X X C X X          . . X X X . .             . . . . .
 - **Odyssée des Enfers** : à la fin de la carte, Brûlure 2 posée **une seule fois** sur chaque **personnage** touché au moins une fois (dégâts bloqués compris).
 - **Papyrus du Tonnerre** : la pioche de 2 a lieu une fois, après la carte.
 - **Rouleau des Profondeurs** : le lanceur subit la moitié (arrondie au supérieur) de ce que la cible aurait subi **avant son block**, multiplicateurs compris, en Ténèbres. Coup annulé : rien. Passe par le block du lanceur, peut le tuer (avec confirmation). Le Nekololicon l'en protège.
+  - Formule : moitié (arrondie au supérieur) de ce que la cible subit avant son block, en Ténèbres ; puis seulement les multiplicateurs **subis** du lanceur, son block, ses PV.
+  - La **Rage** et les multiplicateurs **infligés** du lanceur comptent **une seule fois**, dans le coup porté à la cible. Ex. jet 9 + 2 Rage : la cible subit 11, le lanceur 6.
+  - Ce retour ne déclenche **aucune réaction** du lanceur (dégâts venant de lui-même, §7).
 - **Récit des Tempêtes / Sprint Électrique** :
   - Trajet **jusqu'à** 8 (ou 6) cases, tracé case par case en 4 directions, sans coût en PM. C'est un déplacement **volontaire** (Coincé s'applique).
   - On traverse les personnages **et** les obstacles destructibles, jamais les obstacles indestructibles ni les trous. On s'arrête sur une case libre.

@@ -230,3 +230,53 @@ func test_goudron_does_not_apply_to_skills() -> void:
 	H.play(e, hero, "goudron_enflamme")
 	H.play(e, hero, "potion_vampirique", e.boss)
 	assert_eq(H.last_hit(e).lines.size(), 1)
+
+
+# --- Rouleau des Profondeurs (formule validée le 18/12) ---
+
+func _rouleau(setup_hero: Callable = func(_h, _e): pass) -> Dictionary:
+	var e := H.setup(1, "demon_torus")
+	var hero := e.heroes[0]
+	setup_hero.call(hero, e)
+	H.play(e, hero, "rouleau_profondeurs", e.boss)
+	var hits := H.events(e, "hit_resolved")
+	return {"e": e, "hero": hero, "on_boss": hits[0], "on_self": hits[1] if hits.size() > 1 else {}}
+
+
+func test_rouleau_caster_takes_half_rounded_up_in_darkness() -> void:
+	var r := _rouleau(func(_h, e): e.boss.block = 5)
+	var t: int = r.on_boss.total
+	assert_eq(r.on_self.lines.map(func(l): return [l.element, l.value]), [["tenebres", ceili(t / 2.0)]])
+	assert_eq(r.hero.hp, 25 - ceili(t / 2.0), "la moitié d'avant le block de la cible")
+
+
+func test_rouleau_counts_rage_once() -> void:
+	var r := _rouleau(func(h, e): e.apply_status(h, "rage", 2))
+	var t: int = r.on_boss.total
+	assert_eq(t, r.on_boss.lines[0].roll + 2)
+	assert_eq(r.on_self.total, ceili(t / 2.0), "pas de Rage ajoutée au retour")
+
+
+func test_rouleau_counts_inflicted_multiplier_once() -> void:
+	var r := _rouleau(func(h, _e): h.damage_dealt_mult["physique"] = 1.5; h.damage_dealt_mult["tenebres"] = 2.0)
+	var t: int = r.on_boss.total
+	assert_eq(t, ceili(r.on_boss.lines[0].roll * 1.5))
+	assert_eq(r.on_self.total, ceili(t / 2.0), "pas de multiplicateur infligé sur le retour")
+
+
+func test_rouleau_uses_caster_block_and_received_multipliers() -> void:
+	var r := _rouleau(func(h, _e): h.damage_taken_mult["tenebres"] = 0.0)
+	assert_eq(r.hero.hp, 25, "Nekololicon : immunité aux ténèbres")
+	var r2 := _rouleau(func(h, _e): h.block = 99)
+	assert_eq(r2.hero.hp, 25, "le block du lanceur absorbe")
+
+
+func test_rouleau_does_not_trigger_caster_reaction() -> void:
+	var r := _rouleau(func(h, e): H.play(e, h, "bouclier_soldat"))
+	assert_not_null(r.hero.armed_reaction)
+
+
+func test_rouleau_cancelled_hit_costs_nothing() -> void:
+	var r := _rouleau(func(_h, e): e.boss.armed_reaction = e.data.new_card("parade"))
+	assert_true(r.on_boss.cancelled)
+	assert_eq(r.hero.hp, 25)

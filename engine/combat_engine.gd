@@ -369,6 +369,7 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 				# Venin : +1 Poison par coup d'attaque qui touche un personnage (GDD §6).
 				if def.is_attack() and actor.turn_venom > 0 and target.alive:
 					apply_status(target, "poison", actor.turn_venom)
+				_self_damage_backlash(actor, def, res.total)
 			# Vampirisme, Potion Vampirique : le lanceur gagne la valeur du jet, quoi qu'il arrive.
 			if def.has_effect("soin_lanceur:valeur_du_jet"):
 				heal(actor, instances[0].roll)
@@ -425,6 +426,22 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 		elif bits[1] == "etat" and touched:
 			var amount := int(bits[3]) if bits.size() > 3 and bits[3].is_valid_int() else 1
 			apply_status(target, bits[2], amount)
+
+
+## Rouleau des Profondeurs (GDD §6) : le lanceur subit X % (arrondi au supérieur) de ce que la
+## cible a subi avant son block, multiplicateurs et Rage compris. Ce retour ne reçoit ni Rage
+## ni multiplicateur infligé ; seuls les multiplicateurs subis du lanceur, son block, puis ses PV.
+## Aucune réaction : les dégâts viennent du lanceur lui-même.
+func _self_damage_backlash(actor: Combatant, def: CardDef, target_total: int) -> void:
+	for e in def.effects:
+		var bits := e.split(":")
+		if bits[0] != "degats_soi" or not actor.alive:
+			continue
+		var percent := int(bits[1].split("%")[0])
+		var amount := ceili(target_total * percent / 100.0)
+		if amount > 0:
+			resolve_hit(actor, actor, [{"element": bits[2], "value": amount, "no_rage": true}],
+				ORIGIN_CARD_EFFECT, false, {"no_reaction": true})
 
 
 # ---------------------------------------------------------------------------
@@ -494,7 +511,7 @@ func resolve_hit(source: Combatant, target: Combatant, instances: Array, origin:
 	result.total = total
 
 	# Réaction (avant le block). Une réaction annule le coup entier.
-	if target.armed_reaction != null and _reaction_triggers(target, source, origin):
+	if target.armed_reaction != null and not options.get("no_reaction", false) and _reaction_triggers(target, source, origin):
 		result.cancelled = _trigger_reaction(target, source, total)
 	if result.cancelled:
 		_emit("hit_resolved", {"source": _id(source), "target": target.id, "origin": origin, "cancelled": true, "lines": result.lines})
