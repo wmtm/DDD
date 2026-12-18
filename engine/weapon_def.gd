@@ -7,7 +7,7 @@ extends RefCounted
 const SUPPORTED_PASSIVES := [
 	"debut_combat_ajoute_carte:lancer", "fin_tour_si_aucune_perte_pv:", "limite_cartes_attaque_arme_par_tour:",
 	"gain_block_glace_par_carte_attaque_arme:", "bonus_3e_attaque_meme_entite:", "pioche_par_entite_tuee:",
-	"brise_block_si_absorbe",
+	"brise_block_si_absorbe", "slash_bonus_defausse_reaction:",
 ]
 
 var id: String

@@ -33,11 +33,11 @@ static func give(engine: CombatEngine, c: Combatant, card_id: String) -> CardIns
 
 
 ## Donne une carte puis la joue. PA et PM sont complétés pour ne pas gêner le test.
-static func play(engine: CombatEngine, c: Combatant, card_id: String, target: Combatant = null) -> Dictionary:
+static func play(engine: CombatEngine, c: Combatant, card_id: String, target: Combatant = null, confirmed: bool = false) -> Dictionary:
 	var card := give(engine, c, card_id)
 	c.pa = maxi(c.pa, card.def.cost_pa)
 	c.pm = maxi(c.pm, card.def.cost_pm)
-	return engine.play_card(c, card.uid, target)
+	return engine.play_card(c, card.uid, target, confirmed)
 
 
 ## Finit les tours jusqu'à celui du personnage voulu.

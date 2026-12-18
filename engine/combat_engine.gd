@@ -30,6 +30,8 @@ var event_log: Array[Dictionary] = []
 var _turn_index := -1
 ## Rapière Maudite : un personnage a-t-il perdu des PV pendant le tour en cours ?
 var _hp_lost_this_turn := false
+## Dagues de Rituel : porteur qui peut encore prendre son Slash bonus (juste après son attaque).
+var _bonus_slash_actor: Combatant = null
 
 
 func _init(p_data: GameData, seed_value: int) -> void:
@@ -214,6 +216,7 @@ func _start_turn(c: Combatant) -> bool:
 func end_turn(actor: Combatant) -> Dictionary:
 	if actor != current_actor():
 		return _fail("ce n'est pas le tour de ce personnage")
+	_bonus_slash_actor = null
 	_finish_turn(actor)
 	_begin_next_turn()
 	return {"ok": true}
@@ -303,7 +306,10 @@ func find_in_hand(actor: Combatant, card_uid: int) -> CardInstance:
 
 
 ## Joue une carte de la main. La cible est ignorée pour les cartes « soi ».
-func play_card(actor: Combatant, card_uid: int, target: Combatant = null) -> Dictionary:
+## Si une confirmation est nécessaire (GDD §2), rien n'est joué : le résultat contient
+## « choice » (message et options). L'Input Layer rappelle alors avec confirmed = true
+## si le joueur a choisi de jouer ; « Retour » : il ne rappelle pas, la carte reste en main.
+func play_card(actor: Combatant, card_uid: int, target: Combatant = null, confirmed: bool = false) -> Dictionary:
 	var card := find_in_hand(actor, card_uid)
 	if card == null:
 		return _fail("la carte n'est pas en main")
@@ -313,6 +319,13 @@ func play_card(actor: Combatant, card_uid: int, target: Combatant = null) -> Dic
 	var def := card.def
 	if def.target == "soi":
 		target = actor
+	if not confirmed:
+		var choice := confirmation_needed(actor, card, target)
+		if not choice.is_empty():
+			_emit("choice_requested", choice)
+			return {"ok": false, "reason": choice.message, "choice": choice}
+	# Toute autre action ferme l'occasion du Slash bonus des Dagues.
+	_bonus_slash_actor = null
 
 	_set_pa(actor, actor.pa - def.cost_pa)
 	_set_pm(actor, actor.pm - def.cost_pm)
@@ -324,11 +337,117 @@ func play_card(actor: Combatant, card_uid: int, target: Combatant = null) -> Dic
 	else:
 		_resolve_card(actor, card, target)
 		_put_away_card(actor, card, "jouee")
+		_open_bonus_slash(actor, def)
+	_end_turn_if_dead(actor)
+	return {"ok": true}
 
-	# Mort pendant son propre tour (ex. renvoi d'une réaction) : le tour s'arrête.
+
+func _end_turn_if_dead(actor: Combatant) -> void:
+	# Mort pendant son propre tour (ex. Rouleau, renvoi d'une réaction) : le tour s'arrête.
 	if state == State.RUNNING and not actor.alive and actor == current_actor():
+		_bonus_slash_actor = null
 		_finish_turn(actor)
 		_begin_next_turn()
+
+
+# ---------------------------------------------------------------------------
+# Demandes de confirmation (GDD §2, §6, §7)
+# ---------------------------------------------------------------------------
+
+## Renvoie la demande de choix à poser avant de jouer cette carte, ou {} si aucune.
+func confirmation_needed(actor: Combatant, card: CardInstance, target: Combatant) -> Dictionary:
+	var def := card.def
+	if def.is_reaction() and actor.armed_reaction != null:
+		return {"kind": "remplacer_reaction", "actor": actor.id, "card": def.id, "timeout": 0,
+			"message": "Jouer cette réaction défaussera %s." % actor.armed_reaction.def.display_name,
+			"options": ["Jouer", "Retour"]}
+	match self_kill_risk(actor, def, target):
+		"certain":
+			return {"kind": "carte_mortelle", "actor": actor.id, "card": def.id, "timeout": 0,
+				"message": "Cette carte vous tuera.", "options": ["Jouer quand même", "Retour"]}
+		"possible":
+			return {"kind": "carte_mortelle", "actor": actor.id, "card": def.id, "timeout": 0,
+				"message": "Cette carte vous tuera peut-être...", "options": ["Jouer quand même", "Retour"]}
+	return {}
+
+
+## Risque que la carte tue son lanceur par les dégâts qu'elle lui inflige (Rouleau des Profondeurs) :
+## "certain" (même le meilleur jet tue), "possible" (un jet pourrait tuer) ou "".
+## Calculé sans lancer de dé. Une réaction de la cible qui pourrait annuler le coup rend la mort incertaine.
+func self_kill_risk(actor: Combatant, def: CardDef, target: Combatant) -> String:
+	if not def.has_effect("degats_soi:") or not def.has_damage or target == null:
+		return ""
+	var effect: String = Array(def.effects).filter(func(e): return e.begins_with("degats_soi:"))[0]
+	var bits := effect.split(":")
+	var percent := int(bits[1].split("%")[0])
+	var self_mult := float(actor.damage_taken_mult.get(bits[2], 1.0))
+	var origin := ORIGIN_ATTACK if def.is_attack() else ORIGIN_CARD_EFFECT
+	var losses: Array[int] = []
+	for extreme in ["min", "max"]:
+		var total := 0
+		for spec in card_damage_specs(actor, def):
+			var v: int = maxi(0, spec[extreme] + spec.add + (actor.status("rage") if def.is_attack() else 0))
+			total += _apply_mults(actor, target, spec.element, v)
+		if def.is_attack():
+			for element in actor.turn_bonus_damage:
+				total += _apply_mults(actor, target, element, actor.turn_bonus_damage[element])
+		var backlash := ceili(total * percent / 100.0)
+		var per_hit := 0 if self_mult == 0.0 else ceili(backlash * self_mult - 0.000001)
+		losses.append(maxi(0, per_hit * def.hits - actor.block))
+	var may_be_cancelled := target.armed_reaction != null and target.armed_reaction.def.has_effect("annule_coup") \
+		and _reaction_triggers(target, actor, origin)
+	if losses[0] >= actor.hp and not may_be_cancelled:
+		return "certain"
+	if losses[1] >= actor.hp:
+		return "possible"
+	return ""
+
+
+func _apply_mults(source: Combatant, target: Combatant, element: String, value: int) -> int:
+	var mult := float(source.damage_dealt_mult.get(element, 1.0)) * float(target.damage_taken_mult.get(element, 1.0))
+	return 0 if mult == 0.0 else ceili(value * mult - 0.000001)
+
+
+# ---------------------------------------------------------------------------
+# Slash bonus des Dagues de Rituel (GDD §8)
+# ---------------------------------------------------------------------------
+
+func _open_bonus_slash(actor: Combatant, def: CardDef) -> void:
+	if state != State.RUNNING or not actor.alive or not (def.is_attack() and def.uses_weapon_damage):
+		return
+	if actor.passive("slash_bonus_defausse_reaction:") <= 0:
+		return
+	_bonus_slash_actor = actor
+	var options := bonus_slash_options(actor)
+	if not options.is_empty():
+		_emit("choice_offered", {"kind": "slash_bonus", "actor": actor.id, "timeout": 0,
+			"cards": options.map(func(c): return c.def.id)})
+
+
+## Réactions de la main utilisables pour le Slash bonus. Vide si l'occasion est passée.
+func bonus_slash_options(actor: Combatant) -> Array:
+	if _bonus_slash_actor != actor or actor != current_actor() or actor.disarmed_active:
+		return []
+	return actor.hand.filter(func(c): return c.def.is_reaction())
+
+
+## Défausse une Réaction de la main pour un Slash bonus (0 PA), juste après une attaque avec les Dagues.
+## La cible peut être différente de celle de l'attaque (la portée s'appliquera en Phase 2).
+func bonus_slash(actor: Combatant, reaction_uid: int, target: Combatant) -> Dictionary:
+	if state != State.RUNNING or actor != current_actor():
+		return _fail("ce n'est pas le tour de ce personnage")
+	var card := find_in_hand(actor, reaction_uid)
+	if card == null or not card in bonus_slash_options(actor):
+		return _fail("pas de Slash bonus possible maintenant")
+	if target == null or not target.alive or not _in_combat(target):
+		return _fail("cible invalide")
+	_bonus_slash_actor = null  # un seul par attaque
+	actor.hand.erase(card)
+	_put_away_card(actor, card, "slash_bonus")
+	var slash := data.new_card("slash", true)
+	_emit("card_played", {"actor": actor.id, "card": "slash", "target": target.id, "bonus": true})
+	_resolve_card(actor, slash, target)
+	_end_turn_if_dead(actor)
 	return {"ok": true}
 
 
@@ -479,6 +598,16 @@ func _self_damage_backlash(actor: Combatant, def: CardDef, target_total: int) ->
 ## Chaque instance : {element, roll, value}. La Rage est ajoutée plus tard, cible par cible.
 func roll_card_instances(actor: Combatant, def: CardDef) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	for spec in card_damage_specs(actor, def):
+		var r := rng.roll(spec.min, spec.max)
+		result.append({"element": spec.element, "roll": r, "value": r + spec.add})
+	return result
+
+
+## Ce qu'un coup de la carte va tirer, sans lancer de dé : [{element, min, max, add}].
+## add = scaling + bonus de la carte. Sert au tirage et aux prévisions (confirmations).
+func card_damage_specs(actor: Combatant, def: CardDef) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	if def.uses_weapon_damage:
 		var comps := actor.weapon.components()
 		# Bonus de carte et scaling en plus (Focus +4, Violence! FOR ×2) : même type de dégâts que
@@ -490,16 +619,14 @@ func roll_card_instances(actor: Combatant, def: CardDef) -> Array[Dictionary]:
 				break
 		for i in comps.size():
 			var comp: Dictionary = comps[i]
-			var r := rng.roll(comp.min, comp.max)
-			var v := r
+			var add := 0
 			if comp.physical and def.uses_weapon_scaling:
-				v += _scaling_total(actor, actor.weapon.scaling)
+				add += _scaling_total(actor, actor.weapon.scaling)
 			if i == bonus_index:
-				v += def.damage_bonus + _scaling_total(actor, def.extra_scaling)
-			result.append({"element": comp.element, "roll": r, "value": v})
+				add += def.damage_bonus + _scaling_total(actor, def.extra_scaling)
+			result.append({"element": comp.element, "min": comp.min, "max": comp.max, "add": add})
 	else:
-		var r := rng.roll(def.own_min, def.own_max)
-		result.append({"element": def.own_element, "roll": r, "value": r + _scaling_total(actor, def.extra_scaling)})
+		result.append({"element": def.own_element, "min": def.own_min, "max": def.own_max, "add": _scaling_total(actor, def.extra_scaling)})
 	return result
 
 

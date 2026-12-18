@@ -30,7 +30,12 @@ func describe(ev: Dictionary) -> String:
 			return "\n> Tour de %s" % _n(ev.actor)
 		"card_played":
 			var on := "" if ev.target == ev.actor else " sur %s" % _n(ev.target)
-			return "  %s joue %s%s" % [_n(ev.actor), _c(ev.card), on]
+			var what := "un Slash bonus" if ev.get("bonus", false) else _c(ev.card)
+			return "  %s joue %s%s" % [_n(ev.actor), what, on]
+		"choice_requested":
+			return "  ? %s : « %s » (%s)" % [_n(ev.actor), ev.message, " / ".join(ev.options)]
+		"choice_offered":
+			return "    %s peut défausser une Réaction pour un Slash bonus" % _n(ev.actor)
 		"hit_resolved":
 			if ev.cancelled:
 				return "    coup annulé sur %s" % _n(ev.target)

@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`).
 
+> v0.6.7 : confirmations (carte mortelle sûre ou possible, réaction remplacée) et Slash bonus des Dagues précisés (§6, §7, §8).
 > v0.6.6 : Katana des Montagnes, seules les attaques avec l'arme comptent (§8).
 > v0.6.5 : formule complète du Rouleau des Profondeurs (§6).
 > v0.6.4 : bonus de carte et scaling en plus prennent le type de dégâts de l'arme (§8) ; la Rage ne s'ajoute pas au feu du Goudron Enflammé (§6).
@@ -278,6 +279,11 @@ L'**arme** n'est pas un type de carte : c'est un attribut du héros (§8).
 
 ### Cartes qui coûtent des PV
 - Elles **peuvent être jouées même si elles tuent** le lanceur. Une **confirmation** s'affiche (« Cette carte vous tuera »).
+- **Confirmation de carte mortelle** (toute carte qui inflige des dégâts ou une perte de PV à son propre lanceur, ex. Rouleau des Profondeurs) :
+  - mort **sûre**, même avec le meilleur jet : « **Cette carte vous tuera.** » ;
+  - mort **possible** (un jet pourrait tuer, ou une réaction de la cible pourrait annuler le coup) : « **Cette carte vous tuera peut-être...** » ;
+  - deux choix : « **Jouer quand même** » ou « **Retour** ». Retour : la carte reste en main, rien n'est payé.
+  - Pas de confirmation quand on attaque soi-même ou un allié avec une carte ordinaire.
 - Ordre : le coût en PV est payé, le lanceur meurt si ses PV tombent à 0, **puis l'effet s'applique s'il est encore possible**.
 
 ### Données et tags
@@ -405,7 +411,7 @@ X X C X X          . . X X X . .             . . . . .
 - Elle se déclenche **automatiquement** quand sa condition est remplie, applique son effet, puis part en défausse.
 - Non déclenchée **avant le début du prochain tour du porteur** : défaussée, PA perdus.
 - Condition remplie mais effet impossible (ex. case de recul bloquée) : elle **ne fait rien et reste armée**.
-- **Un seul emplacement** par personnage : jouer une deuxième réaction remplace la première (défaussée). Pop-up de confirmation côté interface ("jouer cette réaction défaussera la réaction déjà armée"). L'IA décide directement.
+- **Un seul emplacement** par personnage : jouer une deuxième réaction remplace la première (défaussée, ou Épuisée si elle l'est). Pop-up de confirmation côté interface (« Jouer cette réaction défaussera [réaction armée]. », choix « Jouer » ou « Retour »). Retour : la nouvelle réaction n'est ni jouée ni payée, elle reste en main, et l'ancienne reste armée. L'IA décide directement.
 - **Une réaction ne déclenche jamais de réaction** (étiquette `source = réaction` ignorée par les déclencheurs). Les dégâts d'origine **équipement** ne déclenchent pas non plus de réaction (§11).
 - Une réaction déclenchée **annule le coup entier**, même s'il contient plusieurs éléments. Le filtre sert à décider si elle se déclenche.
 - **Coups multiples** : une réaction n'affecte **que le coup** qui l'a déclenchée. Si elle **déplace** le porteur (Esquive !), les coups suivants frappent la case qu'il a quittée, désormais vide, et ne l'atteignent pas.
@@ -485,7 +491,10 @@ Chaque héros a une arme (`data/weapons.csv`) : dégâts **physiques** et **magi
 - **Rapière Maudite** : vérifiée en fin de tour du porteur. Seule compte une **perte réelle de PV** d'un **personnage**, quel qu'il soit et quelle qu'en soit la cause : ennemi, allié, ou le porteur lui-même (coût en PV, poison ou brûlure au début du tour compris). Des dégâts entièrement absorbés par le block, ou infligés à un obstacle destructible, ne comptent pas. Les 2 Ténèbres subies passent par le block.
 - **Bâton des tempêtes** : poussée dans le sens attaquant → cible. Distance = dégâts du coup **après multiplicateurs, avant block**. Coup annulé par une réaction : pas de poussée. Avec Combo, chaque coup pousse ; les coups suivants frappent la case d'origine, désormais vide.
 - **Trancheuse de Dragon** : la limite porte sur les **cartes** (Combo compte pour une et frappe bien 3 fois). Les cartes à dégâts propres ne sont pas limitées.
-- **Dagues de Rituel** : après une attaque avec cette arme, les Réactions de la main sont mises en surbrillance. En jouant l'une d'elles, le joueur choisit : l'**armer** normalement (en payant son coût) ou la **défausser** pour un **Slash bonus** (0 PA). Le Slash bonus vise la **même case**, compte comme une attaque avec l'arme (Rage comprise), et n'ouvre **pas** droit à un autre Slash bonus : **un seul par attaque**. Impossible si Désarmé.
+- **Dagues de Rituel** : après une attaque avec cette arme, les Réactions de la main sont mises en surbrillance. En jouant l'une d'elles, le joueur choisit : l'**armer** normalement (en payant son coût) ou la **défausser** pour un **Slash bonus** (0 PA). Le Slash bonus peut viser **n'importe quelle case à portée de l'arme** (pas forcément la même), compte comme une attaque avec l'arme (Rage, Goudron, Venin compris), et n'ouvre **pas** droit à un autre Slash bonus : **un seul par attaque** (Combo : un seul, après la carte). Impossible si Désarmé.
+  - L'occasion existe **juste après** l'attaque : dès que le joueur fait autre chose (carte, déplacement, fin de tour), elle est perdue.
+  - L'attaque n'a **pas besoin d'avoir touché** (un coup annulé ouvre aussi le droit).
+  - La réaction défaussée va dans la défausse, ou dans les cartes Épuisées si elle est Épuisée.
 - **Espadon des Glaces Éternelles** : +1 block de glace **par carte** jouée (Combo = 1), même si le coup est annulé. Ce block réduit la Brûlure **au moment où il est gagné** (§10).
 - **Katana des Montagnes** : on compte les **attaques avec l'arme** (§6 : Slash, Combo, Focus, Violence!…) jouées par le porteur ce tour qui ont touché la **même entité** (pas la même case). Les cartes à dégâts propres (Lancer, Kunai…) ne comptent pas et ne reçoivent pas le bonus. Combo compte pour une carte. La 3e carte reçoit +3 sur **chacun** de ses coups (Combo : +3 trois fois), en physique, comme un bonus de carte. La 4e et les suivantes n'ont pas le bonus.
 - **Double Lame de Foudre** : 1 physique (qui reçoit le DEX ×1) + 1-4 foudre. « Tuer » = votre coup amène une entité à 0 PV, quelle que soit la carte, et zone comprise : une carte piochée **par entité tuée** (dans la limite de 10 cartes en main).

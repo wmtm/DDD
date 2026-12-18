@@ -18,7 +18,14 @@ static func play_turn(engine: CombatEngine) -> void:
 		var choice := _pick(engine, actor)
 		if choice.is_empty():
 			break
-		engine.play_card(actor, choice.card.uid, choice.target)
+		var res := engine.play_card(actor, choice.card.uid, choice.target)
+		# Démo : on répond toujours « oui » aux confirmations.
+		if res.has("choice"):
+			engine.play_card(actor, choice.card.uid, choice.target, true)
+		# Dagues de Rituel : la démo prend toujours le Slash bonus.
+		var spare := engine.bonus_slash_options(actor)
+		if not spare.is_empty() and choice.target != null and choice.target.alive:
+			engine.bonus_slash(actor, spare[0].uid, choice.target)
 	if engine.state == CombatEngine.State.RUNNING and engine.current_actor() == actor:
 		engine.end_turn(actor)
 

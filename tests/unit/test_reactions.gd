@@ -102,7 +102,7 @@ func test_second_reaction_replaces_the_first() -> void:
 	e = H.setup()
 	hero = e.heroes[0]
 	H.play(e, hero, "parade")
-	H.play(e, hero, "bouclier_soldat")
+	H.play(e, hero, "bouclier_soldat", null, true)  # confirmé
 	assert_eq(hero.armed_reaction.def.id, "bouclier_soldat")
 	assert_true(hero.discard_pile.any(func(c): return c.def.id == "parade"))
 
