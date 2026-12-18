@@ -18,6 +18,7 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 - **Tests** : écris des tests automatiques sur les formules de dégâts, la collision, les réactions et les états. Les exemples chiffrés du GDD servent de cas de test.
 - Quand une règle manque dans le GDD, **pose la question** plutôt que d'inventer, et propose une mise à jour du GDD.
 - Garde le GDD à jour quand une décision est prise. Les règles marquées "(défaut)" sont modifiables.
+- **Visualiseur de cartes** : `cartes.html` affiche tout `data/` (il lit les CSV, rien n'y est recopié). Après **chaque** modification d'un CSV de `data/` (ou de `cartes.html`), republie l'artifact « Cartes du jeu » (slug `68b5f457-2864-4024-89a5-30b4261e9f13`) avec `publish_files` : `index.html` = `cartes.html`, et chaque CSV sous `data/<nom>.csv`. Si une nouvelle catégorie ou mécanique apparaît dans les données, ajoute son filtre.
 - **Roadmap** : après chaque étape importante, mets à jour `roadmap.html` (statuts, tâches, inventaire du contenu compté dans `data/`, questions ouvertes) sans changer son style.
 
 ## Code (Phase 1)
