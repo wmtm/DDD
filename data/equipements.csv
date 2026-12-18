@@ -1,0 +1,20 @@
+id,nom,effet_permanent,declencheur,effet_declenche,condition,malus,valeur,description
+ailes_vampire,Ailes de Vampire,pm_par_tour:1;survole_trous,tue_personnage,gain_pm:3,,,20,"+1 PM. Vous pouvez traverser les trous sans vous y arrêter. Quand vous tuez un personnage, gagnez 3 PM."
+amulette_givre,Amulette Givre,,perte_pv_par_coup_attaque,degats_attaquant:1:glace,distance_attaquant:1-3,,30,"Quand une attaque vous fait perdre des PV, infligez 1 dégât de glace à l'attaquant s'il est à 1-3 cases."
+amulette_alizees,Amulette des Alizées,pm_par_tour:1,,,,,30,+1 PM.
+plastron_givre,Plastron de Givre,,premier_gain_block_pendant_son_tour,gain_block_glace:4,1_par_tour,,20,"La première fois que vous gagnez du block pendant votre tour, gagnez 4 block."
+topaze_etincelante,Topaze Étincelante,pa_par_tour:1,premiere_carte_attaque_du_tour,bonus_degats_par_coup:1-5:foudre,1_par_tour,apres_carte:degats_soi:1:foudre,70,"+1 PA. Votre première attaque du tour inflige +1-5 dégâts de foudre, puis vous subissez 1 dégât de foudre."
+saphir_givre,Saphir de Givre,,debut_tour,gain_block_glace:2,,,40,"Au début de votre tour, gagnez 2 block."
+cape_ombres,Cape des Ombres,traverse_personnages,,,,,40,"Vous pouvez traverser les personnages, sans vous arrêter sur une case occupée."
+cape_zephyr,Cape du Zéphyr,pm_par_tour:2,,,,,30,+2 PM.
+anneau_foudroyant,Anneau foudroyant,pioche_par_tour:1,,,,,60,"Au début de votre tour, piochez 1 carte supplémentaire."
+oeil_vampire,Œil de Vampire,,tue_personnage,soin:4,1_par_tour,a_l_equipement:degats_soi:5:tenebres,50,"Quand vous tuez un personnage, gagnez 4 PV (une fois par tour). Subissez 5 dégâts de Ténèbres en l'équipant."
+couronne_petrikov,Couronne de Petrikov,,perte_pv,degats_autour:2:glace:personnages:1-3:sauf_porteur,,au_retrait:degats_soi:2:glace,70,"Quand vous perdez des PV, infligez 2 dégâts de glace à tous les autres personnages à 1-3 cases. Quand elle est retirée, subissez 2 dégâts de glace."
+rubis_salamandre,Rubis de Salamandre,,premiere_carte_attaque_du_tour,bonus_degats_par_coup:2-6:feu,1_par_tour,,60,Votre première attaque du tour inflige +2-6 dégâts de feu.
+crocs_vampire,Crocs de Vampire,,fait_perdre_pv_personnage,soin:1,par_coup_par_personnage,a_l_equipement:degats_soi:5:tenebres,40,"Quand vous faites perdre des PV à un personnage, gagnez 1 PV. Subissez 5 dégâts de Ténèbres en l'équipant."
+crystal_colore,Crystal Coloré,bonus_degats_magiques_attaques:2,,,,,60,Vos attaques infligent +2 à chacun de leurs dégâts magiques.
+oeil_elfe,Œil d'Elfe,dex:2,,,,,30,+2 DEX.
+langue_nain,Langue de Nain,for:2,,,,,20,+2 FOR.
+brassards_brulants,Brassards Brûlants,,pa_0_et_seulement_attaques_jouees,prochaine_attaque_pa_payes_en_degats_soi:feu,1_par_tour,,50,"Si vous avez 0 PA et n'avez joué que des attaques ce tour, votre prochaine attaque coûte des dégâts de feu au lieu de PA (1 par PA)."
+masque_shabi,Masque de l'Assassin Shabi,dex:1;pa_par_tour:1,,,,,40,"+1 DEX, +1 PA."
+nekololicon,Le Nekololicon,immunite:tenebres,,,,,70,Vous êtes insensible aux dégâts de Ténèbres. Vous irez en enfer.

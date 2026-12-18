@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap du jeu</title>
+<meta name="claude:search" content="Feuille de route d'un jeu vidéo de deckbuilding tactique sur grille isométrique, présentée comme une carte de donjon : chaque phase de développement est une salle. On y voit ce qui est fait, la prochaine étape, l'inventaire du contenu (cartes, armes, équipements, tatouages, boss) et les points de design encore ouverts. Aussi appelée roadmap, plan de développement ou suivi de projet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14222a;--deep:#0e181e;--stone:#1f323b;--line:#33505c;--ink:#efe7da;--dim:#a9b7bb;--ice:#8fd3e8;--ember:#ff6b3d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.ok{color:var(--ice)}.now{color:var(--ember)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--deep)}
+#top h1{font-size:clamp(40px,6vw,58px)}
+.lede{font-size:19px;max-width:62ch;color:var(--dim);margin:12px 0 0}
+.lede b{color:var(--ink)}
+.map{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:34px 4px 10px;scroll-snap-type:x mandatory}
+.room{flex:1 0 96px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;scroll-snap-align:start}
+.room::before{content:"";position:absolute;top:34px;left:-50%;width:100%;border-top:4px dotted var(--line);z-index:0}
+.room:first-child::before{display:none}
+.room.done::before,.room.now::before{border-top-color:var(--ice)}
+.tile{width:56px;height:56px;transform:rotate(45deg);margin:6px 0 22px;border:3px solid var(--line);background:var(--stone);display:grid;place-items:center;position:relative;z-index:1;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+.tile span{transform:rotate(-45deg);font:800 24px "Grenze Gotisch",serif}
+.done .tile{background:var(--ice);border-color:var(--ice);color:var(--deep)}
+.now .tile{background:var(--ember);border-color:#ffb199;color:var(--deep);animation:glow 2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:6px 6px 0 rgba(0,0,0,.35),0 0 26px var(--ember)}}
+.room b{font-size:15px;line-height:1.2;max-width:12ch}
+.room small{font-size:13px;color:var(--dim);margin-top:2px}
+.now small{color:var(--ember)}.done small{color:var(--ice)}
+.next{margin-top:26px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center;border-left:6px solid var(--ember);padding:14px 18px;background:var(--stone)}
+.next strong{font:800 26px "Grenze Gotisch",serif;color:var(--ember)}
+.next p{margin:0}
+@media(max-width:600px){.next{grid-template-columns:1fr}}
+</style>
+<header id="top" class="band">
+<div class="wrap">
+<h1>Roadmap du jeu</h1>
+<p class="lede">Deckbuilding tactique sur grille isométrique, 1 à 5 héros contre un boss. <b>La conception (salle 0) est presque terminée.</b> La prochaine salle est la <b>Phase 1, le moteur de combat sans plateau</b>.</p>
+<nav class="map" aria-label="Phases du projet" id="map"></nav>
+<div class="next">
+<strong>Prochaine étape</strong>
+<p>Le dossier du projet est sur GitHub (GDD, data/, roadmap). Reste à installer Godot 4, puis demander à Claude Code la version test de la Phase 1 : 2 héros contre le Liche, en texte, avec les tests automatiques des dégâts, réactions et états.</p>
+</div>
+</div>
+</header>
+
+<style>
+#phases .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--stone);padding:18px 20px 16px;border-top:4px solid var(--line)}
+.card.done{border-top-color:var(--ice)}.card.now{border-top-color:var(--ember)}
+.card h3{margin:0;font:800 26px/1.1 "Grenze Gotisch",serif}
+.card .st{font-size:14px;font-weight:700;margin:4px 0 10px;color:var(--dim)}
+.card.done .st{color:var(--ice)}.card.now .st{color:var(--ember)}
+.bar{height:8px;background:var(--deep);margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--ice)}
+.card.now .bar i{background:var(--ember)}
+.card ul{list-style:none;margin:0;padding:0}
+.card li{padding:3px 0 3px 26px;position:relative;font-size:16px}
+.card li::before{content:"";position:absolute;left:4px;top:10px;width:10px;height:10px;transform:rotate(45deg);border:2px solid var(--line)}
+.card li.y::before{background:var(--ice);border-color:var(--ice)}
+.card li.p::before{background:var(--ember);border-color:var(--ember)}
+.card li.y{color:var(--dim)}
+</style>
+<section id="phases" class="band">
+<div class="wrap">
+<h2>Les salles du donjon</h2>
+<div class="grid" id="cards"></div>
+</div>
+</section>
+
+<style>
+#contenu{background:var(--deep)}
+.inv{display:grid;gap:10px;max-width:900px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:12px;align-items:center}
+.row .track{height:22px;background:var(--stone)}
+.row .fill{height:100%;background:var(--ice)}
+.row .n{font:800 26px "Grenze Gotisch",serif;text-align:right;color:var(--ice)}
+.row span{font-size:16px}
+.note{color:var(--dim);font-size:15px;margin-top:14px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 3em}.row .track{grid-column:1/-1;order:3;height:12px}}
+</style>
+<section id="contenu" class="band">
+<div class="wrap">
+<h2>Contenu déjà écrit</h2>
+<div class="inv" id="inv"></div>
+<p class="note">Tout est dans le GDD et les fichiers du dossier data/. Les cartes des boss et leurs armes ne sortent jamais en Trésor.</p>
+</div>
+</section>
+
+<style>
+#ouverts ol{margin:0;padding-left:1.4em;columns:2 320px;column-gap:40px}
+#ouverts li{break-inside:avoid;padding:4px 0}
+#ouverts li::marker{color:var(--ember);font-weight:700}
+#ouverts em{color:var(--dim);font-style:normal}
+footer{padding:20px max(5vw,16px) 36px;color:var(--dim);font-size:14px}
+</style>
+<section id="ouverts" class="band">
+<div class="wrap">
+<h2>Questions encore ouvertes</h2>
+<ol id="open"></ol>
+</div>
+</section>
+<footer><div class="wrap">D'après le GDD v0.6.3. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
+
+<script>
+{
+const P=[
+{n:0,t:"Conception",s:"now",l:"En cours",pc:90,i:[
+["y","Règles de combat, dégâts, réactions, états"],["y","Plateau, portée, zones, poussée, trous"],["y","Armes, équipements, tatouages"],["y","52 cartes, dont celles des boss"],["y","3 boss et leurs minions"],["y","Mort, défaite, récompenses, marchand"],["y","Dossier du projet sur GitHub (GDD, data/, roadmap)"],["p","Préparer l'atelier : Godot 4, app Claude"]]},
+{n:1,t:"Moteur de combat",s:"",l:"Prochaine",pc:0,i:[
+["","Lecture des CSV de data/"],["","PV, PA, PM, pioche et défausse"],["","Calcul des dégâts et multiplicateurs"],["","Réactions et états"],["","Combat test : 2 héros contre le Liche"],["","Tests automatiques avec GUT (exemples du GDD)"]]},
+{n:2,t:"Plateau",s:"",l:"À faire",pc:0,i:[
+["","Grille isométrique et données de map"],["","Déplacement et pathfinding"],["","Ligne de tir et zones"],["","Poussée, collision, chute"]]},
+{n:3,t:"Interface",s:"",l:"À faire",pc:0,i:[
+["","Affichage minimal (placeholders)"],["","Main, cartes, PA et PM"],["","Fenêtres de confirmation et de choix"]]},
+{n:4,t:"Intelligence artificielle",s:"",l:"À faire",pc:0,i:[
+["","IA du boss"],["","IA des minions (comportements définis)"],["","IA des héros"]]},
+{n:5,t:"Équipements et tatouages",s:"",l:"Données prêtes",pc:20,i:[
+["y","19 équipements définis"],["y","35 tatouages définis"],["","Effets codés dans le moteur"]]},
+{n:6,t:"Donjon et économie",s:"",l:"Règles en partie",pc:20,i:[
+["y","Récompenses et Trésors"],["y","Prix du marchand"],["","Salles et génération du donjon"],["","Événements spéciaux"],["","Score de fin de partie"]]},
+{n:7,t:"Contenu",s:"",l:"Bien avancé",pc:45,i:[
+["y","Armes, cartes, équipements, tatouages"],["y","3 boss et leurs minions définis"],["","Héros différents les uns des autres"],["","Autres boss, événements"],["","Sprites, sons (dont le Colon irritable)"]]},
+{n:8,t:"Multijoueur en ligne",s:"",l:"En dernier",pc:0,i:[
+["","Serveur réutilisant le moteur"],["","Chat (et le Serment de Pureté)"]]}
+];
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cls=p=>p.s==="done"?"done":p.s==="now"?"now":"";
+document.getElementById("map").innerHTML=P.map(p=>`<div class="room ${cls(p)}"><div class="tile"><span>${p.n}</span></div><b>${esc(p.t)}</b><small>${esc(p.l)}</small></div>`).join("");
+document.getElementById("cards").innerHTML=P.map(p=>`<article class="card ${cls(p)}"><h3>${p.n} · ${esc(p.t)}</h3><div class="st">${esc(p.l)}${p.pc?" · "+p.pc+" %":""}</div><div class="bar"><i style="width:${p.pc}%"></i></div><ul>${p.i.map(([k,x])=>`<li class="${k}">${esc(x)}</li>`).join("")}</ul></article>`).join("");
+const C=[["Cartes",52],["Tatouages",35],["Armes",20],["Équipements",19],["Boss",3],["Minions",3],["Insultes",14]];
+const mx=Math.max(...C.map(c=>c[1]));
+document.getElementById("inv").innerHTML=C.map(([a,n])=>`<div class="row"><span>${esc(a)}</span><div class="track"><div class="fill" style="width:${n/mx*100}%"></div></div><div class="n">${n}</div></div>`).join("");
+const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Zones à distance","direction d'une zone visée en biais"],["Chat","à concevoir"]];
+document.getElementById("open").innerHTML=O.map(([a,b])=>`<li><b>${esc(a)}</b> <em>— ${esc(b)}</em></li>`).join("");
+addEventListener("claude:export",e=>e.detail.setRows("#cards",P.flatMap(p=>p.i.map(([k,x])=>({Phase:p.n+" "+p.t,Statut:p.l,Tâche:x,Fait:k==="y"?"oui":k==="p"?"en cours":"non"})))));
+}
+</script>
+</body>
+</html>

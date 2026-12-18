@@ -1,0 +1,36 @@
+id,nom,stats,effet_permanent,declencheur,effet_declenche,condition,description
+albinos,Albinos,,mult_subi:feu:2;mult_inflige:feu:2,,,,Attention au soleil
+amnesique,Amnésique,,,a_la_reception_deck,rend_epuisees_aleatoires:4,,Hein ?
+tourette,Tourette,for:1,insulte_dans_descriptions,,,,BORDEL DE MERDE!
+serment_purete,Serment de Pureté,for:1;dex:1,,tue_personnage|joue_carte_avec_insulte|insulte_chat,perte_pv:1,,F...fichtre. Jurer et tuer vous coûtera 1 PV
+ambidextre,Ambidextre,,deux_armes,a_la_reception,arme_aleatoire_supplementaire,,"Être versatile, c'est bien."
+apathique,Apathique,for:-2;dex:-2,,debut_tour,gain_block:3,,Meh...
+oeil_maudit,Œil du Maudit,dex:2,portee_max_attaques:-1:sauf_portee_1,,,,"Je vois en détail, mais pas de loin."
+insensibilite_congenitale,Insensibilité Congénitale,,pv_caches_a_tous;pas_de_confirmation_mortelle,,,,Vous ne ressentez pas la douleur.
+chasseur,Chasseur,,attaques_portee_sup_1:bonus_par_coup:2;portee_max:+1,,,,La marque d'Orion.
+colon_irritable,Colon irritable,,,joue_carte_nom_contient:Potion,son:pet,,C'est pas moi.
+double_tranchant,Double Tranchant,,mult_subi:physique:1.5;mult_inflige:physique:1.5,,,,Ça va faire mal.
+dyslexique,Dyslexiuqe,,interdit_cartes_nom_contient:Parchemin,,,,J'ai d'autres talnets ok ?
+endomorphe,Endomorphe,for:1,poussee_subie:-1,,,,214 kg sans équipements.
+bonne_sante,Bonne Santé,pv_max:5,,,,,Vous êtes plein de vitalité !
+faiblard,Faiblard,for:-2,,,,,Il fallait faire des pompes
+marque_foudre,Marque de la Foudre,,mult_subi:foudre:2;pioche_par_tour:1,,,,"Attendez, je suis pas censé résister à la foudre avec ça ?"
+malediction_gel,Malédiction du Gel,,mult_subi:glace:2,debut_combat,gain_block_glace:6,dure_jusqu_fin_premier_tour,Il fait froid non ?
+marque_bestiale,Marque Bestiale,for:2,,,,,La force et l'odeur du fauve.
+athletique,Athlétique,for:1;dex:-2,,apres_carte_attaque,pousse_cible_case_ciblee:1,,Gros pecs !
+gracieux,Gracieux,,immunite:coince,inflige_foudre,pioche:1,1_par_tour,Quelle grâce ! Quelle élégance !
+ectomorphe,Ectomorphe,dex:1,,touche_par_coup_attaque,pousse_porteur:1,,Attention aux coups de vent
+hemophile,Hémophile,,,debut_tour_etape_etats,perte_pv:1,pv_inferieur_max;pv_superieur_5,Faut pas se couper.
+hypocondriaque,Hypocondriaque,,mult_subi:poison:2,,,,Vous avez tendance à exagérer
+corps_catalyseur,Corps Catalyseur,,mult_subi:magique:2;bonus_degats_magiques_attaques:2,,,,Vous amplifiez la magie.
+marque_terre,Marque de la Terre,,immunite:foudre;pm_par_tour:-1,,,,Vous êtes leeeeeent...
+benediction_magique,Bénédiction Magique,,,premiere_magie_infligee_du_tour,bonus_degats:3,1_par_tour,Le signe d'un mage talentueux
+maladroit,Maladroit,dex:-2,,,,,Faites attention !
+os_verre,Os de Verre,pv_max:-5,,,,,Vous êtes fragile
+pyromane,Pyromane,,mult_subi:feu:2,carte_inflige_feu_pendant_son_tour,soin:1;etat:rage:1,1_par_carte,Faut pas se brûler
+benediction_flammes,Bénédiction des Flammes,,immunite:feu,,,,Mon père a baisé un dragon je crois...
+riche_heritier,Riche Héritier,,,a_la_reception,tresors_prives:2;gain_or:50,,Vous êtes né au bon endroit
+pauvre_manant,Pauvre Manant,,or_recu_perdu_jusqu_a:30,,,,L'esclave moderne n'a plus de chaînes.
+devin,Devin,,voit_dessus_pioche,,,,Je vois.
+vampire,Vampire,,,tue_personnage,soin:3,,Vous êtes maudit !
+benediction_vents,Bénédiction des Vents,,pm_par_tour:1,pm_tombent_a_0,gain_pa:1,au_moins_1_pm_depense_depuis_dernier,Vous êtes rapide

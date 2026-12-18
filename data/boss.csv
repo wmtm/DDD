@@ -1,0 +1,4 @@
+id,nom,pv,pa,pm,or,tresors,minions_depart,pv_par_heros_au_dela_de_2,arme,passif,deck,minion
+liche,Le Liche,30,4,2,30,4,4,15,arme_liche,mult_subi:feu:2,slash:5;defense:4;reconstruction:1;invocation:3;vampirisme:1;pourriture:1,squelette
+demon_torus,Démon Tørüs,40,3,2,30,3,4,15,arme_demon_torus,mult_subi:glace:2,slash:5;defense:4;mandale:2;plaquage:1;charge:1;rage:1;se_servir_tete:1,kabris
+grand_mage,Grand Mage des Archives,30,3,4,40,3,4,15,arme_grand_mage,mult_subi:tenebres:2,slash:4;defense:4;armure_glace:1;pique_glace:1;origami:1;foudre_mage:2;grandes_flammes:1;zaaap:1,orizuru

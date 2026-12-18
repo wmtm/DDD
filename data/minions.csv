@@ -1,0 +1,4 @@
+id,nom,boss,pv,pa,pm,attaque_degats,attaque_portee,gimmick,ia
+squelette,Squelette,liche,1,1,1,1,1,a_la_mort:soin_boss:1;degats_non_bloques:etat:coince,fonce_heros_plus_proche
+kabris,Kabris,demon_torus,3,1,2,1,1,inflige_degats:pousse:1,fonce_heros_plus_proche
+orizuru,Orizuru de Parchemin,grand_mage,1,1,3,1:feu,1-3,survole_trous;a_la_mort:degats_adjacents:1:feu,attaque_heros_plus_proche;reste_adjacent_heros_plus_proche
