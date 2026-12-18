@@ -1,5 +1,5 @@
 id,nom,degats_physiques,degats_magiques,element_magique,scaling,portee,diagonales,ligne_droite,ignore_ligne_de_tir,zone,passif,valeur,description,reserve_boss,type_portee
-lance,Lance,3,0,,FOR:1;DEX:1,1-3,false,false,false,,debut_combat_ajoute_carte:lancer,,"Au début du combat, ajoute la carte Lancer à votre main.",false,distance
+lance,Lance,3,0,,FOR:1;DEX:1,1-3,false,false,false,,debut_combat_ajoute_carte:lancer,,"Au début du combat, ajoute la carte Lancer à votre main.",false,cac
 pelle_tresor,Pelle de chasseur de trésor,3,0,,FOR:1,1,false,false,false,,tresor_prive_bonus:1,,"Vous, et seulement vous, piochez 1 Trésor supplémentaire à la fin des combats.",false,cac
 rapiere_maudite,Rapière Maudite,4,0,,DEX:2,1,false,false,false,,fin_tour_si_aucune_perte_pv:degats_soi:2:tenebres,30,"Si aucun personnage n'a perdu de PV pendant votre tour, subissez 2 dégâts de Ténèbres.",false,cac
 arc_roncier,Arc Elfique du Roncier,3,0,,DEX:1,2-4,false,false,false,,,20,,false,distance

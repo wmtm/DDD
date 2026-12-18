@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation de combat</title>
+<meta name="claude:search" content="Maquette jouable d'un jeu de deckbuilding tactique sur grille isométrique : deux héros contre un boss, le Liche, et ses squelettes, sur une petite carte avec pièges et runes. On sélectionne une carte de sa main puis une case, on se déplace avec ses PM, on arme des réactions et on termine son tour pendant que l'IA joue le boss. Aussi appelée prototype, simulation de combat ou démo tour par tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14222a;--deep:#0e181e;--stone:#1f323b;--line:#33505c;--ink:#efe7da;--dim:#a9b7bb;--ice:#8fd3e8;--ember:#ff6b3d;--red:#e5484d;--blue:#3e8bff;--tox:#9be15d;--dark:#b48cff;--gold:#e8c26b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px max(3vw,16px);background:var(--deep)}
+header h1{font-size:clamp(26px,3.4vw,34px)}
+header p{margin:0;color:var(--dim);font-size:14px;flex:1 1 240px}
+.tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;background:var(--stone);border:2px solid var(--line);border-radius:6px;font-weight:700}
+.btn:hover{border-color:var(--ice)}
+.btn.hot{background:var(--ember);border-color:var(--ember);color:#1a0d08}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.opt{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim);min-height:44px}
+.opt input{width:20px;height:20px;accent-color:var(--ember)}
+#order{display:flex;gap:6px;flex-wrap:wrap;padding:8px max(3vw,16px);background:var(--deep);border-top:1px solid var(--line)}
+.chip{padding:3px 10px;border-radius:999px;background:var(--stone);font-size:14px;border:2px solid transparent}
+.chip.cur{border-color:var(--ember);color:#fff}
+.chip.dead{opacity:.35;text-decoration:line-through}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#boardWrap{position:relative;background:radial-gradient(ellipse at 50% 40%,#1d3440,var(--bg) 70%);padding:6px}
+svg#board{width:100%;height:auto;display:block;max-height:72vh;touch-action:manipulation}
+.t{stroke:#0b1418;stroke-width:1}
+.t.top{fill:#3a5560}.t.l{fill:#22363e}.t.r{fill:#2b434c}
+.t.top.alt{fill:#36505b}
+.t.mv{fill:#2f6f82}.t.tg{fill:#a8462a}.t.tgo{fill:#5a3a33}
+[data-x]{cursor:pointer}
+.glyph{font:800 15px system-ui,sans-serif;pointer-events:none}
+.fx{font:800 20px "Alegreya Sans",sans-serif;paint-order:stroke;stroke:#0b1418;stroke-width:4px;animation:up 1.1s ease-out forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-34px);opacity:0}}
+#hint{position:absolute;left:10px;bottom:10px;right:10px;font-size:14px;color:var(--dim);pointer-events:none}
+
+aside{background:var(--deep);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+#who h2{font-size:30px}
+#who .w{color:var(--dim);font-size:14px}
+#who .back{background:none;border:0;color:var(--ice);text-decoration:underline;padding:0;font-size:14px;min-height:24px}
+.pv{height:12px;background:var(--stone);margin:8px 0 4px}
+.pv i{display:block;height:100%;background:var(--red)}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.res div{background:var(--stone);padding:6px 4px;text-align:center;border-radius:6px}
+.res b{display:block;font:800 24px "Grenze Gotisch",serif}
+.res small{font-size:13px;color:var(--dim)}
+.sts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:24px}
+.st{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--stone)}
+#log{flex:1;min-height:160px;max-height:300px;overflow:auto;background:var(--stone);padding:8px 10px;border-radius:6px;font-size:14px}
+#log p{margin:0 0 3px}
+#log .h{color:var(--ice)}#log .b{color:var(--dark)}#log .k{color:var(--ember);font-weight:700}#log .c{color:var(--gold)}
+details.leg summary{cursor:pointer;font-weight:700;min-height:28px}
+.leg ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px;display:grid;gap:4px}
+.leg li{display:flex;gap:8px;align-items:baseline}
+.leg i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:4px;flex:0 0 22px;font-weight:800;color:#0b1418}
+
+#handBand{background:var(--stone);padding:12px max(3vw,16px) 16px}
+#handBand h3{font-size:22px;margin-bottom:8px}
+#hand{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px}
+.card{flex:0 0 170px;min-height:190px;text-align:left;padding:10px;border-radius:10px;background:#efe7da;color:#1b1512;border:3px solid #c9b99f;display:flex;flex-direction:column;gap:6px}
+.card.ATTAQUE{border-color:#d9603b}.card.COMPETENCE{border-color:#4a9fb8}.card.REACTION{border-color:#8a6fd1}
+.card .c{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}
+.card .c b{font:800 21px/1 "Grenze Gotisch",serif}
+.card .cost{font-weight:800;font-size:14px;background:#1b1512;color:#efe7da;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.card .ty{font-size:13px;color:#6b5d50;font-weight:700}
+.card .d{font-size:14px;line-height:1.3}
+.card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--ember)}
+.card:disabled{opacity:.5;cursor:not-allowed}
+.pile{color:var(--dim);font-size:14px;margin-top:6px}
+
+#rules{padding:22px max(3vw,16px) 36px;color:var(--dim);font-size:15px}
+#rules h3{color:var(--ink);font-size:24px;margin-bottom:6px}
+#rules ul{margin:0;padding-left:1.2em;columns:2 320px;column-gap:32px}
+#rules li{break-inside:avoid;padding:2px 0}
+.ov{position:fixed;inset:0;background:rgba(5,10,13,.8);display:none;place-items:center;padding:16px;z-index:5}
+.ov.on{display:grid}
+.box{background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:20px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.box h2{font-size:44px;margin-bottom:10px}
+.box h3{font-size:28px;margin-bottom:8px}
+.box table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 16px}
+.box td,.box th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.box .tb{margin-top:12px}
+.err{padding:24px max(3vw,16px);max-width:70ch}
+.err code{background:var(--stone);padding:1px 6px;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+<h1>Simulation de combat</h1>
+<p>2 héros contre le Liche sur une petite carte. Les chiffres viennent des fichiers de <b>data/</b> ; règles du GDD v0.6.9, résumé en bas de page.</p>
+<div class="tb">
+<label class="opt"><input type="checkbox" id="xtra" checked> Ajouter Rage, Parade ! et Esquive ! aux decks</label>
+<button class="btn" id="bRe">Rejouer cette graine</button><button class="btn" id="bNew">Nouvelle partie</button>
+</div>
+</header>
+<div id="order"></div>
+
+<main>
+<section id="boardWrap">
+<svg id="board" role="img" aria-label="Plateau isométrique"><g id="gT"></g><g id="gU"></g><g id="gF"></g></svg>
+<div id="hint"></div>
+</section>
+<aside>
+<div id="who"></div>
+<div class="tb"><button class="btn hot" id="bEnd">Fin du tour</button><button class="btn" id="bCan">Annuler la sélection</button></div>
+<details class="leg" open><summary>Cases spéciales</summary><ul id="legend"></ul></details>
+<div id="log" aria-live="polite"></div>
+</aside>
+</main>
+
+<section id="handBand"><h3>Main</h3><div id="hand"></div><div class="pile" id="pile"></div></section>
+
+<section id="rules">
+<h3>Ce que fait cette maquette</h3>
+<ul>
+<li>Héros rouge : Lance (3 physique, portée 1-3, corps à corps), avec la carte Lancer en main. Héros bleu : Arc Elfique du Roncier (3 physique, portée 2-4, distance).</li>
+<li>Héros : 25 PV, 0 FOR, 0 DEX, +3 PA et +2 PM par tour, pioche 5, main max 10. Deck de base : Slash ×4, Défense ×3, Sprint, Combo, Focus (+ Rage, Parade ! et Esquive ! si la case est cochée).</li>
+<li>Le Liche : 30 PV, 4 PA, 2 PM, subit le feu ×2, arme 5 Ténèbres portée 1-4. Deck : Slash ×5, Défense ×4, Reconstruction, Invocation ×3, Vampirisme, Pourriture. 4 Squelettes au départ.</li>
+<li>Squelette : 1 PV, 1 PM, frappe pour 1 au contact. S'il fait perdre des PV, sa cible est Coincée. Sa mort soigne le Liche de 1 PV.</li>
+<li>Début de tour : réaction armée défaussée, <b>Piège</b>, block retiré, main défaussée (sauf Retenue), Poison et Brûlure, +PA, +PM, pioche, puis les autres <b>cases spéciales</b>.</li>
+<li>Endroit Perché : +2 portée max aux attaques à distance (Arc, Lancer, arme du Liche) tant qu'on est dessus. Rune de Ténèbres : mort, boss compris.</li>
+<li>Réactions : jouées pendant son tour, elles restent armées jusqu'à leur déclenchement ou le début de votre prochain tour. Une seule à la fois (confirmation si vous la remplacez).</li>
+<li>Portée Manhattan, ligne de tir de Bresenham (rochers, caisses et personnages bloquent, pas les trous). Déplacement en 4 directions, 1 PM par case.</li>
+<li>Coincé : pour bouger, défausser une ATTAQUE. Il disparaît si le squelette qui vous tient bouge ou meurt, ou à la fin de votre tour. Esquive ! ne se déclenche pas si vous êtes Coincé.</li>
+<li>Simplifications : les squelettes n'apparaissent jamais sur une case spéciale ; l'IA du Liche est volontairement simple. Pas encore là : poussée, chute, équipements, tatouages, Trésors.</li>
+</ul>
+</section>
+
+<div class="ov" id="ovQ"><div class="box" id="qBox"></div></div>
+<div class="ov" id="ovE"><div class="box" id="endBox"></div></div>
+
+<script>
+{
+const N=10,W=64,H=32,D=14,OX=N*W/2+20,OY=70;
+const $=i=>document.getElementById(i);
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EL={physique:"physique",feu:"feu",glace:"glace",foudre:"foudre",tenebres:"ténèbres",poison:"poison"};
+
+// ---------- Données (lues dans data/) ----------
+function parseCSV(text){
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch=='"'){if(text[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch=='"')q=true;else if(ch==','){row.push(f);f=""}
+    else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&text[i+1]=='\n')i++;row.push(f);f="";if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else f+=ch}
+  row.push(f);if(row.some(x=>x.trim()))rows.push(row);
+  const h=rows.shift().map(x=>x.trim());
+  return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]??"").trim()])));
+}
+const FILES=["cards","weapons","boss","minions","reglages","cases"];
+let DATA;
+const byId=rows=>Object.fromEntries(rows.map(r=>[r.id,r]));
+const card=id=>DATA.cards[id];
+const reg=k=>+DATA.reglages[k].valeur;
+
+// Cases spéciales : position sur la carte et dessin.
+const TILE_LOOK={piege:["✕","#c9b6a0"],piege_empoisonne:["☠","#9be15d"],rune_feu:["♨","#ff8a4d"],rune_glace:["❄","#8fd3e8"],rune_foudre:["ϟ","#ffe066"],
+  rune_vent:["≋","#7fd1c8"],rune_sang:["♥","#ff5a6a"],rune_temps:["⧗","#e8d6a8"],rune_tenebres:["●","#8b5cf6"],endroit_perche:["▲","#d9a066"]};
+const TILE_POS={piege:"3,7",piege_empoisonne:"5,3",rune_feu:"7,5",rune_glace:"2,1",rune_foudre:"0,6",rune_vent:"4,8",rune_sang:"8,2",rune_temps:"5,8",rune_tenebres:"4,2",endroit_perche:"2,8"};
+
+// ---------- Hasard seedé ----------
+let rng,seed,S;
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const R=(a,b)=>a+Math.floor(rng()*(b-a+1));
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const md=(a,b,x,y)=>Math.abs(a-x)+Math.abs(b-y);
+const rangeOf=p=>{if(!p||p=="SOI")return[0,0];if(p.includes("-")){const[a,b]=p.split("-").map(Number);return[a,b]}return[1,+p]};
+const rollOf=s=>{if(!s||s=="0")return 0;if(s.includes("-")){const[a,b]=s.split("-").map(Number);return R(a,b)}return +s};
+
+// ---------- Unités ----------
+let uid=0;
+const unit=o=>Object.assign({pv:o.max,blk:0,pa:0,pm:0,hand:[],deck:[],dis:[],armed:null,mult:{},
+  st:{poison:0,brulure:0,rage:0,co:null,des:0,desNext:0},s:{inf:0,sub:0,soin:0,kill:0}},o);
+const inst=id=>({id,uid:++uid});
+function deckFrom(spec){const out=[];for(const p of spec.split(";")){const[id,n]=p.split(":");for(let i=0;i<+n;i++)out.push(inst(id))}return out}
+function baseDeck(){const out=[];for(const c of Object.values(DATA.cards))for(let i=0;i<+(c.copies_deck_base||0);i++)out.push(inst(c.id));
+  if($("xtra").checked)out.push(inst("rage"),inst("parade"),inst("esquive"));return out}
+
+function newGame(sd){
+  seed=sd;rng=mul(sd);uid=0;
+  const rocks=new Set(["4,4","5,6","2,3","7,3","6,8"]),holes=new Set(["4,6","3,6","6,4","1,5"]);
+  const tiles={};for(const[id,k]of Object.entries(TILE_POS))tiles[k]=id;
+  S={rocks,holes,tiles,u:[],order:[],oi:0,round:1,sel:null,hl:{},busy:false,over:false,nid:0,logs:[],inspect:null};
+  const B=DATA.boss.liche, mk=(id,nm,col,x,y,w)=>unit({id,nm,side:"hero",col,x,y,max:reg("heros_pv"),w,gpa:reg("heros_pa_par_tour"),gpm:reg("heros_pm_par_tour"),deck:shuf(baseDeck())});
+  const h1=mk("h1","Héros rouge","var(--red)",1,8,"lance"), h2=mk("h2","Héros bleu","var(--blue)",3,9,"arc_roncier");
+  const lb=unit({id:"liche",nm:B.nom,side:"boss",col:"var(--dark)",x:6,y:1,max:+B.pv,w:B.arme,gpa:+B.pa,gpm:+B.pm,deck:shuf(deckFrom(B.deck))});
+  for(const p of B.passif.split(";")){const b=p.split(":");if(b[0]=="mult_subi")lb.mult[b[1]]=+b[2]}
+  // Lance : la carte Lancer est ajoutée à la main au début du combat (GDD §8).
+  for(const h of [h1,h2]){const w=DATA.weapons[h.w];const m=/debut_combat_ajoute_carte:(\w+)/.exec(w.passif||"");if(m)h.hand.push(inst(m[1]))}
+  S.u.push(h1,h2,lb);
+  S.u.push(unit({id:"c1",nm:"Caisse",side:"obj",x:2,y:6,max:4}),unit({id:"c2",nm:"Caisse",side:"obj",x:7,y:6,max:4}));
+  let k=0,tries=0;
+  while(k<+B.minions_depart&&tries<400){tries++;const x=R(0,N-1),y=R(0,N-1),d=md(x,y,lb.x,lb.y);if(d>=1&&d<=4&&spawnable(x,y)){spawn(x,y,B.minion);k++}}
+  S.order=shuf([h1,h2,lb]).map(u=>u.id);
+  log(`Graine ${seed}. Ordre : ${S.order.map(i=>get(i).nm).join(", ")} ; les squelettes jouent juste après le Liche.`,"k");
+  $("ovE").classList.remove("on");$("ovQ").classList.remove("on");
+  startTurn();
+}
+function spawn(x,y,mid){const M=DATA.minions[mid];const m=unit({id:"m"+(++S.nid),nm:M.nom+" "+S.nid,kind:mid,side:"minion",col:"#e9e2d0",x,y,max:+M.pv,gpa:+M.pa,gpm:+M.pm});S.u.push(m);return m}
+const get=id=>S.u.find(u=>u.id===id);
+const alive=u=>u&&!u.dead;
+const occ=(x,y)=>S.u.find(u=>!u.dead&&u.x===x&&u.y===y);
+const inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+const walk=(x,y)=>inb(x,y)&&!S.holes.has(x+","+y)&&!S.rocks.has(x+","+y);
+const free=(x,y)=>walk(x,y)&&!occ(x,y);
+const spawnable=(x,y)=>free(x,y)&&!S.tiles[x+","+y];
+const heroes=()=>S.u.filter(u=>u.side==="hero"&&!u.dead);
+const boss=()=>get("liche");
+const isChar=u=>u&&u.side!=="obj";
+const tileAt=u=>S.tiles[u.x+","+u.y];
+
+// ---------- Portée, ligne de tir ----------
+function los(ax,ay,bx,by){let x=ax,y=ay;const dx=Math.abs(bx-ax),dy=-Math.abs(by-ay),sx=ax<bx?1:-1,sy=ay<by?1:-1;let e=dx+dy;
+  while(true){if(x===bx&&y===by)return true;const e2=2*e;if(e2>=dy){e+=dy;x+=sx}if(e2<=dx){e+=dx;y+=sy}
+  if(x===bx&&y===by)return true;if(S.rocks.has(x+","+y)||occ(x,y))return false}}
+const weapon=u=>DATA.weapons[u.w];
+// CaC ou Distance : une carte ARME prend le type de l'arme (GDD §3).
+function rangeKind(u,c){if(c.type!=="ATTAQUE")return"";return c.type_portee==="ARME"?weapon(u).type_portee:c.type_portee}
+function cardRange(u,c){
+  let r=c.portee==="ARME"?rangeOf(weapon(u).portee):rangeOf(c.portee);
+  if(rangeKind(u,c)==="distance"&&tileAt(u)==="endroit_perche")r=[r[0],r[1]+2];
+  return r}
+const lineOnly=(u,c)=>c.ligne_droite==="true"||(c.portee==="ARME"&&weapon(u).ligne_droite==="true");
+function inReach(u,c,x,y){const[a,b]=cardRange(u,c),d=md(u.x,u.y,x,y);if(!inb(x,y)||S.holes.has(x+","+y)||d<a||d>b)return false;
+  if(lineOnly(u,c)&&x!==u.x&&y!==u.y)return false;return true}
+function canTarget(u,c,x,y){if(!inReach(u,c,x,y))return false;
+  if(c.cible==="case_libre")return free(x,y);
+  if(c.cible==="personnage"&&!isChar(occ(x,y)))return false;
+  return los(u.x,u.y,x,y)}
+function reach(u){const out={},q=[[u.x,u.y,0]],seen=new Set([u.x+","+u.y]);
+  while(q.length){const[x,y,d]=q.shift();if(d>=u.pm)continue;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+","+ny;if(seen.has(k)||!free(nx,ny))continue;seen.add(k);out[k]=d+1;q.push([nx,ny,d+1])}}return out}
+function pathDist(u,x,y){ // distance de marche (cases libres) jusqu'à être adjacent à (x,y)
+  const q=[[u.x,u.y,0]],seen=new Set([u.x+","+u.y]);
+  while(q.length){const[cx,cy,d]=q.shift();if(md(cx,cy,x,y)===1)return d;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy,k=nx+","+ny;if(seen.has(k)||!free(nx,ny))continue;seen.add(k);q.push([nx,ny,d+1])}}return 99}
+
+// ---------- Journal et effets visuels ----------
+function log(t,c=""){S.logs.push([t,c]);if(S.logs.length>120)S.logs.shift();const L=$("log");L.innerHTML=S.logs.map(([a,b])=>`<p class="${b}">${esc(a)}</p>`).join("");L.scrollTop=L.scrollHeight}
+function fx(u,txt,col){const[sx,sy]=iso(u.x,u.y);const t=document.createElementNS("http://www.w3.org/2000/svg","text");t.setAttribute("x",sx);t.setAttribute("y",sy-48);t.setAttribute("text-anchor","middle");t.setAttribute("class","fx");t.setAttribute("fill",col);t.textContent=txt;$("gF").appendChild(t);setTimeout(()=>t.remove(),1200)}
+const tone=u=>u&&u.side==="hero"?"h":"b";
+
+// ---------- Dégâts (GDD §8) ----------
+// parts : [{el,v}] ; opt.origin : attaque, etat, case ; opt.noBlock ; src = attaquant (ou null).
+function damage(src,tg,parts,opt={}){
+  if(!alive(tg))return{lost:0,cancelled:false};
+  const origin=opt.origin||"attaque";
+  parts=parts.map(p=>({el:p.el,v:Math.max(0,p.v)}));
+  // Multiplicateurs subis, arrondi au supérieur une seule fois.
+  let val=Math.ceil(parts.reduce((s,p)=>s+p.v*(tg.mult[p.el]||1),0));
+  const txt=parts.filter(p=>p.v).map(p=>p.v+" "+EL[p.el]).join(" + ")||"0";
+  const multTxt=parts.some(p=>(tg.mult[p.el]||1)!==1)?` (feu ×${tg.mult.feu}) = ${val}`:"";
+  // Réaction : avant le block.
+  if(src&&src!==tg&&tg.armed&&origin!=="etat"&&origin!=="case"&&isChar(tg)){if(tryReaction(src,tg,origin))return{lost:0,cancelled:true}}
+  let ab=0;if(!opt.noBlock){ab=Math.min(tg.blk,val);tg.blk-=ab}
+  const lost=val-ab;tg.pv-=lost;
+  if(src)src.s.inf+=lost;tg.s.sub+=lost;
+  const who=src?src.nm:opt.label||"?";
+  log(`${who} → ${tg.nm} : ${txt}${multTxt}${ab?", "+ab+" bloqués":""}, −${lost} PV.`,tone(src)||"b");
+  fx(tg,lost?"−"+lost:"0",lost?"var(--ember)":"var(--ice)");
+  // Squelette : dégâts non bloqués → Coincé si adjacent (GDD §4, §10).
+  if(src&&src.kind==="squelette"&&lost>0&&tg.pv>0&&isChar(tg)&&md(src.x,src.y,tg.x,tg.y)===1&&tg.side==="hero"){tg.st.co=src.id;log(`${tg.nm} est Coincé par ${src.nm}.`,"b")}
+  if(tg.pv<=0)die(tg,src);
+  return{lost,cancelled:false}}
+
+// Réactions armées : Parade ! et Esquive ! (GDD §7).
+function tryReaction(src,tg,origin){
+  const c=card(tg.armed.id);
+  if(tg.armed.id==="parade"){if(origin!=="attaque")return false;
+    tg.dis.push(tg.armed);tg.armed=null;setPA(tg,tg.pa+1);
+    log(`${tg.nm} : Parade ! Le coup est annulé, +1 PA.`,"c");fx(tg,"Parade !","var(--gold)");return true}
+  if(tg.armed.id==="esquive"){
+    if(tg.st.co)return false; // Coincé : les réactions de déplacement ne se déclenchent pas
+    const dx=Math.sign(tg.x-src.x),dy=Math.sign(tg.y-src.y);
+    let opts=[];
+    if(Math.abs(tg.x-src.x)>Math.abs(tg.y-src.y))opts=[[dx,0]];else if(Math.abs(tg.y-src.y)>Math.abs(tg.x-src.x))opts=[[0,dy]];else opts=shuf([[dx,0],[0,dy]]);
+    const ok=opts.find(([a,b])=>(a||b)&&free(tg.x+a,tg.y+b));
+    if(!ok){log(`${tg.nm} : Esquive ! impossible (case bloquée), elle reste armée.`,"c");return false}
+    tg.dis.push(tg.armed);tg.armed=null;tg.x+=ok[0];tg.y+=ok[1];refreshCo();
+    log(`${tg.nm} : Esquive ! Le coup est annulé et il recule d'une case.`,"c");fx(tg,"Esquive !","var(--gold)");return true}
+  return false}
+
+function heal(u,n){const g=Math.max(0,Math.min(n,u.max-u.pv));u.pv+=g;u.s.soin+=g;if(g)fx(u,"+"+g,"var(--tox)");return g}
+function gainBlock(u,n,ice){u.blk+=n;fx(u,"+"+n+" block","var(--ice)");
+  if(ice&&u.st.brulure){const b=Math.min(n,u.st.brulure);u.st.brulure-=b;log(`${u.nm} : le block de glace éteint ${b} Brûlure.`,"c")}}
+const setPA=(u,v)=>{u.pa=Math.max(0,v)},setPM=(u,v)=>{u.pm=Math.max(0,v)};
+function die(u,src){if(u.dead)return;u.dead=true;u.pv=0;log(`${u.nm} meurt.`,"k");
+  if(src&&isChar(u))src.s.kill++;
+  if(u.kind==="squelette"&&alive(boss())){heal(boss(),1);log(`${boss().nm} récupère 1 PV.`,"b")}
+  if(u.armed){u.dis.push(u.armed);u.armed=null}
+  refreshCo();checkEnd()}
+function refreshCo(){for(const u of S.u){if(u.st.co){const s=get(u.st.co);if(!alive(s)||md(s.x,s.y,u.x,u.y)!==1){u.st.co=null;if(!u.dead)log(`${u.nm} n'est plus Coincé.`)}}}}
+function draw(u,n){for(let i=0;i<n;i++){if(!u.deck.length){u.deck=shuf(u.dis);u.dis=[];if(u.deck.length)log(`${u.nm} remélange sa défausse.`)}if(!u.deck.length)break;const c=u.deck.pop();if(u.hand.length>=reg("main_max"))u.dis.push(c);else u.hand.push(c)}}
+
+// Instances de dégâts d'une carte (un jet par coup). Le bonus de carte prend le type de l'arme (GDD §8).
+function rollCard(u,c){
+  const d=c.degats;let parts=[];
+  if(d.startsWith("ARME")){const w=weapon(u),bonus=d.length>4?+d.slice(4):0;
+    const ph=rollOf(w.degats_physiques),mg=rollOf(w.degats_magiques),el=w.element_magique||"physique";
+    if(ph||w.degats_magiques==="0")parts.push({el:"physique",v:ph});if(mg)parts.push({el,v:mg});
+    if(bonus)parts[0].v+=bonus}
+  else{const[v,el]=d.split(":");parts.push({el:el||"physique",v:rollOf(v)})}
+  if(u.st.rage)parts.forEach(p=>p.v+=u.st.rage);
+  return parts}
+
+// ---------- Jouer une carte ----------
+function play(u,i,x,y){
+  const h=u.hand[i],c=card(h.id);
+  setPA(u,u.pa-(+c.cout_pa||0));setPM(u,u.pm-(+c.cout_pm||0));u.hand.splice(i,1);
+  log(`${u.nm} joue ${c.nom}.`,tone(u));
+  if(c.type==="REACTION"){if(u.armed){u.dis.push(u.armed);log(`${card(u.armed.id).nom} est défaussée.`)}u.armed=h;fx(u,"Armée","var(--gold)");return}
+  if(c.perte!=="true")u.dis.push(h);
+  if(c.type==="ATTAQUE"){
+    const hits=+c.coups||1;let roll=0;
+    for(let k=0;k<hits&&!S.over;k++){const t=occ(x,y);const parts=rollCard(u,c);roll=parts.reduce((s,p)=>s+p.v,0)-(u.st.rage*parts.length);
+      if(!t){log(`${hits>1?"Coup "+(k+1)+" : ":""}case vide.`);continue}
+      damage(u,t,parts,{origin:"attaque"})}
+    if(c.effets.includes("soin_lanceur:valeur_du_jet")){heal(u,roll);log(`${u.nm} se soigne de ${roll} PV (valeur du jet).`,tone(u))}
+    if(c.effets.includes("etat_lanceur:desarme")){u.st.desNext=1;log(`${u.nm} sera Désarmé à son prochain tour.`)}
+    if(u.side==="hero")refreshCo();return}
+  // Compétences : effets simples lus dans la colonne « effets ».
+  const t=c.cible==="soi"?u:occ(x,y);
+  for(const e of c.effets.split(";").filter(Boolean)){const b=e.split(":");
+    if(b[0]==="gain_block")gainBlock(u,+b[1],false);
+    else if(b[0]==="gain_pm"){setPM(u,u.pm+ +b[1]);fx(u,"+"+b[1]+" PM","var(--ice)")}
+    else if(b[0]==="gain_pa")setPA(u,u.pa+ +b[1]);
+    else if(b[0]==="soin"){const g=heal(u,+b[1]);log(`${u.nm} récupère ${g} PV.`,tone(u))}
+    else if(b[0]==="etat"&&isChar(t))addState(t,b[1],+b[2]);
+    else if(b[0]==="invoque_minion"){const m=spawn(x,y,DATA.boss.liche.minion);log(`${m.nm} apparaît.`,"b")}}
+}
+function addState(t,st,n){t.st[st]=(t.st[st]||0)+n;const nm={rage:"Rage",poison:"Poison",brulure:"Brûlure"}[st]||st;log(`${t.nm} : ${nm} ${t.st[st]}.`,tone(t));fx(t,nm+" +"+n,st==="rage"?"var(--ember)":st==="poison"?"var(--tox)":"var(--ember)")}
+function moveTo(u,x,y,cost){u.x=x;u.y=y;setPM(u,u.pm-cost);refreshCo()}
+function playable(u,h){const c=card(h.id);if(u.pa<(+c.cout_pa||0)||u.pm<(+c.cout_pm||0))return false;if(u.st.des&&c.type==="ATTAQUE")return false;return true}
+
+// ---------- Fin du combat ----------
+function checkEnd(){if(S.over)return;
+  if(!alive(boss())){S.over=true;setTimeout(()=>endScreen(true),400)}else if(!heroes().length){S.over=true;setTimeout(()=>endScreen(false),400)}}
+function endScreen(win){
+  const hs=S.u.filter(u=>u.side==="hero");
+  $("endBox").innerHTML=`<h2>${win?"Victoire":"Défaite"}</h2><p>${win?`${esc(boss().nm)} est tombé au round ${S.round}. Les héros morts reviendraient avec ${reg("retour_mort_pv_pourcent")} % de leurs PV max.`:"Tous les héros sont morts au round "+S.round+"."}</p>
+  <table><tr><th>Héros</th><th>Infligés</th><th>Subis</th><th>Soins</th><th>Tués</th></tr>${hs.map(h=>`<tr><td>${esc(h.nm)}${h.dead?" (mort)":""}</td><td>${h.s.inf}</td><td>${h.s.sub}</td><td>${h.s.soin}</td><td>${h.s.kill}</td></tr>`).join("")}</table>
+  <div class="tb"><button class="btn hot" id="bCont">Nouvelle partie</button><button class="btn" id="bSame">Rejouer cette graine</button><button class="btn" id="bLook">Voir le plateau</button></div>`;
+  $("ovE").classList.add("on");$("bCont").onclick=()=>newGame(Math.floor(Math.random()*1e6));$("bSame").onclick=()=>newGame(seed);$("bLook").onclick=()=>$("ovE").classList.remove("on");render()}
+
+// ---------- Tours (GDD §5) ----------
+async function startTurn(){
+  const g=S;if(S.over)return;
+  const u=get(S.order[S.oi]);
+  if(!alive(u))return nextTurn();
+  beginOf(u);render();if(S!==g||S.over)return;
+  if(!alive(u))return nextTurn();
+  if(u.side==="hero"){S.busy=false;S.sel=null;S.inspect=null;refresh();return}
+  S.busy=true;render();
+  await aiBoss(u,g);if(S!==g||S.over)return;
+  endOf(u);
+  for(const m of S.u.filter(v=>v.side==="minion"&&!v.dead)){
+    beginOf(m);render();if(S!==g||S.over)return;
+    if(alive(m)){await aiMinion(m,g);if(S!==g||S.over)return;endOf(m)}}
+  nextTurn();
+}
+function beginOf(u){
+  const isMin=u.side==="minion";
+  if(!isMin)log(`— Tour de ${u.nm} (round ${S.round}) —`,"k");
+  // 1. Réaction armée non déclenchée : défaussée.
+  if(u.armed){log(`${card(u.armed.id).nom} n'a pas servi : défaussée.`);u.dis.push(u.armed);u.armed=null}
+  // 1 bis. Piège : avant que le block disparaisse.
+  if(tileAt(u)==="piege"){log(`${u.nm} commence son tour sur un Piège.`,"c");damage(null,u,[{el:"physique",v:4}],{origin:"case",label:"Piège"});if(!alive(u))return}
+  // 2. Block retiré. 3. Main défaussée (sauf Retenue).
+  u.blk=0;
+  const keep=u.hand.filter(h=>card(h.id).retenue==="true");u.dis.push(...u.hand.filter(h=>card(h.id).retenue!=="true"));u.hand=keep;
+  // 4. États.
+  if(u.st.poison>0){damage(null,u,[{el:"poison",v:u.st.poison}],{origin:"etat",noBlock:1,label:"Poison"});u.st.poison--;if(!alive(u))return}
+  if(u.st.brulure>0){damage(null,u,[{el:"feu",v:u.st.brulure}],{origin:"etat",noBlock:1,label:"Brûlure"});if(!alive(u))return}
+  if(u.st.desNext){u.st.des=1;u.st.desNext=0;log(`${u.nm} est Désarmé ce tour.`)}
+  // 6. PA, 7. PM, 8. pioche.
+  setPA(u,u.pa+u.gpa);setPM(u,u.pm+u.gpm);if(!isMin)draw(u,reg("pioche_par_tour"));
+  // 9. Effet de case.
+  const t=tileAt(u);if(!t||t==="piege"||t==="endroit_perche")return;
+  const T=DATA.cases[t];log(`${u.nm} commence son tour sur : ${T.nom}.`,"c");
+  for(const e of T.effets.split(";")){const b=e.split(":");
+    if(b[0]==="degats")damage(null,u,[{el:b[2],v:+b[1]}],{origin:"case",label:T.nom});
+    else if(b[0]==="etat")addState(u,b[1],+b[2]);
+    else if(b[0]==="perte_pm")setPM(u,u.pm-+b[1]);
+    else if(b[0]==="gain_block_glace")gainBlock(u,+b[1],true);
+    else if(b[0]==="pioche"){if(!isMin)draw(u,+b[1])}
+    else if(b[0]==="gain_pm")setPM(u,u.pm+ +b[1]);
+    else if(b[0]==="gain_pa")setPA(u,u.pa+ +b[1]);
+    else if(b[0]==="soin")heal(u,+b[1]);
+    else if(b[0]==="mort")die(u,null);
+    if(!alive(u))return}
+}
+function endOf(u){u.pa=0;u.pm=0;if(u.st.rage){u.st.rage=0}if(u.st.des)u.st.des=0;if(u.st.co){u.st.co=null;log(`${u.nm} n'est plus Coincé (fin de son tour).`)}}
+function nextTurn(){if(S.over)return;const g=S;S.oi++;if(S.oi>=S.order.length){S.oi=0;S.round++}setTimeout(()=>{if(S===g)startTurn()},250)}
+
+// ---------- IA ----------
+// Note d'une case pour finir son tour dessus.
+function tileScore(u,x,y){const t=S.tiles[x+","+y];if(!t)return 0;
+  return{rune_tenebres:-1000,piege:-8,piege_empoisonne:-6,rune_feu:-6,rune_glace:1,rune_foudre:2,rune_vent:2,rune_temps:3,rune_sang:u.pv<u.max?4:0,endroit_perche:weapon(u)&&weapon(u).type_portee==="distance"?3:0}[t]||0}
+async function aiBoss(b,G){
+  const has=id=>b.hand.findIndex(h=>h.id===id&&playable(b,h));
+  const slash=card("slash");let moved=false;
+  for(let g=0;g<25&&!S.over;g++){
+    await sleep(550);if(S!==G)return;
+    const H=heroes();if(!H.length)return;
+    let i;
+    if(b.pv<=b.max-6&&(i=has("reconstruction"))>=0){play(b,i,b.x,b.y);render();continue}
+    if((i=has("vampirisme"))>=0){const t=H.filter(h=>canTarget(b,card("vampirisme"),h.x,h.y)).sort((p,q)=>p.pv-q.pv)[0];if(t){play(b,i,t.x,t.y);render();continue}}
+    if((i=has("slash"))>=0){const t=H.filter(h=>canTarget(b,slash,h.x,h.y)).sort((p,q)=>p.pv-q.pv)[0];if(t){play(b,i,t.x,t.y);render();continue}}
+    if((i=has("pourriture"))>=0){const t=H.filter(h=>canTarget(b,card("pourriture"),h.x,h.y)&&!h.st.poison)[0];if(t){play(b,i,t.x,t.y);render();continue}}
+    if((i=has("invocation"))>=0){const c=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[b.x+dx,b.y+dy]).find(([x,y])=>spawnable(x,y));if(c){play(b,i,c[0],c[1]);render();continue}}
+    if(!moved&&b.pm>0){moved=true;const rc=reach(b);rc[b.x+","+b.y]=0;let best=null,bs=-1e9;
+      for(const k in rc){const[x,y]=k.split(",").map(Number);const ox=b.x,oy=b.y;b.x=x;b.y=y;const can=H.some(h=>canTarget(b,slash,h.x,h.y));b.x=ox;b.y=oy;
+        const near=Math.min(...H.map(h=>md(h.x,h.y,x,y)));const sc=(can?50:0)-Math.abs(near-3)*2+tileScore(b,x,y)-rc[k]*0.1;if(sc>bs){bs=sc;best=[x,y,rc[k]]}}
+      if(best&&best[2]>0){moveTo(b,best[0],best[1],best[2]);log(`${b.nm} se déplace.`,"b");render();continue}}
+    if((i=has("defense"))>=0){play(b,i,b.x,b.y);render();continue}
+    break}
+}
+async function aiMinion(m,G){
+  await sleep(320);if(S!==G)return;
+  const H=heroes();if(!H.length)return;
+  const M=DATA.minions[m.kind],[ra,rb]=rangeOf(M.attaque_portee);
+  const tgt=()=>H.filter(h=>{if(h.dead)return false;const d=md(h.x,h.y,m.x,m.y);return d>=ra&&d<=rb&&los(m.x,m.y,h.x,h.y)}).sort((p,q)=>p.pv-q.pv)[0];
+  let t=tgt();
+  if(!t&&m.pm>0&&!m.st.co){ // fonce sur le héros le plus proche
+    const goal=H.slice().sort((p,q)=>pathDist(m,p.x,p.y)-pathDist(m,q.x,q.y))[0];
+    const rc=reach(m);let best=null,bs=1e9;
+    for(const k in rc){const[x,y]=k.split(",").map(Number);const ox=m.x,oy=m.y;m.x=x;m.y=y;const d=pathDist(m,goal.x,goal.y)+(md(x,y,goal.x,goal.y)===1?-1:0);m.x=ox;m.y=oy;
+      const sc=d*10+rc[k]-tileScore(m,x,y)*3;if(sc<bs){bs=sc;best=[x,y,rc[k]]}}
+    if(best){moveTo(m,best[0],best[1],best[2]);render();await sleep(250);if(S!==G)return}
+    t=tgt()}
+  if(t&&m.pa>=1){setPA(m,m.pa-1);log(`${m.nm} frappe.`,"b");const[v,el]=M.attaque_degats.split(":");damage(m,t,[{el:el||"physique",v:+v}],{origin:"attaque"});render()}
+}
+
+// ---------- Rendu ----------
+function iso(x,y){return[(x-y)*W/2+OX,(x+y)*H/2+OY]}
+const stChips=u=>{const s=[];if(u.st.poison)s.push(`<span class="st" style="color:var(--tox)">Poison ${u.st.poison}</span>`);if(u.st.brulure)s.push(`<span class="st" style="color:var(--ember)">Brûlure ${u.st.brulure}</span>`);
+  if(u.st.rage)s.push(`<span class="st" style="color:var(--ember)">Rage ${u.st.rage}</span>`);if(u.st.co)s.push(`<span class="st" style="color:var(--ember)">Coincé</span>`);
+  if(u.st.des)s.push(`<span class="st" style="color:var(--ember)">Désarmé</span>`);if(u.st.desNext)s.push(`<span class="st">Désarmé au prochain tour</span>`);
+  if(u.armed)s.push(`<span class="st" style="color:var(--gold)">Armée : ${esc(card(u.armed.id).nom)}</span>`);
+  const t=tileAt(u);if(t)s.push(`<span class="st">Sur : ${esc(DATA.cases[t].nom)}</span>`);return s.join("")};
+function render(){
+  const cur=get(S.order[S.oi]);
+  $("board").setAttribute("viewBox",`0 0 ${N*W+40} ${N*H+OY+D+20}`);
+  const tiles=[];
+  for(let s=0;s<2*N-1;s++)for(let x=0;x<N;x++){const y=s-x;if(y<0||y>=N)continue;const k=x+","+y;if(S.holes.has(k))continue;
+    const[cx,cy]=iso(x,y),hl=S.hl[k],top=`${cx},${cy-H/2} ${cx+W/2},${cy} ${cx},${cy+H/2} ${cx-W/2},${cy}`;
+    const sp=S.tiles[k];
+    let g=`<g data-x="${x}" data-y="${y}">${sp?`<title>${esc(DATA.cases[sp].nom)} : ${esc(DATA.cases[sp].description)}</title>`:""}<polygon class="t l" points="${cx-W/2},${cy} ${cx},${cy+H/2} ${cx},${cy+H/2+D} ${cx-W/2},${cy+D}"/><polygon class="t r" points="${cx+W/2},${cy} ${cx},${cy+H/2} ${cx},${cy+H/2+D} ${cx+W/2},${cy+D}"/><polygon class="t top ${(x+y)%2?"alt":""} ${hl||""}" points="${top}"/>`;
+    if(sp){const[gl,col]=TILE_LOOK[sp];g+=`<polygon points="${cx},${cy-H/2+5} ${cx+W/2-9},${cy} ${cx},${cy+H/2-5} ${cx-W/2+9},${cy}" fill="none" stroke="${col}" stroke-width="2.5"/><text class="glyph" x="${cx}" y="${cy+5}" text-anchor="middle" fill="${col}">${gl}</text>`}
+    if(S.rocks.has(k))g+=`<path d="M${cx-18},${cy+4} L${cx-10},${cy-22} L${cx+4},${cy-30} L${cx+18},${cy-8} L${cx+16},${cy+6} Z" fill="#6f7f86" stroke="#0b1418"/><path d="M${cx+4},${cy-30} L${cx+18},${cy-8} L${cx+16},${cy+6} L${cx+2},${cy+8} Z" fill="#4d5b61"/>`;
+    tiles.push(g+"</g>")}
+  $("gT").innerHTML=tiles.join("");
+  $("gU").innerHTML=S.u.filter(u=>!u.dead).sort((a,b)=>(a.x+a.y)-(b.x+b.y)).map(u=>{const[cx,cy]=iso(u.x,u.y);let body;
+    if(u.side==="obj")body=`<polygon points="${cx-14},${cy-6} ${cx},${cy-13} ${cx+14},${cy-6} ${cx},${cy+1}" fill="#b07a45" stroke="#2b1a0c"/><polygon points="${cx-14},${cy-6} ${cx},${cy+1} ${cx},${cy+15} ${cx-14},${cy+8}" fill="#8a5a2f" stroke="#2b1a0c"/><polygon points="${cx+14},${cy-6} ${cx},${cy+1} ${cx},${cy+15} ${cx+14},${cy+8}" fill="#6e4622" stroke="#2b1a0c"/>`;
+    else if(u.side==="boss")body=`<path d="M${cx-17},${cy+2} L${cx-9},${cy-38} L${cx+9},${cy-38} L${cx+17},${cy+2} Z" fill="#3b2a56" stroke="#0b1418"/><path d="M${cx},${cy-38} L${cx+9},${cy-38} L${cx+17},${cy+2} L${cx+2},${cy+3} Z" fill="#2a1d3f"/><circle cx="${cx}" cy="${cy-46}" r="10" fill="#e9e2d0" stroke="#0b1418"/><circle cx="${cx-4}" cy="${cy-47}" r="2.4" fill="#b48cff"/><circle cx="${cx+4}" cy="${cy-47}" r="2.4" fill="#b48cff"/><path d="M${cx-12},${cy-54} L${cx-6},${cy-62} L${cx},${cy-56} L${cx+6},${cy-62} L${cx+12},${cy-54}" fill="#ffb84d" stroke="#0b1418"/>`;
+    else if(u.side==="minion")body=`<rect x="${cx-6}" y="${cy-24}" width="12" height="22" rx="4" fill="#d8d0bd" stroke="#0b1418"/><circle cx="${cx}" cy="${cy-30}" r="7" fill="#e9e2d0" stroke="#0b1418"/><circle cx="${cx-2.5}" cy="${cy-31}" r="1.6" fill="#0b1418"/><circle cx="${cx+2.5}" cy="${cy-31}" r="1.6" fill="#0b1418"/>`;
+    else body=`<path d="M${cx-12},${cy+1} Q${cx-13},${cy-24} ${cx},${cy-26} Q${cx+13},${cy-24} ${cx+12},${cy+1} Z" fill="${u.col}" stroke="#0b1418"/><circle cx="${cx}" cy="${cy-34}" r="9" fill="#f1c9a5" stroke="#0b1418"/>${u.w==="lance"?`<line x1="${cx+14}" y1="${cy+2}" x2="${cx+18}" y2="${cy-50}" stroke="#d9d2c4" stroke-width="3"/><path d="M${cx+15},${cy-50} L${cx+18},${cy-60} L${cx+21},${cy-50}Z" fill="#d9d2c4"/>`:`<path d="M${cx+14},${cy-44} Q${cx+26},${cy-22} ${cx+14},${cy}" fill="none" stroke="#a7743f" stroke-width="3"/>`}`;
+    const top=u.side==="boss"?cy-70:u.side==="minion"?cy-44:u.side==="obj"?cy-22:cy-52;
+    const ring=cur&&cur.id===u.id?`<ellipse cx="${cx}" cy="${cy}" rx="22" ry="10" fill="none" stroke="var(--ember)" stroke-width="3"/>`:"";
+    const bw=34,pc=Math.max(0,u.pv/u.max);
+    const tags=[u.st.co?"Coincé":"",u.armed?"Réaction":"",u.st.poison?"Poison "+u.st.poison:"",u.st.brulure?"Brûlure "+u.st.brulure:""].filter(Boolean).join(" · ");
+    return`<g data-x="${u.x}" data-y="${u.y}"><title>${esc(u.nm)} : ${u.pv}/${u.max} PV${u.blk?", "+u.blk+" block":""}</title>${ring}<ellipse cx="${cx}" cy="${cy+2}" rx="16" ry="6" fill="rgba(0,0,0,.35)"/>${body}<rect x="${cx-bw/2}" y="${top}" width="${bw}" height="5" fill="#0b1418"/><rect x="${cx-bw/2}" y="${top}" width="${bw*pc}" height="5" fill="${u.side==="hero"?"var(--red)":u.side==="obj"?"#c9a26b":"var(--dark)"}"/>${u.blk?`<text x="${cx+bw/2+4}" y="${top+6}" font-size="11" fill="var(--ice)" font-weight="800">${u.blk}</text>`:""}${tags?`<text x="${cx}" y="${top-4}" text-anchor="middle" font-size="10" fill="var(--gold)" font-weight="800">${esc(tags)}</text>`:""}</g>`}).join("");
+  $("order").innerHTML=S.order.map(id=>get(id)).map(u=>`<span class="chip ${cur&&cur.id===u.id?"cur":""} ${u.dead?"dead":""}">${esc(u.nm)}</span>`).join("")+`<span class="chip">Round ${S.round}</span><span class="chip">${S.u.filter(v=>v.side==="minion"&&!v.dead).length} squelettes</span>`;
+  const show=(S.inspect&&alive(get(S.inspect))?get(S.inspect):null)||cur;
+  if(show){const w=show.w?weapon(show):null;
+    const wtxt=w?`${esc(w.nom)} : ${[w.degats_physiques!=="0"?w.degats_physiques+" physique":"",w.degats_magiques!=="0"?w.degats_magiques+" "+EL[w.element_magique]:""].filter(Boolean).join(" + ")}, portée ${w.portee}, ${w.type_portee==="cac"?"corps à corps":"distance"}${Object.keys(show.mult).length?" · subit le feu ×"+show.mult.feu:""}`:show.side==="minion"?`Attaque : ${esc(DATA.minions[show.kind].attaque_degats)} physique, portée ${esc(DATA.minions[show.kind].attaque_portee)}`:"Obstacle destructible";
+    $("who").innerHTML=`<h2 style="color:${show.col||"var(--gold)"}">${esc(show.nm)}</h2>${show!==cur?`<button class="back" id="bBack">Revenir au personnage qui joue</button>`:""}<div class="w">${wtxt}</div><div class="pv"><i style="width:${Math.max(0,show.pv)/show.max*100}%"></i></div><div class="w">${show.pv} / ${show.max} PV</div><div class="res"><div><b>${show.pa}</b><small>PA</small></div><div><b>${show.pm}</b><small>PM</small></div><div><b>${show.blk}</b><small>Block</small></div><div><b>${show.deck.length}</b><small>Pioche</small></div></div><div class="sts">${stChips(show)}</div>`;
+    const bb=$("bBack");if(bb)bb.onclick=()=>{S.inspect=null;render()}}
+  const hero=cur&&cur.side==="hero"?cur:null, mine=hero&&!S.busy&&!S.over;
+  const handOf=hero||cur;
+  $("hand").innerHTML=(handOf?handOf.hand:[]).map((h,i)=>{const c=card(h.id);const ok=mine&&playable(hero,h);
+    const rk=rangeKind(handOf,c),rg=c.portee==="SOI"?"soi":cardRange(handOf,c).join("-");
+    return`<button class="card ${c.type}" data-i="${i}" ${ok?"":"disabled"} ${S.sel===i?"aria-pressed=true":""}><span class="c"><b>${esc(c.nom)}</b><span class="cost">${c.cout_pa} PA${+c.cout_pm?" · "+c.cout_pm+" PM":""}</span></span><span class="ty">${{ATTAQUE:"Attaque",COMPETENCE:"Compétence",REACTION:"Réaction"}[c.type]} · portée ${rg}${rk?" · "+(rk==="cac"?"CaC":"Distance"):""}${c.retenue==="true"?" · Retenue":""}${c.perte==="true"?" · Perte":""}</span><span class="d">${esc(c.description)}</span></button>`}).join("")||`<p style="color:var(--dim);margin:0">${S.busy?"Le Liche réfléchit…":"Main vide."}</p>`;
+  [...$("hand").children].forEach((b,i)=>{if(S.sel===i)b.classList.add("sel")});
+  $("pile").textContent=handOf?`Pioche ${handOf.deck.length} · Défausse ${handOf.dis.length}`:"";
+  $("bEnd").disabled=!mine;$("bCan").disabled=!mine||S.sel===null;
+  $("hint").textContent=S.over?"Combat terminé.":S.busy?"Le Liche et ses squelettes jouent…":mine?(S.sel!==null?"Choisis une case orange pour jouer la carte (sombre : hors ligne de tir).":"Clique une case bleue pour te déplacer, une carte de ta main, ou un personnage pour voir ses infos."):"";
+}
+function computeHL(){S.hl={};const u=get(S.order[S.oi]);if(!u||u.side!=="hero"||S.busy||S.over)return;
+  if(S.sel!==null){const c=card(u.hand[S.sel].id);for(let x=0;x<N;x++)for(let y=0;y<N;y++){if(inReach(u,c,x,y))S.hl[x+","+y]=canTarget(u,c,x,y)?"tg":"tgo"}}
+  else{const rc=reach(u);for(const k in rc)S.hl[k]="mv"}}
+function refresh(){computeHL();render()}
+
+// ---------- Fenêtres de choix ----------
+function ask(title,text,buttons){ // buttons : [[libellé, action, chaud?]]
+  $("qBox").innerHTML=`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="tb">${buttons.map(([l,,hot],i)=>`<button class="btn ${hot?"hot":""}" data-i="${i}">${esc(l)}</button>`).join("")}</div>`;
+  $("ovQ").classList.add("on");$("qBox").querySelector("button").focus();
+  $("qBox").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("ovQ").classList.remove("on");const f=buttons[+b.dataset.i][1];if(f)f()}}
+
+$("hand").addEventListener("click",e=>{const b=e.target.closest(".card");if(!b||b.disabled)return;const u=get(S.order[S.oi]),i=+b.dataset.i,c=card(u.hand[i].id);
+  if(c.cible==="soi"){S.sel=null;
+    const go=()=>{play(u,i,u.x,u.y);refresh()};
+    if(c.type==="REACTION"&&u.armed){ask("Remplacer la réaction ?",`Jouer cette réaction défaussera ${card(u.armed.id).nom}.`,[["Jouer",go,1],["Retour",null]]);return}
+    go();return}
+  S.sel=S.sel===i?null:i;refresh()});
+$("board").addEventListener("click",e=>{const g=e.target.closest("[data-x]");if(!g||S.over)return;const x=+g.dataset.x,y=+g.dataset.y,k=x+","+y;const u=get(S.order[S.oi]);
+  const mine=u.side==="hero"&&!S.busy;
+  if(mine&&S.sel!==null){if(S.hl[k]==="tg"){const i=S.sel;S.sel=null;play(u,i,x,y);refresh()}else{S.sel=null;refresh()}return}
+  if(mine&&S.hl[k]==="mv"){const cost=reach(u)[k];
+    if(u.st.co){const at=u.hand.map((h,i)=>[h,i]).filter(([h])=>card(h.id).type==="ATTAQUE");
+      ask("Vous êtes Coincé","Défaussez une carte ATTAQUE pour vous libérer et vous déplacer.",[...at.map(([h,i])=>[`Défausser ${card(h.id).nom}`,()=>{const c=u.hand.splice(u.hand.indexOf(h),1)[0];u.dis.push(c);u.st.co=null;log(`${u.nm} défausse ${card(c.id).nom} et se libère.`,"h");moveTo(u,x,y,cost);refresh()}]),["Retour",null]]);return}
+    moveTo(u,x,y,cost);refresh();return}
+  const t=occ(x,y);if(t){S.inspect=t.id;render()}});
+$("bEnd").onclick=()=>{const u=get(S.order[S.oi]);if(S.busy||u.side!=="hero")return;S.sel=null;S.hl={};endOf(u);S.busy=true;render();nextTurn()};
+$("bCan").onclick=()=>{S.sel=null;refresh()};
+$("bNew").onclick=()=>newGame(Math.floor(Math.random()*1e6));
+$("bRe").onclick=()=>newGame(seed);
+addEventListener("keydown",e=>{if(e.key==="Escape"){if($("ovQ").classList.contains("on"))$("ovQ").classList.remove("on");else if(S&&S.sel!==null){S.sel=null;refresh()}}});
+
+Promise.all(FILES.map(f=>fetch(`data/${f}.csv`,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(f);return r.text()})))
+.then(texts=>{
+  const t=Object.fromEntries(FILES.map((f,i)=>[f,parseCSV(texts[i])]));
+  DATA={cards:byId(t.cards),weapons:byId(t.weapons),boss:byId(t.boss),minions:byId(t.minions),cases:byId(t.cases),reglages:Object.fromEntries(t.reglages.map(r=>[r.cle,r]))};
+  $("legend").innerHTML=Object.keys(TILE_LOOK).map(id=>{const[gl,col]=TILE_LOOK[id],c=DATA.cases[id];return`<li><i style="background:${col}">${gl}</i><span><b>${esc(c.nom)}</b> : ${esc(c.description)}</span></li>`}).join("");
+  newGame(Math.floor(Math.random()*1e6));
+})
+.catch(()=>{
+  document.querySelector("main").outerHTML=`<div class="err"><p>Le navigateur n'a pas pu lire le dossier <b>data/</b>.</p><p>Ouverte directement depuis le disque (adresse en <code>file://</code>), la page ne peut pas lire les fichiers. Utilisez le lien web de la simulation, ou lancez un petit serveur dans le dossier du projet : <code>python3 -m http.server</code>, puis ouvrez <code>http://localhost:8000/simulation.html</code>.</p></div>`;
+});
+}
+</script>
+</body>
+</html>
