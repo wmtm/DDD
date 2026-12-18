@@ -363,9 +363,9 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 	var weapon_attack := def.is_attack() and def.uses_weapon_damage
 	if weapon_attack:
 		actor.turn_weapon_attack_cards += 1
-	# Katana des Montagnes : la 3e carte ATTAQUE qui touche la même entité ce tour gagne +X par coup.
+	# Katana des Montagnes : la 3e attaque avec l'arme qui touche la même entité ce tour gagne +X par coup.
 	var katana := actor.passive("bonus_3e_attaque_meme_entite:")
-	var katana_bonus := katana if def.is_attack() and katana > 0 and actor.turn_attack_cards_on.get(target.id, 0) == 2 else 0
+	var katana_bonus := katana if weapon_attack and katana > 0 and actor.turn_attack_cards_on.get(target.id, 0) == 2 else 0
 
 	# Dégâts : un coup après l'autre, un jet par coup (GDD §6).
 	if def.has_damage:
@@ -397,7 +397,7 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 
 	if state != State.RUNNING:
 		return
-	if def.is_attack() and touched:
+	if weapon_attack and touched:
 		actor.turn_attack_cards_on[target.id] = actor.turn_attack_cards_on.get(target.id, 0) + 1
 	# Espadon des Glaces Éternelles : +1 block de glace par carte d'attaque avec l'arme, même annulée.
 	var espadon := actor.passive("gain_block_glace_par_carte_attaque_arme:")

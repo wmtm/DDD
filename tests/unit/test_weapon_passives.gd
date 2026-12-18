@@ -82,7 +82,22 @@ func test_espadon_block_per_card_even_if_cancelled() -> void:
 	assert_eq(hero.block, 2, "pas pour une carte à dégâts propres")
 
 
-# --- Katana des Montagnes : +3 à la 3e carte ATTAQUE sur la même entité ---
+# --- Katana des Montagnes : +3 à la 3e attaque avec l'arme sur la même entité ---
+
+func test_katana_counts_only_weapon_attacks() -> void:
+	var e := H.setup(1, "demon_torus", "katana_montagnes")
+	var hero := e.heroes[0]
+	hero.pa = 20
+	H.play(e, hero, "slash", e.boss)
+	H.play(e, hero, "kunai_shabi", e.boss)  # dégâts propres : ne compte pas
+	var hp := e.boss.hp
+	H.play(e, hero, "slash", e.boss)
+	assert_eq(hp - e.boss.hp, 2, "seulement la 2e attaque avec l'arme")
+	H.play(e, hero, "kunai_shabi", e.boss)
+	assert_eq(H.last_hit(e).total, 2, "pas de bonus sur une carte à dégâts propres")
+	hp = e.boss.hp
+	H.play(e, hero, "slash", e.boss)
+	assert_eq(hp - e.boss.hp, 5, "3e attaque avec l'arme")
 
 func test_katana_third_card_on_same_entity() -> void:
 	var e := H.setup(1, "demon_torus", "katana_montagnes")  # 2 physique, DEX 0

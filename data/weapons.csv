@@ -11,7 +11,7 @@ baton_style,Bâton stylé,2,0,,,1,false,false,false,,,5,Cool !,false
 dagues_rituel,Dagues de Rituel,3,0,,DEX:1,1,false,false,false,,slash_bonus_defausse_reaction:1,60,"Après une attaque avec cette arme, vous pouvez défausser une Réaction pour effectuer un Slash (0 PA, un seul par attaque).",false
 lame_incandescente,Lame Incandescente,2,2,feu,FOR:1;DEX:1,1,false,false,false,,,60,,false
 espadon_glaces,Espadon des Glaces Éternelles,1,1-8,glace,FOR:1,1,false,false,false,"-1,0;1,0",gain_block_glace_par_carte_attaque_arme:1,60,Frappe aussi les cases à gauche et à droite de la cible. Chaque carte d'attaque avec cette arme vous donne 1 Block de glace.,false
-katana_montagnes,Katana des Montagnes,2,0,,DEX:2,1,false,false,false,,bonus_3e_attaque_meme_entite:3,50,Votre 3e attaque jouée sur la même cible ce tour gagne +3 dégâts.,false
+katana_montagnes,Katana des Montagnes,2,0,,DEX:2,1,false,false,false,,bonus_3e_attaque_meme_entite:3,50,Votre 3e attaque avec l'arme sur la même cible ce tour gagne +3 dégâts.,false
 double_lame_foudre,Double Lame de Foudre,1,1-4,foudre,DEX:1,1,false,false,false,"0,1;0,2",pioche_par_entite_tuee:1,60,"Frappe aussi les 2 cases derrière la cible. Quand vous tuez une entité, piochez une carte.",false
 morgenstern,Morgenstern,3,0,,FOR:1,1,true,false,false,,brise_block_si_absorbe,40,"Peut frapper en diagonale. Si le block de la cible a absorbé des dégâts, elle perd tout son block.",false
 pierre,« Je te présente Pierre »,1,0,,FOR:3,1-2,false,false,false,,,10,,false

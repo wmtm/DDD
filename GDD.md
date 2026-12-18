@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`).
 
+> v0.6.6 : Katana des Montagnes, seules les attaques avec l'arme comptent (§8).
 > v0.6.5 : formule complète du Rouleau des Profondeurs (§6).
 > v0.6.4 : bonus de carte et scaling en plus prennent le type de dégâts de l'arme (§8) ; la Rage ne s'ajoute pas au feu du Goudron Enflammé (§6).
 > v0.6.3 : §15, décisions techniques de la Phase 1 reprises du dépôt et mises à jour.
@@ -470,7 +471,7 @@ Chaque héros a une arme (`data/weapons.csv`) : dégâts **physiques** et **magi
 | Dagues de Rituel | 3 | DEX ×1 | 1 | – | Slash bonus en défaussant une Réaction | 60 |
 | Lame Incandescente | 2 + 2 feu | FOR ×1 + DEX ×1 | 1 | – | – | 60 |
 | Espadon des Glaces Éternelles | 1 + 1-8 glace | FOR ×1 | 1 | Balayage | +1 **block de glace** par carte d'attaque avec l'arme | 60 |
-| Katana des Montagnes | 2 | DEX ×2 | 1 | – | La **3e** carte ATTAQUE jouée sur la même entité ce tour gagne +3 dégâts | 50 |
+| Katana des Montagnes | 2 | DEX ×2 | 1 | – | La **3e** attaque avec l'arme sur la même entité ce tour gagne +3 dégâts | 50 |
 | Double Lame de Foudre | 1 + 1-4 foudre | DEX ×1 | 1 | Ligne de 3 | Quand vous tuez une entité, piochez 1 carte | 60 |
 | Morgenstern | 3 | FOR ×1 | 1, **diagonales** | – | Si le block de la cible a absorbé des dégâts du coup, elle perd **tout** son block | 40 |
 | « Je te présente Pierre » | 1 | FOR ×3 | 2 | – | – | 10 |
@@ -486,7 +487,7 @@ Chaque héros a une arme (`data/weapons.csv`) : dégâts **physiques** et **magi
 - **Trancheuse de Dragon** : la limite porte sur les **cartes** (Combo compte pour une et frappe bien 3 fois). Les cartes à dégâts propres ne sont pas limitées.
 - **Dagues de Rituel** : après une attaque avec cette arme, les Réactions de la main sont mises en surbrillance. En jouant l'une d'elles, le joueur choisit : l'**armer** normalement (en payant son coût) ou la **défausser** pour un **Slash bonus** (0 PA). Le Slash bonus vise la **même case**, compte comme une attaque avec l'arme (Rage comprise), et n'ouvre **pas** droit à un autre Slash bonus : **un seul par attaque**. Impossible si Désarmé.
 - **Espadon des Glaces Éternelles** : +1 block de glace **par carte** jouée (Combo = 1), même si le coup est annulé. Ce block réduit la Brûlure **au moment où il est gagné** (§10).
-- **Katana des Montagnes** : on compte les **cartes ATTAQUE** jouées par le porteur ce tour qui ont touché la **même entité** (pas la même case), toutes cartes confondues (Lancer compris). Combo compte pour une carte. La 3e carte reçoit +3 sur **chacun** de ses coups (Combo : +3 trois fois), en physique, comme un bonus de carte. La 4e et les suivantes n'ont pas le bonus.
+- **Katana des Montagnes** : on compte les **attaques avec l'arme** (§6 : Slash, Combo, Focus, Violence!…) jouées par le porteur ce tour qui ont touché la **même entité** (pas la même case). Les cartes à dégâts propres (Lancer, Kunai…) ne comptent pas et ne reçoivent pas le bonus. Combo compte pour une carte. La 3e carte reçoit +3 sur **chacun** de ses coups (Combo : +3 trois fois), en physique, comme un bonus de carte. La 4e et les suivantes n'ont pas le bonus.
 - **Double Lame de Foudre** : 1 physique (qui reçoit le DEX ×1) + 1-4 foudre. « Tuer » = votre coup amène une entité à 0 PV, quelle que soit la carte, et zone comprise : une carte piochée **par entité tuée** (dans la limite de 10 cartes en main).
 - **Morgenstern** : vise une des 8 cases autour du porteur (diagonales comprises). Après chaque coup, si le block de la cible a absorbé au moins 1 dégât, la cible perd tout son block restant. Avec Combo, les coups suivants frappent donc sans block. Fonctionne sur toute entité (alliés compris).
 - **« Je te présente Pierre »** : une pierre lancée. Portée 1-2, ligne de tir normale.

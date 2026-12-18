@@ -52,7 +52,7 @@ var turn_venom := 0
 var turn_bonus_damage: Dictionary = {}
 ## Trancheuse de Dragon : cartes d'attaque avec l'arme jouées ce tour.
 var turn_weapon_attack_cards := 0
-## Katana des Montagnes : cartes ATTAQUE qui ont touché chaque entité ce tour (id -> nombre).
+## Katana des Montagnes : attaques avec l'arme qui ont touché chaque entité ce tour (id -> nombre).
 var turn_attack_cards_on: Dictionary = {}
 
 
