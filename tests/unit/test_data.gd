@@ -59,5 +59,5 @@ func test_special_tiles_file() -> void:
 	var rows := DataUtil.read_csv("res://data/cases.csv")
 	assert_eq(rows.size(), 10, "10 cases spéciales dans cases.csv")
 	for row in rows:
-		assert_has(["debut_tour", "sur_la_case"], row["moment"], row["id"])
+		assert_has(["debut_tour", "debut_tour_avant_block", "sur_la_case"], row["moment"], row["id"])
 		assert_ne(row["effets"], "", row["id"])

@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.6.9 : cases spéciales confirmées (permanentes, Rune de Ténèbres tue aussi le boss, Piège résolu **avant** que le block disparaisse, étape 1 bis §5) ; Bandit et Gredin à 1 PV, or du Gredin précisé (§4) ; CaC / Distance indépendant de la portée (§3).
 > v0.6.8 : héros à **+2 PM** par tour (§5) ; **cases spéciales** (pièges, runes, Endroit Perché, §3) ; attaques **CaC / Distance** (§3, §6), Chasseur reformulé (§11) ; **minions en réserve** Bandit et Gredin (§4).
 > v0.6.7 : confirmations (carte mortelle sûre ou possible, réaction remplacée) et Slash bonus des Dagues précisés (§6, §7, §8).
 > v0.6.6 : Katana des Montagnes, seules les attaques avec l'arme comptent (§8).
@@ -97,8 +98,9 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 ### Cases spéciales
 - Certaines cases ont un **effet de case**, montré par une icône ou un sprite **visible par tout le monde** (visuel à définir).
 - Elles touchent **toutes les entités** de la même façon : héros, boss, minions, invocations.
-- **Effets de début de tour** : s'appliquent au personnage qui **commence son tour** sur la case, à l'étape 9 du début de tour (§5), donc après le gain de PA, de PM et la pioche. Un personnage qui ne fait que traverser la case n'est pas touché.
-- Données : `data/cases.csv` (colonne `moment` : `debut_tour` ou `sur_la_case`).
+- **Effets de début de tour** : s'appliquent au personnage qui **commence son tour** sur la case, à l'étape 9 du début de tour (§5), donc après le gain de PA, de PM et la pioche. **Exception : le Piège** agit à l'étape 1 bis, **avant que le block disparaisse** : le block gardé depuis le tour précédent peut l'absorber. Un personnage qui ne fait que traverser une case n'est pas touché.
+- Les cases sont **permanentes** : elles agissent à chaque tour commencé dessus.
+- Données : `data/cases.csv` (colonne `moment` : `debut_tour`, `debut_tour_avant_block` pour le Piège, ou `sur_la_case`).
 
 | Case | Effet |
 |---|---|
@@ -110,18 +112,17 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 | Rune de Vent | **+2 PM** |
 | Rune de Sang | **+4 PV** (plafonné aux PV max) |
 | Rune de Temps | **+1 PA** |
-| Rune de Ténèbres | **Mort** |
-| Endroit Perché | Tant que l'attaquant est sur la case : **+2 portée max** à ses attaques **à distance** |
+| Rune de Ténèbres | **Mort**, pour tout personnage, **boss compris** |
+| Endroit Perché | **+2 portée max** aux attaques **à distance**, tant que l'attaquant est sur la case (le bonus s'arrête dès qu'il la quitte) |
 
-- **(défaut)** Les dégâts du Piège ont l'origine **case** : block et multiplicateurs subis s'appliquent, pas de Rage ni de réaction (la réaction armée a été défaussée à l'étape 1).
-- **(défaut)** Les cases sont **permanentes** : elles agissent à chaque tour commencé dessus.
+- Les dégâts du Piège sont **physiques**, origine **case** : block et multiplicateurs subis s'appliquent, pas de Rage ni de réaction (la réaction armée a été défaussée à l'étape 1).
 
 ### Portée et ligne de tir
 - **Distance** : Manhattan (`|dx| + |dy|`).
 - **Portée** : celle de l'**arme équipée** par défaut, sauf indication de la carte. Notation : `N` = de 1 à N ; `min-max` = de min à max (ex. Arc 2-4, Lancer 2-9). Défense et Sprint : soi uniquement.
 - **Portée en carré** : une arme marquée `diagonales` peut aussi viser les cases en diagonale (Morgenstern : les 8 cases autour du porteur). Ses distances se comptent alors en Chebyshev (`max(|dx|, |dy|)`) au lieu de Manhattan.
 - **Ligne de tir** : tracé de **Bresenham** de la case source à la case cible. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** sur ce tracé bloque l'attaque. Les **trous ne bloquent pas**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
-- **Corps à corps (CaC) ou Distance** : chaque attaque est l'un ou l'autre (colonne `type_portee` de `cards.csv` et `weapons.csv`, `attaque_type` de `minions.csv`). Une carte `ARME` prend le type de l'arme. Ce type sert aux effets « attaques à distance » (Chasseur, Endroit Perché) et ne change **pas** la portée elle-même. **(défaut)** Valeurs proposées : portée max 1 (ou attaque depuis soi) = CaC, portée max 2 ou plus = Distance ; chaque valeur peut être changée à la main dans les données.
+- **Corps à corps (CaC) ou Distance** : chaque attaque est l'un ou l'autre (colonne `type_portee` de `cards.csv` et `weapons.csv`, `attaque_type` de `minions.csv`). Une carte `ARME` prend le type de l'arme. Ce type est une **étiquette choisie à la main**, indépendante de la portée : une arme CaC peut frapper loin (ex. Lance 1-3) et une arme à distance peut frapper au contact (ex. Lyre 1-3). Il sert aux effets « attaques à distance » ou « au corps à corps » (Chasseur, Endroit Perché) et ne change **jamais** la portée. **(défaut)** Valeurs remplies au départ d'après la portée max (1 = CaC, 2 ou plus = Distance), à corriger carte par carte et arme par arme.
 - **Ligne droite stricte** (4 axes de la grille) pour les cartes ou armes qui l'indiquent (Lancer, Bâton des tempêtes).
 - On peut attaquer une **case vide**. On peut cibler un **allié**.
 
@@ -214,12 +215,12 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 
 - **Orizuru** : la déflagration de mort (4 cases adjacentes) touche alliés et ennemis ; elle peut tuer d'autres Orizuru, qui explosent à leur tour (**réaction en chaîne voulue**).
 ### Minions en réserve (idées, pas encore liés à un boss)
-À proposer quand on crée un **nouveau boss**. Dans `data/minions.csv`, `boss = reserve`. PV à définir.
+À proposer quand on crée un **nouveau boss**. Dans `data/minions.csv`, `boss = reserve`.
 
 | Minion | PV | PA | PM | Attaque | Gimmick | Comportement IA |
 |---|---|---|---|---|---|---|
-| Bandit | ? | 1 | 2 | 1 physique, Distance, portée 1-10 | – | Attaque le héros le plus proche ; cherche à rester à **6-9 cases** des héros |
-| Gredin | ? | 1 | 2 | 1 physique, CaC, portée 1 | Sa cible perd **2 or** à chaque dégât qu'il lui inflige | Attaque le héros le plus proche s'il est à **3 cases** ou moins ; sinon se dirige vers le héros qui a le **moins de PV** |
+| Bandit | 1 | 1 | 2 | 1 physique, Distance, portée 1-10 | – | Attaque le héros le plus proche ; cherche à rester à **6-9 cases** des héros |
+| Gredin | 1 | 1 | 2 | 1 physique, CaC, portée 1 | Chaque fois que sa cible **subit des dégâts** du Gredin (bloqués compris), elle perd **2 or** (valeur fixe, jamais sous 0) | Attaque le héros le plus proche s'il est à **3 cases** ou moins ; sinon se dirige vers le héros qui a le **moins de PV** |
 
 - **Invocations** (règle générale, tous personnages) : une entité invoquée **joue juste après son invocateur** ; pas de limite de nombre sur le plateau.
 
@@ -249,6 +250,7 @@ Les effets de début de combat s'appliquent (ex. la Lance ajoute la carte **Lanc
 ### Début du tour d'un personnage (dans cet ordre)
 0. Un personnage tombé dans un trou **réapparaît** (§9).
 1. La **réaction armée** non déclenchée est défaussée.
+   1 bis. **Piège** (case spéciale, §3) : ses dégâts sont résolus maintenant, quand le block du tour précédent est encore là. S'il tue le personnage : tour sauté, vérification de fin de combat.
 2. Le **block** disparaît (sauf effet).
 3. Défausse de la main (sauf effet, et sauf cartes **retenues**).
 4. **États** résolus (poison, brûlure...). Les dégâts d'état ignorent le block. Si un état tue le personnage : tour sauté, vérification de fin de combat.
@@ -835,10 +837,7 @@ Mis de côté pour le moment.
 9. **Liste complète des cartes**, équipements et événements (à fournir).
 10. **Zones orientées à distance** : direction quand l'attaque n'est pas alignée sur un axe.
 11. **Chat** en jeu : à concevoir (déclencheur « jurer » du Serment de Pureté).
-12. **Rune de Ténèbres** : tue-t-elle aussi le boss ? Que se passe-t-il avec les effets qui empêchent la mort ?
-13. **Cases spéciales** : permanentes ou à usage unique ? Dégâts du Piège bloquables ? Endroit Perché : pendant tout le temps passé sur la case ?
-14. **CaC / Distance** : confirmer les valeurs proposées, surtout les portées 1-2 à 1-4 (Lance, bâtons, Lyre, Pierre…).
-15. **Minions en réserve** : PV du Bandit et du Gredin ; or du Gredin (ses dégâts bloqués comptent-ils ? seulement ses dégâts à lui ?).
+12. **CaC / Distance** : confirmer l'étiquette de chaque arme et carte d'attaque (valeurs de départ dans les données).
 
 ---
 
