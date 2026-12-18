@@ -48,6 +48,8 @@ var damage_dealt_mult: Dictionary = {}
 
 ## Effets « ce tour » (ex. Venin : +1 Poison par coup d'attaque).
 var turn_venom := 0
+## Goudron Enflammé : dégâts en plus sur chaque coup d'attaque ce tour, par élément.
+var turn_bonus_damage: Dictionary = {}
 
 
 func stat(stat_name: String) -> int:

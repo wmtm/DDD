@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`).
 
+> v0.6.4 : bonus de carte et scaling en plus prennent le type de dégâts de l'arme (§8) ; la Rage ne s'ajoute pas au feu du Goudron Enflammé (§6).
 > v0.6.3 : §15, décisions techniques de la Phase 1 reprises du dépôt et mises à jour.
 > v0.6.2 : IA de l'Orizuru, Plaquage ne Coince que la case ciblée.
 > v0.6.1 : **minions** des 3 boss, carte **Origami**, Coincé exige un ennemi adjacent, Démon renommé **Tørüs**.
@@ -370,7 +371,7 @@ X X C X X          . . X X X . .             . . . . .
 | Venin | 1 PA | soi | +1 Poison par coup de vos attaques ce tour | – | 40 |
 
 ### Précisions
-- **Goudron Enflammé** : +2 feu sur **chaque coup** de vos cartes ATTAQUE ce tour, sur chaque cible, cartes à dégâts propres comprises. Contrairement à la Rage, il ajoute du feu même à une attaque purement physique. Crystal Coloré : +2 de plus. Cumulable.
+- **Goudron Enflammé** : +2 feu sur **chaque coup** de vos cartes ATTAQUE ce tour, sur chaque cible, cartes à dégâts propres comprises. Contrairement à la Rage, il ajoute du feu même à une attaque purement physique. Crystal Coloré : +2 de plus. Cumulable. La Rage s'applique aux dégâts de l'arme ou de la carte, **pas** aux +2 feu du Goudron : avec 2 Rage, un Slash physique de 2 fait 4 physique + 2 feu.
 - **Fumée en bouteille** :
   - Brouillard **fixe** sur les 25 cases du losange (rayon 3 autour du lanceur, sa case comprise).
   - Une entité est **invisible** tant qu'elle est **dans** le brouillard ; elle redevient visible en le quittant, et toute entité qui y entre devient invisible.
@@ -445,6 +446,7 @@ Données : `data/cards.csv` (type `REACTION`, colonnes `declencheur`, `condition
 Chaque héros a une arme (`data/weapons.csv`) : dégâts **physiques** et **magiques** (l'un peut être 0, fixe ou fourchette), une **liste de scaling**, une **portée**, éventuellement une **zone** et un **passif**.
 - **Scaling** : `STAT ×N` ajoute **N fois** la stat. Ex. Rapière Maudite (4, DEX ×2) avec DEX 3 : 4 + 6 = 10. Plusieurs stats s'additionnent (Lame Incandescente : FOR ×1 + DEX ×1).
 - Le scaling s'ajoute à la **composante physique** uniquement. Une arme purement magique n'a pas de scaling.
+- **Bonus d'une carte d'attaque avec l'arme** (Focus +4, FOR ×2 de Violence!…) : il prend le **même type de dégâts que l'arme**. Sur la composante physique si l'arme en a une, sinon sur l'élément de l'arme. Ex. Lyre des Démons (2 ténèbres) + Focus = 6 ténèbres ; Lyre + Violence! avec FOR 1 = 4 ténèbres par coup.
 - **Cartes à dégâts propres** : le scaling s'ajoute à la composante physique s'il y en a une, **sinon à l'élément de la carte** (Poing de Crystal : 1-4 + FOR en glace).
 - Exemples : Arc 3 (DEX ×1) avec −2 DEX = 1. Pelle 3 (FOR ×1) avec +1 FOR = 4.
 - À décider : arme fixe pour la partie ? tirage aléatoire ou liée au héros ?

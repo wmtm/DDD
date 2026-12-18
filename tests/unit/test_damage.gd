@@ -163,3 +163,70 @@ func test_lose_hp_is_not_damage() -> void:
 	e.boss.block = 10
 	e.lose_hp(e.boss, 4)
 	assert_eq([e.boss.hp, e.boss.block], [26, 10])
+
+
+# --- Décisions du 18/12 : bonus de carte sur arme magique, Goudron Enflammé ---
+
+func test_card_bonus_takes_the_type_of_a_magic_weapon() -> void:
+	# Lyre des Démons (2 ténèbres) + Focus : 2 + 4 = 6 ténèbres.
+	var e := H.setup(1, "liche", "lyre_demons")
+	H.play(e, e.heroes[0], "focus", e.boss)
+	var lines: Array = H.last_hit(e).lines
+	assert_eq(lines.map(func(l): return [l.element, l.value]), [["tenebres", 6]])
+
+
+func test_extra_scaling_takes_the_type_of_a_magic_weapon() -> void:
+	# Lyre + Violence! avec FOR 1 : 2 + 2 = 4 ténèbres par coup.
+	var e := H.setup(1, "liche", "lyre_demons")
+	e.heroes[0].strength = 1
+	H.play(e, e.heroes[0], "violence", e.boss)
+	var lines: Array = H.last_hit(e).lines
+	assert_eq(lines.map(func(l): return [l.element, l.value]), [["tenebres", 4]])
+
+
+func test_card_bonus_goes_to_physical_part_of_a_mixed_weapon() -> void:
+	# Lame Incandescente (2 + 2 feu) + Focus : 6 physique + 2 feu.
+	var e := H.setup(1, "demon_torus", "lame_incandescente")
+	H.play(e, e.heroes[0], "focus", e.boss)
+	var lines: Array = H.last_hit(e).lines
+	assert_eq(lines.map(func(l): return [l.element, l.value]), [["physique", 6], ["feu", 2]])
+
+
+func test_goudron_adds_fire_without_rage() -> void:
+	# Bâton stylé (2) + Rage 2 + Goudron : 4 physique + 2 feu (la Rage ne touche pas le feu du Goudron).
+	var e := H.setup(1, "demon_torus")
+	var hero := e.heroes[0]
+	H.play(e, hero, "rage")
+	H.play(e, hero, "goudron_enflamme")
+	H.play(e, hero, "slash", e.boss)
+	var lines: Array = H.last_hit(e).lines
+	assert_eq(lines.map(func(l): return [l.element, l.value]), [["physique", 4], ["feu", 2]])
+
+
+func test_goudron_stacks_and_hits_every_blow() -> void:
+	var e := H.setup(1, "demon_torus")
+	var hero := e.heroes[0]
+	H.play(e, hero, "goudron_enflamme")
+	H.play(e, hero, "goudron_enflamme")
+	var before := e.boss.hp
+	H.play(e, hero, "combo", e.boss)
+	assert_eq(before - e.boss.hp, 18, "3 coups de 2 physique + 4 feu")
+
+
+func test_goudron_uses_target_multipliers_and_ends_with_turn() -> void:
+	var e := H.setup(1, "liche")  # feu subi ×2
+	var hero := e.heroes[0]
+	H.play(e, hero, "goudron_enflamme")
+	H.play(e, hero, "kunai_shabi", e.boss)  # cartes à dégâts propres comprises
+	var lines: Array = H.last_hit(e).lines
+	assert_eq(lines.map(func(l): return [l.element, l.value]), [["physique", 2], ["feu", 4]])
+	e.end_turn(hero)
+	assert_true(hero.turn_bonus_damage.is_empty())
+
+
+func test_goudron_does_not_apply_to_skills() -> void:
+	var e := H.setup(1, "demon_torus")
+	var hero := e.heroes[0]
+	H.play(e, hero, "goudron_enflamme")
+	H.play(e, hero, "potion_vampirique", e.boss)
+	assert_eq(H.last_hit(e).lines.size(), 1)

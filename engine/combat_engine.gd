@@ -86,6 +86,7 @@ func _reset_for_combat(c: Combatant) -> void:
 	c.disarmed_pending = false
 	c.disarmed_active = false
 	c.turn_venom = 0
+	c.turn_bonus_damage.clear()
 	c.armed_reaction = null
 	c.hand.clear()
 	c.discard_pile.clear()
@@ -226,6 +227,7 @@ func _finish_turn(c: Combatant) -> void:
 		c.disarmed_active = false
 		_emit("status_changed", {"actor": c.id, "status": "desarme", "value": 0})
 	c.turn_venom = 0
+	c.turn_bonus_damage.clear()
 	_emit("turn_ended", {"actor": c.id})
 
 
@@ -355,6 +357,10 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 			if not target.alive or state != State.RUNNING:
 				break
 			var instances := roll_card_instances(actor, def)
+			# Goudron Enflammé : +X feu sur chaque coup des ATTAQUES de ce tour, sans Rage (GDD §6).
+			if def.is_attack():
+				for element in actor.turn_bonus_damage:
+					instances.append({"element": element, "roll": -1, "value": actor.turn_bonus_damage[element], "no_rage": true})
 			var res := resolve_hit(actor, target, instances, origin, true)
 			if not res.cancelled:
 				touched = true
@@ -407,6 +413,8 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 			"ce_tour":
 				if bits[1] == "etat_par_coup_attaques" and bits[2] == "poison":
 					actor.turn_venom += int(bits[3])
+				elif bits[1] == "bonus_par_coup_attaques":
+					actor.turn_bonus_damage[bits[3]] = actor.turn_bonus_damage.get(bits[3], 0) + int(bits[2])
 	# Effets de fin de carte.
 	for e in def.effects:
 		var bits := e.split(":")
@@ -429,8 +437,8 @@ func roll_card_instances(actor: Combatant, def: CardDef) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if def.uses_weapon_damage:
 		var comps := actor.weapon.components()
-		# Bonus de carte et scaling en plus (Focus +4, Violence! FOR ×2) : sur la composante
-		# physique ; arme purement magique : sur sa composante magique (à confirmer, voir GDD §14).
+		# Bonus de carte et scaling en plus (Focus +4, Violence! FOR ×2) : même type de dégâts que
+		# l'arme (GDD §8) : sur la composante physique, ou sur l'élément d'une arme purement magique.
 		var bonus_index := 0
 		for i in comps.size():
 			if comps[i].physical:
@@ -471,7 +479,7 @@ func resolve_hit(source: Combatant, target: Combatant, instances: Array, origin:
 	var ice_before_mult := 0
 	for inst in instances:
 		var element: String = inst.element
-		var v: int = inst.value + rage
+		var v: int = inst.value + (0 if inst.get("no_rage", false) else rage)
 		v = maxi(0, v)
 		if element == "glace":
 			ice_before_mult += v
