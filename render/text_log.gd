@@ -35,7 +35,7 @@ func describe(ev: Dictionary) -> String:
 			if ev.cancelled:
 				return "    coup annulé sur %s" % _n(ev.target)
 			var parts: Array = ev.lines.map(func(l): return "%d %s" % [l.value, ELEMENT_NAMES.get(l.element, l.element)])
-			var why := " (%s)" % STATUS_NAMES.get(ev.status, ev.status) if ev.status != "" else ""
+			var why := " (%s)" % STATUS_NAMES.get(ev.status, ev.status) if ev.status != "" else (" (passif de l'arme)" if ev.origin == "arme" else "")
 			var blk := ", %d bloqués" % ev.blocked if ev.blocked > 0 else ""
 			return "    %s subit %s%s%s" % [_n(ev.target), " + ".join(parts), why, blk]
 		"hp_changed":

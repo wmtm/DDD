@@ -15,6 +15,7 @@ const ORIGIN_ATTACK := "attaque"
 const ORIGIN_CARD_EFFECT := "effet_de_carte"
 const ORIGIN_STATUS := "etat"
 const ORIGIN_REACTION := "reaction"
+const ORIGIN_WEAPON := "arme"
 ## Origines qui ne déclenchent jamais de réaction (GDD §7, §9, §11).
 const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute"]
 
@@ -27,6 +28,8 @@ var turn_order: Array[Combatant] = []
 var round_number := 0
 var event_log: Array[Dictionary] = []
 var _turn_index := -1
+## Rapière Maudite : un personnage a-t-il perdu des PV pendant le tour en cours ?
+var _hp_lost_this_turn := false
 
 
 func _init(p_data: GameData, seed_value: int) -> void:
@@ -85,8 +88,7 @@ func _reset_for_combat(c: Combatant) -> void:
 	c.statuses.clear()
 	c.disarmed_pending = false
 	c.disarmed_active = false
-	c.turn_venom = 0
-	c.turn_bonus_damage.clear()
+	c.clear_turn_counters()
 	c.armed_reaction = null
 	c.hand.clear()
 	c.discard_pile.clear()
@@ -168,6 +170,7 @@ func _begin_next_turn() -> void:
 
 ## Début du tour (GDD §5). Renvoie false si le personnage meurt (tour sauté).
 func _start_turn(c: Combatant) -> bool:
+	_hp_lost_this_turn = false
 	_emit("turn_started", {"actor": c.id, "round": round_number})
 	# 1. Réaction armée non déclenchée : défaussée.
 	if c.armed_reaction != null:
@@ -217,7 +220,12 @@ func end_turn(actor: Combatant) -> Dictionary:
 
 
 func _finish_turn(c: Combatant) -> void:
-	# Effets de fin de tour (ex. Rapière Maudite) : à venir avec les passifs d'armes.
+	# Rapière Maudite : si aucun personnage n'a perdu de PV ce tour, le porteur subit 2 Ténèbres (GDD §8).
+	var rapiere := c.passive("fin_tour_si_aucune_perte_pv:")
+	if rapiere > 0 and c.alive and not _hp_lost_this_turn:
+		var bits := c.weapon.passive.split(":")
+		resolve_hit(c, c, [{"element": bits[bits.size() - 1], "value": rapiere, "no_rage": true}],
+			ORIGIN_WEAPON, false, {"no_reaction": true})
 	_set_pa(c, 0)
 	_set_pm(c, 0)
 	# Rage : disparaît à la fin du tour du porteur (reçue hors tour : fin de son prochain tour).
@@ -226,8 +234,7 @@ func _finish_turn(c: Combatant) -> void:
 	if c.disarmed_active:
 		c.disarmed_active = false
 		_emit("status_changed", {"actor": c.id, "status": "desarme", "value": 0})
-	c.turn_venom = 0
-	c.turn_bonus_damage.clear()
+	c.clear_turn_counters()
 	_emit("turn_ended", {"actor": c.id})
 
 
@@ -279,6 +286,9 @@ func can_play(actor: Combatant, card: CardInstance, target: Combatant = null) ->
 		return "Désarmé : aucune carte ATTAQUE jouable"
 	if def.is_attack() and def.uses_weapon_damage and (actor.weapon == null or actor.weapon.components().is_empty()):
 		return "pas d'arme"
+	var limit := actor.passive("limite_cartes_attaque_arme_par_tour:")
+	if limit > 0 and def.is_attack() and def.uses_weapon_damage and actor.turn_weapon_attack_cards >= limit:
+		return "%s : %d carte d'attaque avec l'arme par tour" % [actor.weapon.display_name, limit]
 	if def.target != "soi":
 		if target == null or not target.alive or not _in_combat(target):
 			return "cible invalide"
@@ -350,6 +360,12 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 	var origin := ORIGIN_ATTACK if def.is_attack() else ORIGIN_CARD_EFFECT
 	var touched := false
 	var lost_hp := false
+	var weapon_attack := def.is_attack() and def.uses_weapon_damage
+	if weapon_attack:
+		actor.turn_weapon_attack_cards += 1
+	# Katana des Montagnes : la 3e carte ATTAQUE qui touche la même entité ce tour gagne +X par coup.
+	var katana := actor.passive("bonus_3e_attaque_meme_entite:")
+	var katana_bonus := katana if def.is_attack() and katana > 0 and actor.turn_attack_cards_on.get(target.id, 0) == 2 else 0
 
 	# Dégâts : un coup après l'autre, un jet par coup (GDD §6).
 	if def.has_damage:
@@ -361,7 +377,12 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 			if def.is_attack():
 				for element in actor.turn_bonus_damage:
 					instances.append({"element": element, "roll": -1, "value": actor.turn_bonus_damage[element], "no_rage": true})
+			if katana_bonus > 0:
+				_add_physical_bonus(instances, katana_bonus)
 			var res := resolve_hit(actor, target, instances, origin, true)
+			# Morgenstern : si le block de la cible a absorbé des dégâts du coup, elle perd tout son block.
+			if weapon_attack and res.blocked > 0 and actor.passive("brise_block_si_absorbe") > 0 and target.alive:
+				_set_block(target, 0)
 			if not res.cancelled:
 				touched = true
 				if res.hp_lost > 0:
@@ -376,6 +397,12 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 
 	if state != State.RUNNING:
 		return
+	if def.is_attack() and touched:
+		actor.turn_attack_cards_on[target.id] = actor.turn_attack_cards_on.get(target.id, 0) + 1
+	# Espadon des Glaces Éternelles : +1 block de glace par carte d'attaque avec l'arme, même annulée.
+	var espadon := actor.passive("gain_block_glace_par_carte_attaque_arme:")
+	if weapon_attack and espadon > 0:
+		gain_block(actor, espadon, true)
 
 	# Effets sans dégâts. Sur une ATTAQUE, les gains vont au lanceur (Poing de Crystal) ;
 	# sur une COMPÉTENCE, à la cible de la carte (soi ou entité choisie).
@@ -476,6 +503,15 @@ func roll_card_instances(actor: Combatant, def: CardDef) -> Array[Dictionary]:
 	return result
 
 
+## Ajoute un bonus physique « comme un bonus de carte » : sur la composante physique, sinon en plus.
+func _add_physical_bonus(instances: Array, amount: int) -> void:
+	for inst in instances:
+		if inst.element == "physique" and not inst.get("no_rage", false):
+			inst.value += amount
+			return
+	instances.append({"element": "physique", "roll": -1, "value": amount, "no_rage": true})
+
+
 func _scaling_total(actor: Combatant, scaling: Dictionary) -> int:
 	var total := 0
 	for stat_name in scaling:
@@ -536,6 +572,11 @@ func resolve_hit(source: Combatant, target: Combatant, instances: Array, origin:
 	if result.hp_lost > 0:
 		lose_hp(target, result.hp_lost)
 	result.killed = not target.alive
+	# Double Lame de Foudre : votre carte tue une entité -> piochez 1 carte (GDD §8).
+	if result.killed and from_card and source != null and source.alive and state == State.RUNNING:
+		var draw := source.passive("pioche_par_entite_tuee:")
+		if draw > 0:
+			draw_cards(source, draw)
 	return result
 
 
@@ -544,6 +585,7 @@ func lose_hp(c: Combatant, amount: int) -> void:
 	if amount <= 0 or not c.alive:
 		return
 	c.hp = maxi(0, c.hp - amount)
+	_hp_lost_this_turn = true
 	_emit("hp_changed", {"actor": c.id, "value": c.hp, "delta": -amount})
 	if c.hp == 0:
 		_on_death(c)

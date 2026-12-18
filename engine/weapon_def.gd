@@ -2,8 +2,13 @@ class_name WeaponDef
 extends RefCounted
 ## Une arme, lue depuis data/weapons.csv (GDD §8).
 
-## Passifs gérés par le moteur en Phase 1. Les autres sont signalés au début du combat.
-const SUPPORTED_PASSIVES := ["", "debut_combat_ajoute_carte:lancer"]
+## Passifs gérés par le moteur en Phase 1 (début du texte du passif).
+## Bâton des tempêtes et Martache (poussée) : Phase 2. Pelle (Trésor) : Phase 6. Dagues : demandes de choix.
+const SUPPORTED_PASSIVES := [
+	"debut_combat_ajoute_carte:lancer", "fin_tour_si_aucune_perte_pv:", "limite_cartes_attaque_arme_par_tour:",
+	"gain_block_glace_par_carte_attaque_arme:", "bonus_3e_attaque_meme_entite:", "pioche_par_entite_tuee:",
+	"brise_block_si_absorbe",
+]
 
 var id: String
 var display_name: String
@@ -56,4 +61,20 @@ func components() -> Array[Dictionary]:
 
 
 func passive_supported() -> bool:
-	return passive in SUPPORTED_PASSIVES
+	if passive == "":
+		return true
+	for p in SUPPORTED_PASSIVES:
+		if passive.begins_with(p):
+			return true
+	return false
+
+
+## Valeur du passif s'il commence par `name` (le dernier nombre du texte, 1 s'il n'y en a pas), sinon 0.
+func passive_value(name: String) -> int:
+	if not passive.begins_with(name):
+		return 0
+	var bits := passive.split(":")
+	for i in range(bits.size() - 1, -1, -1):
+		if bits[i].is_valid_int():
+			return int(bits[i])
+	return 1

@@ -50,6 +50,22 @@ var damage_dealt_mult: Dictionary = {}
 var turn_venom := 0
 ## Goudron Enflammé : dégâts en plus sur chaque coup d'attaque ce tour, par élément.
 var turn_bonus_damage: Dictionary = {}
+## Trancheuse de Dragon : cartes d'attaque avec l'arme jouées ce tour.
+var turn_weapon_attack_cards := 0
+## Katana des Montagnes : cartes ATTAQUE qui ont touché chaque entité ce tour (id -> nombre).
+var turn_attack_cards_on: Dictionary = {}
+
+
+func passive(name: String) -> int:
+	return weapon.passive_value(name) if weapon != null else 0
+
+
+## Remise à zéro des compteurs « ce tour ».
+func clear_turn_counters() -> void:
+	turn_venom = 0
+	turn_bonus_damage.clear()
+	turn_weapon_attack_cards = 0
+	turn_attack_cards_on.clear()
 
 
 func stat(stat_name: String) -> int:
