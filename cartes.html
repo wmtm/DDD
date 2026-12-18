@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cartes du jeu</title>
-<meta name="claude:search" content="Visualiseur des cartes d'un jeu de deckbuilding tactique : attaques, compétences, réactions, armes, équipements, tatouages, boss et minions, lus directement depuis les fichiers CSV du jeu. On filtre par catégorie, origine, élément, mécanique ou mot-clé avec des boutons sur le côté, ou par recherche. Cartes sombres façon donjon avec coût, dégâts, effet et description, comme une collection de cartes ou un compendium.">
+<meta name="claude:search" content="Visualiseur des cartes d'un jeu de deckbuilding tactique : attaques, compétences, réactions, armes, équipements, tatouages, boss, minions et cases spéciales du plateau, lus directement depuis les fichiers CSV du jeu. On filtre par catégorie, origine, élément, mécanique ou mot-clé avec des boutons sur le côté, ou par recherche. Cartes sombres façon donjon avec coût, dégâts, effet et description, comme une collection de cartes ou un compendium.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14222a;--deep:#0e181e;--stone:#1f323b;--line:#33505c;--ink:#efe7da;--dim:#a9b7bb;--ice:#8fd3e8;--ember:#ff6b3d;
---atk:#ff6b3d;--skl:#8fd3e8;--rea:#c3a6ff;--arm:#e8c26b;--equ:#d9b38c;--tat:#ff8fb1;--bos:#ff5a5f;--min:#b8c79a}
+--atk:#ff6b3d;--skl:#8fd3e8;--rea:#c3a6ff;--arm:#e8c26b;--equ:#d9b38c;--tat:#ff8fb1;--bos:#ff5a5f;--min:#b8c79a;--cas:#7fd1a8}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
@@ -72,7 +72,7 @@ code{font-size:14px;color:var(--ice);overflow-wrap:anywhere}
 <header>
 <div class="wrap">
 <h1>Cartes du jeu</h1>
-<p class="lede">Tout le contenu de <b>data/</b>, dans l'ordre des fichiers : cartes, armes, équipements, tatouages, boss et minions. Les boutons d'un même groupe s'additionnent ; deux groupes se combinent.</p>
+<p class="lede">Tout le contenu de <b>data/</b>, dans l'ordre des fichiers : cartes, armes, équipements, tatouages, boss, minions et cases spéciales du plateau. Les boutons d'un même groupe s'additionnent ; deux groupes se combinent.</p>
 <input id="q" type="search" placeholder="Chercher un nom, un effet, un mot de la description…" aria-label="Recherche">
 </div>
 </header>
@@ -86,19 +86,20 @@ code{font-size:14px;color:var(--ice);overflow-wrap:anywhere}
 
 <script>
 {
-const FILES = ["cards","weapons","equipements","tatouages","boss","minions"];
+const FILES = ["cards","weapons","equipements","tatouages","boss","minions","cases"];
 
 // Catégories : couleur et titre de section.
 const CAT = {
   attaque:{l:"Attaque",c:"--atk",s:"Cartes"},competence:{l:"Compétence",c:"--skl",s:"Cartes"},reaction:{l:"Réaction",c:"--rea",s:"Cartes"},
   arme:{l:"Arme",c:"--arm",s:"Armes"},equipement:{l:"Équipement",c:"--equ",s:"Équipements"},tatouage:{l:"Tatouage",c:"--tat",s:"Tatouages"},
-  boss:{l:"Boss",c:"--bos",s:"Boss"},minion:{l:"Minion",c:"--min",s:"Minions"}
+  boss:{l:"Boss",c:"--bos",s:"Boss"},minion:{l:"Minion",c:"--min",s:"Minions"},case:{l:"Case spéciale",c:"--cas",s:"Cases spéciales"}
 };
 
 // Groupes de filtres : [clé, libellé]. Un groupe = OU, entre groupes = ET.
 const GROUPS = [
   ["cat","Catégorie",Object.entries(CAT).map(([k,v])=>[k,v.l])],
-  ["src","Origine",[["deck_base","Deck de base"],["tresor","Trésor"],["boss_carte","Cartes de boss"],["liche","Le Liche"],["demon_torus","Démon Tørüs"],["grand_mage","Grand Mage"],["arme_carte","Créée par une arme"]]],
+  ["src","Origine",[["deck_base","Deck de base"],["tresor","Trésor"],["boss_carte","Cartes de boss"],["liche","Le Liche"],["demon_torus","Démon Tørüs"],["grand_mage","Grand Mage"],["arme_carte","Créée par une arme"],["reserve","Minions en réserve"]]],
+  ["por","Portée",[["cac","Corps à corps"],["distance","Distance"],["selon_arme","Selon l'arme"]]],
   ["el","Élément",[["physique","Physique"],["feu","Feu"],["glace","Glace"],["foudre","Foudre"],["tenebres","Ténèbres"],["poison","Poison"]]],
   ["meca","Mécanique",[["rage","Rage"],["brulure","Brûlure"],["block","Block"],["soin","Soin, PV"],["papm","PA, PM"],["desarme","Désarmé"],["coince","Coincé"],["deplacement","Déplacement, poussée"],["pioche","Pioche"],["or","Or"],["invocation","Invocation"],["multi","Coups multiples"]]],
   ["mot","Mot-clé",[["epuisee","Épuisée"],["perte","Perte"],["retenue","Retenue"],["ligne","Ligne droite"],["zone","Zone"]]]
@@ -150,6 +151,9 @@ function tagsOf(it){
   if((r.source||"").startsWith("arme:")) t.add("arme_carte");
   if(it.cat=="boss") t.add(r.id);
   if(it.cat=="minion") t.add(r.boss);
+  // Portée : CaC ou Distance
+  const tp=r.type_portee||r.attaque_type;
+  if(tp=="cac"||tp=="distance") t.add(tp); else if(tp=="ARME") t.add("selon_arme");
   if(it.cat=="arme" && r.id.startsWith("arme_")) t.add(r.id.slice(5));
   // Éléments
   for(const e of ["feu","glace","foudre","tenebres","poison"]) if(new RegExp("\\b"+e+"\\b").test(all)) t.add(e);
@@ -173,7 +177,7 @@ function tagsOf(it){
 
 function catOf(file,r){
   if(file=="cards") return {ATTAQUE:"attaque",COMPETENCE:"competence",REACTION:"reaction"}[r.type]||"competence";
-  return {weapons:"arme",equipements:"equipement",tatouages:"tatouage",boss:"boss",minions:"minion"}[file];
+  return {weapons:"arme",equipements:"equipement",tatouages:"tatouage",boss:"boss",minions:"minion",cases:"case"}[file];
 }
 
 // Rendu d'une carte.
@@ -201,19 +205,20 @@ function zoneSVG(z, self){
   return h+"</span>";
 }
 const zrow = (z,self) => { const d=zoneSVG(z,self); return d?`<dt>Zone</dt><dd>${d}</dd>`:(z=="ARME"?row("Zone","celle de l'arme"):""); };
+const TP = {cac:"corps à corps",distance:"distance",ARME:"selon l'arme"};
 const row = (k,v,isCode) => v ? `<dt>${esc(k)}</dt><dd>${isCode?`<code>${esc(v)}</code>`:esc(v)}</dd>` : "";
 function view(it){
   const r=it.r, C=CAT[it.cat]; let dmg="", rows="", c=null;
   if(it.file=="cards"){
     c=cost(r);
     if(r.degats) dmg=esc(fmtDmg(r.degats))+(+r.coups>1?` <span>× ${esc(r.coups)} coups</span>`:"")+(r.scaling?` <span>+ ${esc(scal(r.scaling))}</span>`:"");
-    rows=row("Portée",range(r.portee,r.ligne_droite))+row("Cible",r.cible)+zrow(r.zone,r.cible=="soi")
+    rows=row("Portée",range(r.portee,r.ligne_droite))+row("Type",TP[r.type_portee])+row("Cible",r.cible)+zrow(r.zone,r.cible=="soi")
       +row("Effet",r.effets,1)+row("Déclencheur",r.declencheur,1)+row("Condition",r.condition,1)+row("Moment",r.moment)+row("Si impossible",r.si_impossible,1)
       +row("Produit",r.produit)+row("Exploite",r.exploite)+row("Origine",r.source=="deck_base"?`deck de base ×${r.copies_deck_base}`:r.source)+row("Or",r.valeur);
   } else if(it.file=="weapons"){
     const p=r.degats_physiques!="0"?r.degats_physiques+" physique":"", m=r.degats_magiques!="0"?r.degats_magiques+" "+(EL[r.element_magique]||r.element_magique):"";
     dmg=esc([p,m].filter(Boolean).join(" + ")||"0")+(r.scaling?` <span>+ ${esc(scal(r.scaling))}</span>`:"");
-    rows=row("Portée",range(r.portee,r.ligne_droite)+(r.diagonales=="true"?", diagonales":"")+(r.ignore_ligne_de_tir=="true"?", rien ne bloque":""))
+    rows=row("Type",TP[r.type_portee])+row("Portée",range(r.portee,r.ligne_droite)+(r.diagonales=="true"?", diagonales":"")+(r.ignore_ligne_de_tir=="true"?", rien ne bloque":""))
       +zrow(r.zone,false)+row("Passif",r.passif,1)+row("Réservée",r.reserve_boss=="true"?"au boss":"")+row("Or",r.valeur);
   } else if(it.file=="equipements"){
     rows=row("Permanent",r.effet_permanent,1)+row("Déclencheur",r.declencheur,1)+row("Effet",r.effet_declenche,1)+row("Condition",r.condition,1)+row("Malus",r.malus,1)+row("Or",r.valeur);
@@ -224,8 +229,10 @@ function view(it){
     rows=row("Arme",r.arme)+row("Passif",r.passif,1)+row("Deck",r.deck.replaceAll(";"," · ").replaceAll(":"," ×"))+row("Minion",`${r.minion} ×${r.minions_depart}`)+row("Récompense",`${r.or} or, ${r.tresors} Trésors`);
   } else if(it.file=="minions"){
     const [v,e]=r.attaque_degats.split(":");
-    dmg=`${esc(r.pv)} PV <span>${esc(r.pa)} PA · ${esc(r.pm)} PM</span>`;
-    rows=row("Attaque",`${v} ${EL[e]||e||"physique"}, portée ${r.attaque_portee}`)+row("Gimmick",r.gimmick,1)+row("IA",r.ia,1)+row("Boss",r.boss);
+    dmg=`${esc(r.pv||"?")} PV <span>${esc(r.pa)} PA · ${esc(r.pm)} PM</span>`;
+    rows=row("Attaque",`${v} ${EL[e]||e||"physique"}, ${TP[r.attaque_type]||""}, portée ${r.attaque_portee}`)+row("Gimmick",r.gimmick,1)+row("IA",r.ia,1)+row("Boss",r.boss=="reserve"?"aucun (en réserve)":r.boss);
+  } else if(it.file=="cases"){
+    rows=row("Moment",{debut_tour:"au début du tour d'une entité sur la case",sur_la_case:"tant qu'on est sur la case"}[r.moment]||r.moment)+row("Effet",r.effets,1);
   }
   const kw=["epuisee","perte","retenue"].filter(k=>it.tags.has(k)).map(k=>`<b class="k">${{epuisee:"Épuisée",perte:"Perte",retenue:"Retenue"}[k]}</b>`).join("");
   const tg=[...it.tags].filter(k=>LABEL[k]&&!CAT[k]&&!["epuisee","perte","retenue"].includes(k)).map(k=>`<b>${esc(LABEL[k])}</b>`).join("");

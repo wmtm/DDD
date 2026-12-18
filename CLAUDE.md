@@ -4,7 +4,7 @@ Projet : jeu de cartes tactique tour par tour (deckbuilding + grille isométriqu
 
 ## À lire en premier
 Lis `GDD.md` à la racine avant toute tâche. C'est la source de vérité des règles. En cas de contradiction entre une demande et le GDD, signale-le avant de coder.
-Les données de jeu sont dans `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`). Le GDD décrit les règles, `data/` contient le contenu.
+Les données de jeu sont dans `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`). Le GDD décrit les règles, `data/` contient le contenu.
 Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, invocations), **Obstacle destructible**, **Entité** (tout ce qui a des PV), **Trésor** (carte de récompense).
 
 ## Règles de travail
@@ -19,6 +19,7 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 - Quand une règle manque dans le GDD, **pose la question** plutôt que d'inventer, et propose une mise à jour du GDD.
 - Garde le GDD à jour quand une décision est prise. Les règles marquées "(défaut)" sont modifiables.
 - **Visualiseur de cartes** : `cartes.html` affiche tout `data/` (il lit les CSV, rien n'y est recopié). Après **chaque** modification d'un CSV de `data/` (ou de `cartes.html`), republie l'artifact « Cartes du jeu » (slug `68b5f457-2864-4024-89a5-30b4261e9f13`) avec `publish_files` : `index.html` = `cartes.html`, et chaque CSV sous `data/<nom>.csv`. Si une nouvelle catégorie ou mécanique apparaît dans les données, ajoute son filtre.
+- **Minions en réserve** : quand on prépare un **nouveau boss**, rappelle à l'utilisateur les minions en réserve (GDD §4, `boss = reserve` dans `minions.csv` : Bandit, Gredin…) et propose-les.
 - **Roadmap** : après chaque étape importante, mets à jour `roadmap.html` (statuts, tâches, inventaire du contenu compté dans `data/`, questions ouvertes) sans changer son style.
 
 ## Code (Phase 1)

@@ -52,7 +52,7 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 <nav class="map" aria-label="Phases du projet" id="map"></nav>
 <div class="next">
 <strong>Prochaine étape</strong>
-<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 57 tests automatiques réussis. Valider la Phase 1 en lisant la démo, puis commencer la Phase 2 : grille, déplacement, portée, poussée. Elle débloquera Coincé, le recul d'Esquive, l'Invocation, le Bâton des tempêtes et la Martache.</p>
+<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 100 tests automatiques réussis. Prochaine étape : la Phase 2, avec la grille, le déplacement, la portée (CaC ou Distance), la poussée et les cases spéciales (pièges, runes, Endroit Perché). Elle débloquera Coincé, le recul d'Esquive, l'Invocation, le Bâton des tempêtes et la Martache.</p>
 </div>
 </div>
 </header>
@@ -113,17 +113,17 @@ footer{padding:20px max(5vw,16px) 36px;color:var(--dim);font-size:14px}
 <ol id="open"></ol>
 </div>
 </section>
-<footer><div class="wrap">D'après le GDD v0.6.7. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
+<footer><div class="wrap">D'après le GDD v0.6.8. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
 
 <script>
 {
 const P=[
 {n:0,t:"Conception",s:"done",l:"Terminée",pc:100,i:[
-["y","Règles de combat, dégâts, réactions, états"],["y","Plateau, portée, zones, poussée, trous"],["y","Armes, équipements, tatouages"],["y","52 cartes, dont celles des boss"],["y","3 boss et leurs minions"],["y","Mort, défaite, récompenses, marchand"],["y","Dossier du projet sur GitHub (GDD, data/, roadmap)"],["y","Atelier : projet Godot 4.8 et tests GUT"]]},
+["y","Règles de combat, dégâts, réactions, états"],["y","Plateau, portée, zones, poussée, trous"],["y","Armes, équipements, tatouages"],["y","52 cartes, dont celles des boss"],["y","3 boss et leurs minions (+ 2 minions en réserve)"],["y","Cases spéciales du plateau (pièges, runes)"],["y","Mort, défaite, récompenses, marchand"],["y","Dossier du projet sur GitHub (GDD, data/, roadmap)"],["y","Atelier : projet Godot 4.8 et tests GUT"]]},
 {n:1,t:"Moteur de combat",s:"done",l:"Terminée",pc:100,i:[
-["y","Lecture des CSV de data/"],["y","PV, PA, PM, pioche et défausse"],["y","Calcul des dégâts et multiplicateurs"],["y","Réactions et états (Coincé et recul d'Esquive : Phase 2)"],["y","Combat test en texte : 2 héros contre le Liche"],["y","98 tests automatiques avec GUT (exemples du GDD)"],["y","Passifs d'armes sans plateau (8 sur 11 ; poussées en Phase 2, Pelle en Phase 6)"],["y","Demandes de choix et confirmations (dont les Dagues)"],["y","Goudron Enflammé"],["y","Rouleau des Profondeurs"]]},
+["y","Lecture des CSV de data/"],["y","PV, PA, PM, pioche et défausse"],["y","Calcul des dégâts et multiplicateurs"],["y","Réactions et états (Coincé et recul d'Esquive : Phase 2)"],["y","Combat test en texte : 2 héros contre le Liche"],["y","100 tests automatiques avec GUT (exemples du GDD)"],["y","Passifs d'armes sans plateau (8 sur 11 ; poussées en Phase 2, Pelle en Phase 6)"],["y","Demandes de choix et confirmations (dont les Dagues)"],["y","Goudron Enflammé"],["y","Rouleau des Profondeurs"]]},
 {n:2,t:"Plateau",s:"now",l:"Prochaine",pc:0,i:[
-["","Grille isométrique et données de map"],["","Déplacement et pathfinding"],["","Ligne de tir et zones"],["","Poussée, collision, chute"]]},
+["","Grille isométrique et données de map"],["","Déplacement et pathfinding"],["","Ligne de tir et zones"],["","Attaques CaC ou Distance (Chasseur, Endroit Perché)"],["","Cases spéciales : pièges et runes"],["","Poussée, collision, chute"]]},
 {n:3,t:"Interface",s:"",l:"À faire",pc:0,i:[
 ["","Affichage minimal (placeholders)"],["","Main, cartes, PA et PM"],["","Fenêtres de confirmation et de choix"]]},
 {n:4,t:"Intelligence artificielle",s:"",l:"À faire",pc:0,i:[
@@ -141,10 +141,10 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const cls=p=>p.s==="done"?"done":p.s==="now"?"now":"";
 document.getElementById("map").innerHTML=P.map(p=>`<div class="room ${cls(p)}"><div class="tile"><span>${p.n}</span></div><b>${esc(p.t)}</b><small>${esc(p.l)}</small></div>`).join("");
 document.getElementById("cards").innerHTML=P.map(p=>`<article class="card ${cls(p)}"><h3>${p.n} · ${esc(p.t)}</h3><div class="st">${esc(p.l)}${p.pc?" · "+p.pc+" %":""}</div><div class="bar"><i style="width:${p.pc}%"></i></div><ul>${p.i.map(([k,x])=>`<li class="${k}">${esc(x)}</li>`).join("")}</ul></article>`).join("");
-const C=[["Cartes",52],["Tatouages",35],["Armes",20],["Équipements",19],["Boss",3],["Minions",3],["Insultes",14]];
+const C=[["Cartes",52],["Tatouages",35],["Armes",20],["Équipements",19],["Boss",3],["Minions",5],["Cases spéciales",10],["Insultes",14]];
 const mx=Math.max(...C.map(c=>c[1]));
 document.getElementById("inv").innerHTML=C.map(([a,n])=>`<div class="row"><span>${esc(a)}</span><div class="track"><div class="fill" style="width:${n/mx*100}%"></div></div><div class="n">${n}</div></div>`).join("");
-const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Zones à distance","direction d'une zone visée en biais"],["Chat","à concevoir"]];
+const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Zones à distance","direction d'une zone visée en biais"],["Chat","à concevoir"],["Rune de Ténèbres","tue-t-elle aussi le boss ?"],["Cases spéciales","permanentes ? Piège bloquable ? Endroit Perché"],["CaC ou Distance","confirmer les valeurs proposées"],["Minions en réserve","PV du Bandit et du Gredin, or du Gredin"]];
 document.getElementById("open").innerHTML=O.map(([a,b])=>`<li><b>${esc(a)}</b> <em>— ${esc(b)}</em></li>`).join("");
 addEventListener("claude:export",e=>e.detail.setRows("#cards",P.flatMap(p=>p.i.map(([k,x])=>({Phase:p.n+" "+p.t,Statut:p.l,Tâche:x,Fait:k==="y"?"oui":k==="p"?"en cours":"non"})))));
 }

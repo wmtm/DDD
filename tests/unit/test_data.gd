@@ -41,3 +41,23 @@ func test_base_deck_is_playable_in_phase_1() -> void:
 func test_board_cards_are_refused_with_a_reason() -> void:
 	for id in ["pousser", "attirer", "invocation", "charge", "recit_tempetes", "plaquage"]:
 		assert_ne(H.data().cards[id].unsupported_reason, "", id + " a besoin du plateau")
+
+
+func test_every_attack_is_melee_or_ranged() -> void:
+	# GDD §3 : chaque attaque est CaC ou Distance ; une carte ARME prend le type de l'arme.
+	for row in DataUtil.read_csv("res://data/cards.csv"):
+		var expected: Array = ["cac", "distance", "ARME"] if row["type"] == "ATTAQUE" else [""]
+		assert_has(expected, row["type_portee"], row["id"])
+	for row in DataUtil.read_csv("res://data/weapons.csv"):
+		assert_has(["cac", "distance"], row["type_portee"], row["id"])
+	for row in DataUtil.read_csv("res://data/minions.csv"):
+		assert_has(["cac", "distance"], row["attaque_type"], row["id"])
+
+
+func test_special_tiles_file() -> void:
+	# GDD §3 : 10 cases spéciales, chacune avec un moment connu et un effet.
+	var rows := DataUtil.read_csv("res://data/cases.csv")
+	assert_eq(rows.size(), 10, "10 cases spéciales dans cases.csv")
+	for row in rows:
+		assert_has(["debut_tour", "sur_la_case"], row["moment"], row["id"])
+		assert_ne(row["effets"], "", row["id"])

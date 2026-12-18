@@ -7,7 +7,7 @@ ambidextre,Ambidextre,,deux_armes,a_la_reception,arme_aleatoire_supplementaire,,
 apathique,Apathique,for:-2;dex:-2,,debut_tour,gain_block:3,,Meh...
 oeil_maudit,Œil du Maudit,dex:2,portee_max_attaques:-1:sauf_portee_1,,,,"Je vois en détail, mais pas de loin."
 insensibilite_congenitale,Insensibilité Congénitale,,pv_caches_a_tous;pas_de_confirmation_mortelle,,,,Vous ne ressentez pas la douleur.
-chasseur,Chasseur,,attaques_portee_sup_1:bonus_par_coup:2;portee_max:+1,,,,La marque d'Orion.
+chasseur,Chasseur,,attaques_distance:bonus_par_coup:2;attaques_distance:portee_max:+1,,,,La marque d'Orion.
 colon_irritable,Colon irritable,,,joue_carte_nom_contient:Potion,son:pet,,C'est pas moi.
 double_tranchant,Double Tranchant,,mult_subi:physique:1.5;mult_inflige:physique:1.5,,,,Ça va faire mal.
 dyslexique,Dyslexiuqe,,interdit_cartes_nom_contient:Parchemin,,,,J'ai d'autres talnets ok ?

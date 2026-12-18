@@ -3,8 +3,9 @@
 > **Version 0.6, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
-> Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`).
+> Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.6.8 : héros à **+2 PM** par tour (§5) ; **cases spéciales** (pièges, runes, Endroit Perché, §3) ; attaques **CaC / Distance** (§3, §6), Chasseur reformulé (§11) ; **minions en réserve** Bandit et Gredin (§4).
 > v0.6.7 : confirmations (carte mortelle sûre ou possible, réaction remplacée) et Slash bonus des Dagues précisés (§6, §7, §8).
 > v0.6.6 : Katana des Montagnes, seules les attaques avec l'arme comptent (§8).
 > v0.6.5 : formule complète du Rouleau des Profondeurs (§6).
@@ -93,11 +94,34 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - Pathfinding (A*) en **4 directions**. Mêmes règles pour joueurs et IA.
 - Maps procédurales : **salles préfabriquées** assemblées par un script.
 
+### Cases spéciales
+- Certaines cases ont un **effet de case**, montré par une icône ou un sprite **visible par tout le monde** (visuel à définir).
+- Elles touchent **toutes les entités** de la même façon : héros, boss, minions, invocations.
+- **Effets de début de tour** : s'appliquent au personnage qui **commence son tour** sur la case, à l'étape 9 du début de tour (§5), donc après le gain de PA, de PM et la pioche. Un personnage qui ne fait que traverser la case n'est pas touché.
+- Données : `data/cases.csv` (colonne `moment` : `debut_tour` ou `sur_la_case`).
+
+| Case | Effet |
+|---|---|
+| Piège | Inflige **4 dégâts** physiques |
+| Piège empoisonné | Inflige **3 Poison** |
+| Rune de Feu | Inflige **2 Brûlure** |
+| Rune de Glace | **−1 PM**, gagne **3 block de glace** |
+| Rune de Foudre | **Pioche 1** carte (donc 6 au lieu de 5) |
+| Rune de Vent | **+2 PM** |
+| Rune de Sang | **+4 PV** (plafonné aux PV max) |
+| Rune de Temps | **+1 PA** |
+| Rune de Ténèbres | **Mort** |
+| Endroit Perché | Tant que l'attaquant est sur la case : **+2 portée max** à ses attaques **à distance** |
+
+- **(défaut)** Les dégâts du Piège ont l'origine **case** : block et multiplicateurs subis s'appliquent, pas de Rage ni de réaction (la réaction armée a été défaussée à l'étape 1).
+- **(défaut)** Les cases sont **permanentes** : elles agissent à chaque tour commencé dessus.
+
 ### Portée et ligne de tir
 - **Distance** : Manhattan (`|dx| + |dy|`).
 - **Portée** : celle de l'**arme équipée** par défaut, sauf indication de la carte. Notation : `N` = de 1 à N ; `min-max` = de min à max (ex. Arc 2-4, Lancer 2-9). Défense et Sprint : soi uniquement.
 - **Portée en carré** : une arme marquée `diagonales` peut aussi viser les cases en diagonale (Morgenstern : les 8 cases autour du porteur). Ses distances se comptent alors en Chebyshev (`max(|dx|, |dy|)`) au lieu de Manhattan.
 - **Ligne de tir** : tracé de **Bresenham** de la case source à la case cible. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** sur ce tracé bloque l'attaque. Les **trous ne bloquent pas**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
+- **Corps à corps (CaC) ou Distance** : chaque attaque est l'un ou l'autre (colonne `type_portee` de `cards.csv` et `weapons.csv`, `attaque_type` de `minions.csv`). Une carte `ARME` prend le type de l'arme. Ce type sert aux effets « attaques à distance » (Chasseur, Endroit Perché) et ne change **pas** la portée elle-même. **(défaut)** Valeurs proposées : portée max 1 (ou attaque depuis soi) = CaC, portée max 2 ou plus = Distance ; chaque valeur peut être changée à la main dans les données.
 - **Ligne droite stricte** (4 axes de la grille) pour les cartes ou armes qui l'indiquent (Lancer, Bâton des tempêtes).
 - On peut attaquer une **case vide**. On peut cibler un **allié**.
 
@@ -139,7 +163,7 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 **Héros de base** (pour le moment) : **25 PV** (25 PV max), **FOR 0**, **DEX 0**.
 
 ### Boss
-- **PV, PA, PM** propres (PA et PM gagnés à chaque tour, à la place des +3 PA / +1 PM des héros), **FOR 0, DEX 0**, ni équipement ni tatouage.
+- **PV, PA, PM** propres (PA et PM gagnés à chaque tour, à la place des +3 PA / +2 PM des héros), **FOR 0, DEX 0**, ni équipement ni tatouage.
 - Une **arme propre**, fixe pour toute la partie ; ses Slash l'utilisent comme pour un héros.
 - Un **passif** propre.
 - **Minions au départ** : 4 pour l'instant, placés sur le plateau au début du combat.
@@ -189,6 +213,14 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 | Grand Mage des Archives | Orizuru de Parchemin | 1 | 1 | 3 | 1 feu, portée 1-3 | Survole les trous. À sa mort : 1 feu aux entités adjacentes | Attaque le héros le plus proche, cherche à rester adjacent au héros le plus proche |
 
 - **Orizuru** : la déflagration de mort (4 cases adjacentes) touche alliés et ennemis ; elle peut tuer d'autres Orizuru, qui explosent à leur tour (**réaction en chaîne voulue**).
+### Minions en réserve (idées, pas encore liés à un boss)
+À proposer quand on crée un **nouveau boss**. Dans `data/minions.csv`, `boss = reserve`. PV à définir.
+
+| Minion | PV | PA | PM | Attaque | Gimmick | Comportement IA |
+|---|---|---|---|---|---|---|
+| Bandit | ? | 1 | 2 | 1 physique, Distance, portée 1-10 | – | Attaque le héros le plus proche ; cherche à rester à **6-9 cases** des héros |
+| Gredin | ? | 1 | 2 | 1 physique, CaC, portée 1 | Sa cible perd **2 or** à chaque dégât qu'il lui inflige | Attaque le héros le plus proche s'il est à **3 cases** ou moins ; sinon se dirige vers le héros qui a le **moins de PV** |
+
 - **Invocations** (règle générale, tous personnages) : une entité invoquée **joue juste après son invocateur** ; pas de limite de nombre sur le plateau.
 
 ### Obstacles
@@ -222,8 +254,9 @@ Les effets de début de combat s'appliquent (ex. la Lance ajoute la carte **Lanc
 4. **États** résolus (poison, brûlure...). Les dégâts d'état ignorent le block. Si un état tue le personnage : tour sauté, vérification de fin de combat.
 5. **Effets de début de tour** des équipements (ex. block du Saphir de Givre).
 6. **+3 PA** (ou plus si un effet s'applique). Les PA **s'ajoutent** à ceux reçus hors tour.
-7. **+1 PM** (ou plus, idem).
+7. **+2 PM** (ou plus, idem).
 8. **Pioche 5 cartes** (ou plus).
+9. **Effet de case** de début de tour, si le personnage est sur une case spéciale (§3).
 
 ### Pendant le tour
 - Chaque carte a un **coût en PA** et éventuellement un **coût en PM**. Il faut avoir les ressources pour la jouer.
@@ -233,7 +266,7 @@ Les effets de début de combat s'appliquent (ex. la Lance ajoute la carte **Lanc
 ### Fin du tour
 Effets de fin de tour (ex. passif de la Rapière Maudite), puis PA et PM remis à **0**.
 
-Les PA et PM ne descendent **jamais sous 0**, même avec des malus (ex. Marque de la Terre : +1 − 1 = 0 PM par tour).
+Les PA et PM ne descendent **jamais sous 0**, même avec des malus (ex. Rune de Glace sur un personnage à 0 PM : il reste à 0).
 
 ### Ressources reçues hors tour
 PA, PM, PV, block et **Rage** peuvent être reçus pendant le tour d'un autre. Ils s'accumulent et sont visibles en temps réel. PA/PM/Rage reçus hors tour restent jusqu'à la fin du **prochain** tour du porteur.
@@ -287,7 +320,7 @@ L'**arme** n'est pas un type de carte : c'est un attribut du héros (§8).
 - Ordre : le coût en PV est payé, le lanceur meurt si ses PV tombent à 0, **puis l'effet s'applique s'il est encore possible**.
 
 ### Données et tags
-Une ligne = une carte, dans `data/cards.csv`. Champs : `id, nom, type, cout_pa, cout_pm, portee, ligne_droite, cible, degats, scaling, effets, retenue, perte, epuisee, copies_deck_base, source, produit, exploite, valeur, description, declencheur, condition, moment, si_impossible, zone, coups` (`declencheur` à `si_impossible` pour les réactions ; `zone` : décalages comme les armes, `ARME` = zone de l'arme, `AUCUNE` = case ciblée seule ; `coups` : nombre de coups).
+Une ligne = une carte, dans `data/cards.csv`. Champs : `id, nom, type, cout_pa, cout_pm, portee, ligne_droite, cible, degats, scaling, effets, retenue, perte, epuisee, copies_deck_base, source, produit, exploite, valeur, description, declencheur, condition, moment, si_impossible, zone, coups` (`declencheur` à `si_impossible` pour les réactions ; `zone` : décalages comme les armes, `ARME` = zone de l'arme, `AUCUNE` = case ciblée seule ; `coups` : nombre de coups ; `type_portee` : `cac`, `distance` ou `ARME`, pour les attaques seulement, §3).
 
 - Les tags `produit` / `exploite` servent à repérer les synergies.
 - **Tags de dégâts** : chaque instance porte une **origine** (`attaque`, `état`, `collision`, `effet_de_carte`, `arme`...) et un **élément** (`physique`, `feu`, `glace`, `foudre`, `ténèbres`, `poison`). "Magique" est une famille regroupant feu, glace, foudre, ténèbres.
@@ -694,7 +727,7 @@ Mis de côté pour le moment.
 | Apathique | −2 FOR, −2 DEX. Début du tour : +3 block | « Meh... » |
 | Œil du Maudit | +2 DEX. Portée max des attaques −1 (sauf portée 1) | « Je vois en détail, mais pas de loin. » |
 | Insensibilité Congénitale | PV et PV max affichés « ? » | « Vous ne ressentez pas la douleur. » |
-| Chasseur | Attaques à portée max > 1 : +2 dégâts par coup, +1 portée max | « La marque d'Orion. » |
+| Chasseur | Attaques à distance : +2 dégâts par coup, +1 portée max | « La marque d'Orion. » |
 | Colon irritable | Bruit de pet en jouant une carte « Potion » | « C'est pas moi. » |
 | Double Tranchant | Physique subi ×1,5, physique infligé ×1,5 | « Ça va faire mal. » |
 | Dyslexiuqe | Impossible de jouer une carte « Parchemin » | « J'ai d'autres talnets ok ? » |
@@ -732,7 +765,7 @@ Mis de côté pour le moment.
   - Nouvelle Arme! remplace l'arme **active**.
   - Effets de début et de fin de combat : ceux des **deux** armes (Lancer de la Lance, Trésor de la Pelle…). En combat, seuls le passif et la portée de l'arme **active** comptent.
 - **Apathique** : block normal, gagné à l'étape « effets de début de tour » (§5).
-- **Œil du Maudit / Chasseur** : cartes ATTAQUE uniquement. Ils modifient la **portée max** ; le min ne bouge jamais et le max ne descend jamais sous le min (2-3 avec −2 → 2-2). Une attaque à portée 1 ou « soi » n'est pas touchée par l'Œil. Chasseur : +2 par coup dans l'élément principal de l'attaque (physique s'il y en a, sinon l'élément de la carte). Les deux ensemble s'annulent sur la portée.
+- **Œil du Maudit / Chasseur** : cartes ATTAQUE uniquement. Ils modifient la **portée max** ; le min ne bouge jamais et le max ne descend jamais sous le min (2-3 avec −2 → 2-2). Une attaque à portée 1 ou « soi » n'est pas touchée par l'Œil. Chasseur : attaques **à distance** seulement (§3) ; +2 par coup dans l'élément principal de l'attaque (physique s'il y en a, sinon l'élément de la carte). Les deux ensemble s'annulent sur la portée.
 - **Insensibilité Congénitale** : PV cachés **à tout le monde, porteur compris**. La confirmation « cette carte vous tuera » ne s'affiche pas.
 - **Endomorphe / Ectomorphe** : modificateur côté poussé (§9), attractions comprises. Ectomorphe : chaque coup d'attaque qui touche le porteur (non annulé) le pousse d'1 case dans le sens attaquant → porteur (Combo : 3 poussées ; les coups suivants frappent la case vide). Les deux ensemble : aucune poussée.
 - **Malédiction du Gel** : 6 block **de glace** au début du combat, qui restent jusqu'à la **fin du premier tour** du porteur.
@@ -802,6 +835,10 @@ Mis de côté pour le moment.
 9. **Liste complète des cartes**, équipements et événements (à fournir).
 10. **Zones orientées à distance** : direction quand l'attaque n'est pas alignée sur un axe.
 11. **Chat** en jeu : à concevoir (déclencheur « jurer » du Serment de Pureté).
+12. **Rune de Ténèbres** : tue-t-elle aussi le boss ? Que se passe-t-il avec les effets qui empêchent la mort ?
+13. **Cases spéciales** : permanentes ou à usage unique ? Dégâts du Piège bloquables ? Endroit Perché : pendant tout le temps passé sur la case ?
+14. **CaC / Distance** : confirmer les valeurs proposées, surtout les portées 1-2 à 1-4 (Lance, bâtons, Lyre, Pierre…).
+15. **Minions en réserve** : PV du Bandit et du Gredin ; or du Gredin (ses dégâts bloqués comptent-ils ? seulement ses dégâts à lui ?).
 
 ---
 

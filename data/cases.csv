@@ -1,0 +1,11 @@
+id,nom,moment,effets,description
+piege,Piège,debut_tour,degats:4:physique,Inflige 4 dégâts à l'entité qui commence son tour sur cette case.
+piege_empoisonne,Piège empoisonné,debut_tour,etat:poison:3,Inflige 3 Poison à l'entité qui commence son tour sur cette case.
+rune_feu,Rune de Feu,debut_tour,etat:brulure:2,Inflige 2 Brûlure à l'entité qui commence son tour sur cette case.
+rune_glace,Rune de Glace,debut_tour,perte_pm:1;gain_block_glace:3,L'entité qui commence son tour sur cette case perd 1 PM et gagne 3 block de glace.
+rune_foudre,Rune de Foudre,debut_tour,pioche:1,L'entité qui commence son tour sur cette case pioche 1 carte de plus.
+rune_vent,Rune de Vent,debut_tour,gain_pm:2,L'entité qui commence son tour sur cette case gagne 2 PM.
+rune_sang,Rune de Sang,debut_tour,soin:4,L'entité qui commence son tour sur cette case gagne 4 PV.
+rune_temps,Rune de Temps,debut_tour,gain_pa:1,L'entité qui commence son tour sur cette case gagne 1 PA.
+rune_tenebres,Rune de Ténèbres,debut_tour,mort,L'entité qui commence son tour sur cette case meurt.
+endroit_perche,Endroit Perché,sur_la_case,portee_max_attaques_distance:+2,"Tant que vous êtes sur cette case, vos attaques à distance gagnent +2 portée max."

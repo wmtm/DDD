@@ -8,7 +8,7 @@ const AUTOPILOT := preload("res://input/demo_autopilot.gd")
 func test_start_of_turn_gives_pa_pm_and_five_cards() -> void:
 	var e := H.setup()
 	var hero := e.heroes[0]
-	assert_eq([hero.pa, hero.pm, hero.hand.size()], [3, 1, 5])
+	assert_eq([hero.pa, hero.pm, hero.hand.size()], [3, 2, 5], "+3 PA, +2 PM, 5 cartes")
 	H.pass_to(e, e.boss)
 	assert_eq([e.boss.pa, e.boss.pm], [4, 2], "le boss a ses propres PA/PM")
 
