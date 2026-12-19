@@ -80,9 +80,10 @@ func make_boss(boss_id: String) -> Combatant:
 		var bits := part.split(":")
 		for i in DataUtil.to_int(bits[1], 1):
 			b.deck.append(new_card(bits[0]))
-	# Passif « mult_subi:élément:valeur » (GDD §4).
+	# Passifs séparés par « ; ». « mult_subi:élément:valeur » : faiblesse (GDD §4).
 	var passive: String = row["passif"]
-	var p := passive.split(":")
-	if p.size() == 3 and p[0] == "mult_subi":
-		b.damage_taken_mult[p[1]] = float(p[2])
+	for part in passive.split(";", false):
+		var p := part.split(":")
+		if p.size() == 3 and p[0] == "mult_subi":
+			b.damage_taken_mult[p[1]] = float(p[2])
 	return b

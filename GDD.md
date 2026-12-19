@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.1 : stats, armes, passifs et récompenses des 4 nouveaux boss (§4) ; un boss peut avoir plusieurs passifs.
 > v0.7 : **4 nouveaux boss** (Armure possédée, Champions des ombres, Source des Ombres, Danseur de Foudre), leurs 16 cartes et 3 minions (§4). Stats encore à fixer (« ? »).
 > v0.6.9 : cases spéciales confirmées (permanentes, Rune de Ténèbres tue aussi le boss, Piège résolu **avant** que le block disparaisse, étape 1 bis §5) ; Bandit et Gredin à 1 PV, or du Gredin précisé (§4) ; CaC / Distance indépendant de la portée (§3).
 > v0.6.8 : héros à **+2 PM** par tour (§5) ; **cases spéciales** (pièges, runes, Endroit Perché, §3) ; attaques **CaC / Distance** (§3, §6), Chasseur reformulé (§11) ; **minions en réserve** Bandit et Gredin (§4).
@@ -180,10 +181,12 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 | Le Liche | 30 | 4 | 2 | 5 Ténèbres, portée 1-4 | Feu subi ×2 | 30 | 4 |
 | Démon Tørüs | 40 | 3 | 2 | 5 physique, portée 1, balayage | Glace subie ×2 | 30 | 3 |
 | Grand Mage des Archives | 30 | 3 | 4 | 4 feu, portée 1-5 en ligne droite, gerbe | Ténèbres subies ×2 | 40 | 3 |
-| Armure possédée | ? | ? | ? | ? | ? | ? | ? |
-| Champions des ombres | 30 (réserve commune) | 2 par Champion | 3 par Champion | ? | ? | ? | ? |
-| Source des Ombres | ? | ? | ? | ? | ? | ? | ? |
-| Danseur de Foudre | ? | ? | ? | ? (corps à corps) | ? | ? | ? |
+| Armure possédée | 30 | 2 | 2 | 6 Eau, portée 1-2 | Foudre subie ×2 ; fin de son tour : +4 block de glace | 40 | 4 |
+| Champions des ombres | 30 (réserve commune) | 2 par Champion | 3 par Champion | 5 physique, portée 1 (chaque Champion) | 4 corps, PV partagés | 20 | 5 |
+| Source des Ombres | 20 | 2 | 2 | 3 Ténèbres, portée 1-5 (distance) | Reste à plus de 5 cases des héros (IA) | 40 | 3 |
+| Danseur de Foudre | 25 | 1 | 4 | 1-4 foudre, **2 coups**, portée 1 (corps à corps) | Glace subie ×2 | 40 | 4 |
+
+- Un boss peut avoir **plusieurs passifs** (séparés par `;` dans `boss.csv`).
 
 **Le Liche** : 5 Slash (4 + 1 propre), 4 Défense, Reconstruction, Invocation ×3, Vampirisme, Pourriture.
 - **Reconstruction** (COMPÉTENCE, 2 PA, soi) : +4 PV.
@@ -886,7 +889,7 @@ Mis de côté pour le moment.
 10. **Zones orientées à distance** : direction quand l'attaque n'est pas alignée sur un axe.
 11. **Chat** en jeu : à concevoir (déclencheur « jurer » du Serment de Pureté).
 12. **CaC / Distance** : confirmer l'étiquette de chaque arme et carte d'attaque (valeurs de départ dans les données).
-13. **Nouveaux boss (v0.7)** : PV, PA, PM, arme, passif, or et Trésors à fixer ; règles de détail en attente.
+13. **Nouveaux boss (v0.7)** : élément Eau, arme à 2 coups du Danseur, pioche des Champions et autres règles de détail en attente.
 
 ---
 

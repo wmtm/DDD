@@ -19,3 +19,7 @@ martache,La Martache,4,0,,FOR:1,1,false,false,false,,poussee_optionnelle:1,40,"A
 arme_liche,Arme du Liche,0,5,tenebres,,1-4,false,false,false,,,,,true,distance
 arme_demon_torus,Arme du Démon Tørüs,5,0,,,1,false,false,false,"-1,0;1,0",,,Balayage.,true,cac
 arme_grand_mage,Arme du Grand Mage,0,4,feu,,1-5,false,true,false,"-1,1;0,1;1,1",,,Gerbe : case ciblée et 3 cases derrière.,true,distance
+arme_armure_possedee,Arme de l'Armure possédée,0,6,eau,,1-2,false,false,false,,,,6 dégâts d'Eau.,true,distance
+arme_champions_ombres,Arme des Champions des ombres,5,0,,,1,false,false,false,,,,,true,cac
+arme_source_ombres,Arme de la Source des Ombres,0,3,tenebres,,1-5,false,false,false,,,,,true,distance
+arme_danseur_foudre,Arme du Danseur de Foudre,0,1-4,foudre,,1,false,false,false,,coups_arme:2,,"1-4 foudre, deux coups.",true,cac

@@ -7,7 +7,7 @@ const H := preload("res://tests/combat_helper.gd")
 func test_counts_match_csv_files() -> void:
 	var d := H.data()
 	assert_eq(d.cards.size(), 68, "68 cartes dans cards.csv")
-	assert_eq(d.weapons.size(), 20, "20 armes dans weapons.csv")
+	assert_eq(d.weapons.size(), 24, "24 armes dans weapons.csv")
 	assert_eq(d.bosses.size(), 7, "7 boss dans boss.csv")
 
 
@@ -73,3 +73,11 @@ func test_boss_decks_have_15_known_cards() -> void:
 			assert_true(d.cards.has(bits[0]), "%s : carte inconnue %s" % [id, bits[0]])
 			total += int(bits[1])
 		assert_eq(total, 15, id + " : 15 cartes")
+
+
+func test_boss_with_two_passives() -> void:
+	# Armure possédée : foudre subie ×2 (et 4 block de glace en fin de tour, Phase 2).
+	var b := H.data().make_boss("armure_possedee")
+	assert_eq([b.hp, b.pa_per_turn, b.pm_per_turn], [30, 2, 2])
+	assert_eq(b.damage_taken_mult.get("foudre"), 2.0, "foudre subie ×2")
+	assert_eq(b.deck.size(), 15)
