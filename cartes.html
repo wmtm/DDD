@@ -98,7 +98,7 @@ const CAT = {
 // Groupes de filtres : [clé, libellé]. Un groupe = OU, entre groupes = ET.
 const GROUPS = [
   ["cat","Catégorie",Object.entries(CAT).map(([k,v])=>[k,v.l])],
-  ["src","Origine",[["deck_base","Deck de base"],["tresor","Trésor"],["boss_carte","Cartes de boss"],["liche","Le Liche"],["demon_torus","Démon Tørüs"],["grand_mage","Grand Mage"],["arme_carte","Créée par une arme"],["reserve","Minions en réserve"]]],
+  ["src","Origine",[["deck_base","Deck de base"],["tresor","Trésor"],["boss_carte","Cartes de boss"],["liche","Le Liche"],["demon_torus","Démon Tørüs"],["grand_mage","Grand Mage"],["armure_possedee","Armure possédée"],["champions_ombres","Champions des ombres"],["source_ombres","Source des Ombres"],["danseur_foudre","Danseur de Foudre"],["arme_carte","Créée par une arme"],["reserve","Minions en réserve"]]],
   ["por","Portée",[["cac","Corps à corps"],["distance","Distance"],["selon_arme","Selon l'arme"]]],
   ["el","Élément",[["physique","Physique"],["feu","Feu"],["glace","Glace"],["foudre","Foudre"],["tenebres","Ténèbres"],["poison","Poison"]]],
   ["meca","Mécanique",[["rage","Rage"],["brulure","Brûlure"],["block","Block"],["soin","Soin, PV"],["papm","PA, PM"],["desarme","Désarmé"],["coince","Coincé"],["deplacement","Déplacement, poussée"],["pioche","Pioche"],["or","Or"],["invocation","Invocation"],["multi","Coups multiples"]]],
@@ -225,12 +225,13 @@ function view(it){
   } else if(it.file=="tatouages"){
     rows=row("Stats",r.stats,1)+row("Permanent",r.effet_permanent,1)+row("Déclencheur",r.declencheur,1)+row("Effet",r.effet_declenche,1)+row("Condition",r.condition,1);
   } else if(it.file=="boss"){
-    dmg=`${esc(r.pv)} PV <span>${esc(r.pa)} PA · ${esc(r.pm)} PM · +${esc(r.pv_par_heros_au_dela_de_2)} PV par héros au-delà de 2</span>`;
-    rows=row("Arme",r.arme)+row("Passif",r.passif,1)+row("Deck",r.deck.replaceAll(";"," · ").replaceAll(":"," ×"))+row("Minion",`${r.minion} ×${r.minions_depart}`)+row("Récompense",`${r.or} or, ${r.tresors} Trésors`);
+    const q=v=>esc(v||"?");
+    dmg=`${q(r.pv)} PV <span>${q(r.pa)} PA · ${q(r.pm)} PM · +${esc(r.pv_par_heros_au_dela_de_2)} PV par héros au-delà de 2</span>`;
+    rows=row("Arme",r.arme||"?")+row("Passif",r.passif||"?",1)+row("Deck",r.deck.replaceAll(";"," · ").replaceAll(":"," ×"))+row("Minion",r.minion?`${r.minion} ×${r.minions_depart}`:"aucun")+row("Récompense",`${r.or||"?"} or, ${r.tresors||"?"} Trésors`);
   } else if(it.file=="minions"){
     const [v,e]=r.attaque_degats.split(":");
     dmg=`${esc(r.pv||"?")} PV <span>${esc(r.pa)} PA · ${esc(r.pm)} PM</span>`;
-    rows=row("Attaque",`${v} ${EL[e]||e||"physique"}, ${TP[r.attaque_type]||""}, portée ${r.attaque_portee}`)+row("Gimmick",r.gimmick,1)+row("IA",r.ia,1)+row("Boss",r.boss=="reserve"?"aucun (en réserve)":r.boss);
+    rows=row("Attaque",v=="0"?"aucun dégât (voir le gimmick)":`${v} ${EL[e]||e||"physique"}, ${TP[r.attaque_type]||""}, portée ${r.attaque_portee}`)+row("Gimmick",r.gimmick,1)+row("IA",r.ia,1)+row("Boss",r.boss=="reserve"?"aucun (en réserve)":r.boss);
   } else if(it.file=="cases"){
     rows=row("Moment",{debut_tour:"au début du tour d'une entité sur la case",debut_tour_avant_block:"au début du tour, avant que le block disparaisse",sur_la_case:"tant qu'on est sur la case"}[r.moment]||r.moment)+row("Effet",r.effets,1);
   }

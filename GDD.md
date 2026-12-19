@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7 : **4 nouveaux boss** (Armure possédée, Champions des ombres, Source des Ombres, Danseur de Foudre), leurs 16 cartes et 3 minions (§4). Stats encore à fixer (« ? »).
 > v0.6.9 : cases spéciales confirmées (permanentes, Rune de Ténèbres tue aussi le boss, Piège résolu **avant** que le block disparaisse, étape 1 bis §5) ; Bandit et Gredin à 1 PV, or du Gredin précisé (§4) ; CaC / Distance indépendant de la portée (§3).
 > v0.6.8 : héros à **+2 PM** par tour (§5) ; **cases spéciales** (pièges, runes, Endroit Perché, §3) ; attaques **CaC / Distance** (§3, §6), Chasseur reformulé (§11) ; **minions en réserve** Bandit et Gredin (§4).
 > v0.6.7 : confirmations (carte mortelle sûre ou possible, réaction remplacée) et Slash bonus des Dagues précisés (§6, §7, §8).
@@ -167,18 +168,22 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 - **PV, PA, PM** propres (PA et PM gagnés à chaque tour, à la place des +3 PA / +2 PM des héros), **FOR 0, DEX 0**, ni équipement ni tatouage.
 - Une **arme propre**, fixe pour toute la partie ; ses Slash l'utilisent comme pour un héros.
 - Un **passif** propre.
-- **Minions au départ** : 4 pour l'instant, placés sur le plateau au début du combat.
+- **Minions au départ** : nombre propre à chaque boss (colonne `minions_depart`), placés sur le plateau au début du combat.
 - **Récompense** : un montant d'**or** (versé à chaque héros) et un nombre de **Trésors** (le choix commun, §12).
 - **Deck de 15 cartes** : Slash ×4, Défense ×4 et **7 cartes propres**, qui n'apparaissent jamais en Trésor. Mêmes règles de tour que les héros (pioche 5, main max 10).
 - **Nombre de héros** : stats de base pour 1 ou 2 héros ; **+15 PV** (et PV max) par héros au-delà de 2.
 - Données : `data/boss.csv` (stats, deck) ; armes dans `weapons.csv` (`reserve_boss = true`) ; cartes dans `cards.csv` (`source = boss:<id>`).
 
-### Liste des boss (v0.5)
+### Liste des boss (v0.7)
 | Boss | PV | PA | PM | Arme | Passif | Or | Trésors |
 |---|---|---|---|---|---|---|---|
 | Le Liche | 30 | 4 | 2 | 5 Ténèbres, portée 1-4 | Feu subi ×2 | 30 | 4 |
 | Démon Tørüs | 40 | 3 | 2 | 5 physique, portée 1, balayage | Glace subie ×2 | 30 | 3 |
 | Grand Mage des Archives | 30 | 3 | 4 | 4 feu, portée 1-5 en ligne droite, gerbe | Ténèbres subies ×2 | 40 | 3 |
+| Armure possédée | ? | ? | ? | ? | ? | ? | ? |
+| Champions des ombres | 30 (réserve commune) | 2 par Champion | 3 par Champion | ? | ? | ? | ? |
+| Source des Ombres | ? | ? | ? | ? | ? | ? | ? |
+| Danseur de Foudre | ? | ? | ? | ? (corps à corps) | ? | ? | ? |
 
 **Le Liche** : 5 Slash (4 + 1 propre), 4 Défense, Reconstruction, Invocation ×3, Vampirisme, Pourriture.
 - **Reconstruction** (COMPÉTENCE, 2 PA, soi) : +4 PV.
@@ -202,6 +207,46 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 - **ZAAAP** (COMPÉTENCE, 2 PA, soi) : +3 PM.
 - **Origami** (COMPÉTENCE, 1 PA, portée 1) : invoque un minion sur une case libre adjacente. Impossible à jouer sans case libre.
 
+**Armure possédée** : 4 Slash, 4 Défense, Embrochage ×2, Balayage, Pique de Glace, Javelot de Givre, Pousser, Permafrost. 5 Soldats des Ombres au départ.
+- **Embrochage** (ATTAQUE, 2 PA, portée 1-3 en ligne droite) : dégâts de l'arme ; case ciblée + 2 cases derrière (comme le Papyrus du Tonnerre).
+- **Balayage** (ATTAQUE, 2 PA, portée 1) : dégâts de l'arme +3 ; case ciblée et ses 2 voisines latérales.
+- **Pique de Glace** : la carte du Grand Mage.
+- **Javelot de Givre** (ATTAQUE, 2 PA, portée 1-10 en ligne droite) : dégâts de l'arme, puis pousse la cible de 3 cases.
+- **Pousser** : la carte Trésor.
+- **Permafrost** (COMPÉTENCE, 2 PA, soi) : +10 block de glace.
+
+**Champions des ombres** : un boss à **4 corps**, sans minion.
+- Chaque Champion joue **son propre tour** (2 PA, 3 PM) ; sa place dans l'ordre d'initiative est tirée au hasard, comme un héros.
+- **Un seul deck de 15 cartes** partagé : une pioche commune, une main par Champion. États et block **individuels**.
+- **PV partagés** : une réserve commune de 30 PV (+15 par héros au-delà de 2). Les dégâts subis par n'importe quel Champion la diminuent.
+- Si la réserve est **inférieure au nombre de Champions en vie**, le **dernier Champion à avoir subi des dégâts** meurt (règle revérifiée après chaque mort).
+- Deck : 4 Slash, 4 Défense, Pousser, Cri de Guerre, Harpon, Cri de Courage, Coup de Bouclier, Sprint ×2.
+- **Cri de Guerre** (COMPÉTENCE, 2 PA, soi) : tous les Champions en vie, lanceur compris, gagnent 2 Rage.
+- **Harpon** (ATTAQUE, 1 PA, portée 1-6 en ligne droite) : 6 physique ; attire la cible de 5 cases vers le lanceur ; la cible est Coincée.
+- **Cri de Courage** (COMPÉTENCE, 2 PA, soi) : +5 PV à la réserve commune.
+- **Coup de Bouclier** (ATTAQUE, 1 PA, portée 1) : le lanceur gagne 3 block ; 3 physique.
+
+**Source des Ombres** : 4 Slash, 4 Défense, Pousser ×2, Invocation ×5. 6 Ombres au départ.
+- **Invocation** : la carte du Liche ; ici elle invoque une Ombre. Aucune limite au nombre d'Ombres (règle générale des invocations).
+
+**Danseur de Foudre** : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Death Drop, Flamenco, Kathak Spins, Break Dance. 3 Dynamos Musicales au départ.
+- **Tango** (ATTAQUE, 0 PA + 2 PM, soi) : déplacement de 4 cases (chemin libre, pas forcément en ligne droite) ; chaque entité traversée subit les dégâts de l'arme. Corps à corps.
+- **Mosh-Pit** (ATTAQUE, 1 PA + 4 PM, soi) : 2 physique, 4 coups, sur les 8 cases autour du lanceur (comme Pique de Glace), lanceur exclu.
+- **Sega** (ATTAQUE, 1 PA + 2 PM, portée de l'arme) : 2-6 foudre, 2 coups. Corps à corps.
+- **Pirouette** (COMPÉTENCE, 0 PA + 2 PM, portée 1-6) : téléporte le lanceur sur la case ciblée, qui doit être libre. Compte comme un déplacement volontaire (Coincé l'empêche).
+- **Death Drop** (ATTAQUE, 0 PA + 4 PM, portée 5 exactement) : téléporte le lanceur sur la case ciblée, qui doit être libre ; chaque entité de la zone subit les dégâts de l'arme. Corps à corps. La zone pivote avec la direction du saut (dessin pour un saut vers le haut) :
+  ```
+  . . . C . . .
+  . . X X X . .
+  . X X X X X .
+  . . X X X . .
+  . . . X . . .
+  . . . A . . .
+  ```
+- **Flamenco** (ATTAQUE, 0 PA + 3 PM, portée 1-4) : 1 foudre, 3 coups ; zone en croix (comme le Bâton cerné d'un Rubis).
+- **Kathak Spins** (ATTAQUE, 1 PA + 3 PM, portée de l'arme) : dégâts de l'arme ; zone en croix, lanceur exclu.
+- **Break Dance** (ATTAQUE, 0 PA + 2 PM, soi) : pousse de 2 cases, en s'éloignant du lanceur, tous les personnages des 4 cases autour de lui.
+
 ### Minions
 - Contrôlés par l'**IA**, avec des stats, une attaque, un gimmick et un comportement **propres à leur boss**. Pas de deck : chaque minion a **une attaque fixe** (1 PA). PA et PM regagnés à chaque tour, comme un héros.
 - **Placement de départ** : au hasard (RNG seedé) sur des cases libres et marchables à **1-4 cases** du boss.
@@ -212,6 +257,9 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 | Le Liche | Squelette | 1 | 1 | 1 | 1 physique, portée 1 | Sa mort soigne le Liche de 1 PV. Dégâts non bloqués : Coincé | Fonce sur le héros le plus proche |
 | Démon Tørüs | Kabris | 3 | 1 | 2 | 1 physique, portée 1 | Ses dégâts (bloqués compris) poussent d'1 case | Fonce sur le héros le plus proche |
 | Grand Mage des Archives | Orizuru de Parchemin | 1 | 1 | 3 | 1 feu, portée 1-3 | Survole les trous. À sa mort : 1 feu aux entités adjacentes | Attaque le héros le plus proche, cherche à rester adjacent au héros le plus proche |
+| Armure possédée | Soldat des Ombres | 1 | 1 | 3 | 1 physique, portée 1-3 | – | Attaque le héros le plus proche dans un rayon de 5 cases ; sinon va vers le héros qui a le moins de PV |
+| Source des Ombres | Ombre | 1 | 1 | 3 | 3 physique, portée 1 | – | Protège le boss ; attaque les héros les plus proches d'elle |
+| Danseur de Foudre | Dynamo Musicale | 3 | 1 | 3 | Aucun dégât : donne 1 PM et 1 Rage à tous ses alliés (elle comprise), portée 0 | – | Reste à distance des héros ; cherche à rester à 8-10 cases du boss |
 
 - **Orizuru** : la déflagration de mort (4 cases adjacentes) touche alliés et ennemis ; elle peut tuer d'autres Orizuru, qui explosent à leur tour (**réaction en chaîne voulue**).
 ### Minions en réserve (idées, pas encore liés à un boss)
@@ -838,6 +886,7 @@ Mis de côté pour le moment.
 10. **Zones orientées à distance** : direction quand l'attaque n'est pas alignée sur un axe.
 11. **Chat** en jeu : à concevoir (déclencheur « jurer » du Serment de Pureté).
 12. **CaC / Distance** : confirmer l'étiquette de chaque arme et carte d'attaque (valeurs de départ dans les données).
+13. **Nouveaux boss (v0.7)** : PV, PA, PM, arme, passif, or et Trésors à fixer ; règles de détail en attente.
 
 ---
 

@@ -6,9 +6,9 @@ const H := preload("res://tests/combat_helper.gd")
 
 func test_counts_match_csv_files() -> void:
 	var d := H.data()
-	assert_eq(d.cards.size(), 52, "52 cartes dans cards.csv")
+	assert_eq(d.cards.size(), 68, "68 cartes dans cards.csv")
 	assert_eq(d.weapons.size(), 20, "20 armes dans weapons.csv")
-	assert_eq(d.bosses.size(), 3, "3 boss dans boss.csv")
+	assert_eq(d.bosses.size(), 7, "7 boss dans boss.csv")
 
 
 func test_base_hero() -> void:
@@ -51,7 +51,7 @@ func test_every_attack_is_melee_or_ranged() -> void:
 	for row in DataUtil.read_csv("res://data/weapons.csv"):
 		assert_has(["cac", "distance"], row["type_portee"], row["id"])
 	for row in DataUtil.read_csv("res://data/minions.csv"):
-		assert_has(["cac", "distance"], row["attaque_type"], row["id"])
+		assert_has(["cac", "distance", "aucun"], row["attaque_type"], row["id"])
 
 
 func test_special_tiles_file() -> void:
@@ -61,3 +61,15 @@ func test_special_tiles_file() -> void:
 	for row in rows:
 		assert_has(["debut_tour", "debut_tour_avant_block", "sur_la_case"], row["moment"], row["id"])
 		assert_ne(row["effets"], "", row["id"])
+
+
+func test_boss_decks_have_15_known_cards() -> void:
+	# GDD §4 : chaque boss a un deck de 15 cartes, toutes présentes dans cards.csv.
+	var d := H.data()
+	for id in d.bosses:
+		var total := 0
+		for part in String(d.bosses[id]["deck"]).split(";"):
+			var bits := part.split(":")
+			assert_true(d.cards.has(bits[0]), "%s : carte inconnue %s" % [id, bits[0]])
+			total += int(bits[1])
+		assert_eq(total, 15, id + " : 15 cartes")
