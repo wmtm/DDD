@@ -258,8 +258,10 @@ func test_rouleau_counts_rage_once() -> void:
 
 
 func test_rouleau_counts_inflicted_multiplier_once() -> void:
-	var r := _rouleau(func(h, _e): h.damage_dealt_mult["physique"] = 1.5; h.damage_dealt_mult["tenebres"] = 2.0)
+	# Le Rouleau inflige des Ténèbres (GDD v0.7.4) : seul ce multiplicateur compte.
+	var r := _rouleau(func(h, _e): h.damage_dealt_mult["physique"] = 3.0; h.damage_dealt_mult["tenebres"] = 1.5)
 	var t: int = r.on_boss.total
+	assert_eq(r.on_boss.lines[0].element, "tenebres")
 	assert_eq(t, ceili(r.on_boss.lines[0].roll * 1.5))
 	assert_eq(r.on_self.total, ceili(t / 2.0), "pas de multiplicateur infligé sur le retour")
 
@@ -280,3 +282,19 @@ func test_rouleau_cancelled_hit_costs_nothing() -> void:
 	var r := _rouleau(func(_h, e): e.boss.armed_reaction = e.data.new_card("parade"))
 	assert_true(r.on_boss.cancelled)
 	assert_eq(r.hero.hp, 25)
+
+
+# --- Nouvelles cartes Trésor (GDD v0.7.4) ---
+
+func test_acupuncture_hits_five_times() -> void:
+	var e := H.setup()
+	H.play(e, e.heroes[0], "acupuncture", e.boss)
+	assert_eq(H.events(e, "hit_resolved").size(), 5, "5 coups")
+	assert_eq(e.boss.hp, 30 - 5)
+
+
+func test_rusty_dagger_poisons() -> void:
+	var e := H.setup()
+	H.play(e, e.heroes[0], "vieux_poignard", e.boss)
+	assert_eq(e.boss.hp, 30 - 2)
+	assert_eq(e.boss.statuses.get("poison", 0), 2)

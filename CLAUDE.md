@@ -20,7 +20,7 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 - Garde le GDD à jour quand une décision est prise. Les règles marquées "(défaut)" sont modifiables.
 - **Visualiseur de cartes** : `cartes.html` affiche tout `data/` (il lit les CSV, rien n'y est recopié). Après **chaque** modification d'un CSV de `data/` (ou de `cartes.html`), republie l'artifact « Cartes du jeu » (slug `68b5f457-2864-4024-89a5-30b4261e9f13`) avec `publish_files` : `index.html` = `cartes.html`, et chaque CSV sous `data/<nom>.csv`. Si une nouvelle catégorie ou mécanique apparaît dans les données, ajoute son filtre.
 - **Simulation de combat** : `simulation.html` est une maquette jouable (2 héros contre le Liche sur une petite carte). Elle lit `data/` mais **réécrit les règles en JavaScript** : quand une règle qu'elle utilise change dans le GDD, mets-la à jour. Republie ensuite l'artifact « Simulation de combat » (slug `54b3b039-1757-4caa-8ad9-10afd10c37aa`) avec `publish_files` : `index.html` = `simulation.html`, et sous `data/` les CSV qu'elle lit (`cards`, `weapons`, `boss`, `minions`, `reglages`, `cases`).
-- **Minions en réserve** : quand on prépare un **nouveau boss**, rappelle à l'utilisateur les minions en réserve (GDD §4, `boss = reserve` dans `minions.csv` : Bandit, Gredin…) et propose-les.
+- **Minions en réserve** : quand on prépare un **nouveau boss**, rappelle à l'utilisateur les minions en réserve (GDD §4, `boss = reserve` dans `minions.csv` : Bandit…) et propose-les.
 - **Roadmap** : après chaque étape importante, mets à jour `roadmap.html` (statuts, tâches, inventaire du contenu compté dans `data/`, questions ouvertes) sans changer son style.
 
 ## Code (Phase 1)

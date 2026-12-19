@@ -23,3 +23,4 @@ arme_armure_possedee,Arme de l'Armure possédée,0,6,glace,,1-2,false,false,fals
 arme_champions_ombres,Arme des Champions des ombres,5,0,,,1,false,false,false,,,,,true,cac
 arme_source_ombres,Arme de la Source des Ombres,0,3,tenebres,,1-5,false,false,false,,,,,true,distance
 arme_danseur_foudre,Arme du Danseur de Foudre,0,1-4,foudre,,1,false,false,false,,coups_arme:2,,"1-4 foudre, deux coups. Chaque carte qui utilise l'arme frappe deux fois plus (Combo : 6 coups).",true,cac
+arme_renegat,Arme du Renégat,2,0,,,1-2,false,false,false,,,,,true,cac

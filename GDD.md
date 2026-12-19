@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grapin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
 > v0.7.3 : la carte Death Drop du Danseur de Foudre devient **Grand Allegro**.
 > v0.7.2 : règles de détail des nouveaux boss (§4) : arme de l'Armure en glace et au corps à corps, arme du Danseur à 2 coups pour toutes les cartes d'arme, pioche des Champions, Harpon, Cri de Courage, Tango, Pirouette, Death Drop, Ombre, Dynamo.
 > v0.7.1 : stats, armes, passifs et récompenses des 4 nouveaux boss (§4) ; un boss peut avoir plusieurs passifs.
@@ -187,6 +188,7 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 | Champions des ombres | 30 (réserve commune) | 2 par Champion | 3 par Champion | 5 physique, portée 1 (chaque Champion) | 4 corps, PV partagés | 20 | 5 |
 | Source des Ombres | 20 | 2 | 2 | 3 Ténèbres, portée 1-5 (distance) | Reste à plus de 5 cases des héros (IA) | 40 | 3 |
 | Danseur de Foudre | 25 | 1 | 4 | 1-4 foudre, **2 coups**, portée 1 (corps à corps) | Glace subie ×2 | 40 | 4 |
+| Le Renégat | 30 | 3 | PM restants de l'épée | 2 physique, portée 1-2 (corps à corps) | Contrôle l'épée volante ; reste à distance des héros (IA) | 40 | 4 |
 
 - Un boss peut avoir **plusieurs passifs** (séparés par `;` dans `boss.csv`).
 
@@ -255,6 +257,17 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 - **Kathak Spins** (ATTAQUE, 1 PA + 3 PM, portée de l'arme) : dégâts de l'arme ; zone en croix, lanceur exclu.
 - **Break Dance** (ATTAQUE, 0 PA + 2 PM, soi) : pousse de 2 cases, en s'éloignant du lanceur, tous les personnages des 4 cases autour de lui.
 
+**Le Renégat** : contrôle **2 personnages**, le Renégat et l'**épée volante**. 4 Gredins au départ.
+- **Épée volante** : n'a pas de PV et ne subit jamais de dégâts. Joue **juste avant** le Renégat, avec 0 PA et 4 PM ; ne pioche pas. Elle peut recevoir de la Rage et des pertes de PM, mais aucun effet qui ferait perdre des PV.
+- **PM du Renégat** : à chaque tour, il reçoit **les PM qu'il reste à l'épée** à la fin du tour de celle-ci.
+- **IA** : le Renégat reste à distance des héros.
+- Deck : 3 Slash, 4 Défense, Fendoir ×2, Tranche ×2, Percée, Protège !, Viens !, Sprint.
+- **Fendoir** (ATTAQUE, 2 PA) : l'épée volante inflige 6 dégâts, corps à corps, portée 1 depuis l'épée, en ligne ; case ciblée + 2 cases derrière (comme la Foudre du Grand Mage).
+- **Tranche** (ATTAQUE, 1 PA) : l'épée volante inflige 4 dégâts, corps à corps, portée 1 depuis l'épée ; zone en balayage.
+- **Percée** (COMPÉTENCE, 3 PA) : déplace l'épée volante de 6 cases ; chaque entité traversée subit 4 dégâts par passage.
+- **Protège !** (COMPÉTENCE, 2 PA) : si l'épée est adjacente au Renégat à la fin du tour, le Renégat gagne 10 block.
+- **Viens !** (COMPÉTENCE, 2 PA) : déplace l'épée volante de 4 cases.
+
 ### Minions
 - Contrôlés par l'**IA**, avec des stats, une attaque, un gimmick et un comportement **propres à leur boss**. Pas de deck : chaque minion a **une attaque fixe** (1 PA). PA et PM regagnés à chaque tour, comme un héros.
 - **Placement de départ** : au hasard (RNG seedé) sur des cases libres et marchables à **1-4 cases** du boss.
@@ -268,6 +281,7 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 | Armure possédée | Soldat des Ombres | 1 | 1 | 3 | 1 physique, portée 1-3 | – | Attaque le héros le plus proche dans un rayon de 5 cases ; sinon va vers le héros qui a le moins de PV |
 | Source des Ombres | Ombre | 1 | 1 | 3 | 3 physique, portée 1 | – | Protège le boss : reste à **3 cases max** de lui ; attaque les héros les plus proches d'elle |
 | Danseur de Foudre | Dynamo Musicale | 3 | 1 | 3 | Aucun dégât : donne 1 PM et 1 Rage à **tous ses alliés du plateau** (elle comprise), portée 0 | – | Reste à distance des héros ; cherche à rester à 8-10 cases du boss |
+| Le Renégat | Gredin | 1 | 1 | 2 | 1 physique, CaC, portée 1 | Chaque fois que sa cible **subit des dégâts** du Gredin (bloqués compris), elle perd **2 or** (valeur fixe, jamais sous 0) | Attaque le héros le plus proche s'il est à **3 cases** ou moins ; sinon se dirige vers le héros qui a le **moins de PV** |
 
 - **Orizuru** : la déflagration de mort (4 cases adjacentes) touche alliés et ennemis ; elle peut tuer d'autres Orizuru, qui explosent à leur tour (**réaction en chaîne voulue**).
 ### Minions en réserve (idées, pas encore liés à un boss)
@@ -276,7 +290,6 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 | Minion | PV | PA | PM | Attaque | Gimmick | Comportement IA |
 |---|---|---|---|---|---|---|
 | Bandit | 1 | 1 | 2 | 1 physique, Distance, portée 1-10 | – | Attaque le héros le plus proche ; cherche à rester à **6-9 cases** des héros |
-| Gredin | 1 | 1 | 2 | 1 physique, CaC, portée 1 | Chaque fois que sa cible **subit des dégâts** du Gredin (bloqués compris), elle perd **2 or** (valeur fixe, jamais sous 0) | Attaque le héros le plus proche s'il est à **3 cases** ou moins ; sinon se dirige vers le héros qui a le **moins de PV** |
 
 - **Invocations** (règle générale, tous personnages) : une entité invoquée **joue juste après son invocateur** ; pas de limite de nombre sur le plateau.
 
@@ -289,7 +302,7 @@ Fixes. **Destructibles** (ont des PV, subissent les dégâts comme un personnage
 | **Personnage** | héros, boss, minions, et toute future créature ou invocation qui n'est pas un obstacle |
 | **Obstacle destructible** | un obstacle qui a des PV |
 | **Entité** | tout ce qui a des PV : personnages **et** obstacles destructibles |
-| **Trésor** | une carte proposée en récompense (§12) |
+| **Trésor** | une carte proposée en récompense : carte de deck, **équipement** ou **arme** (§12) |
 
 ### Initiative
 Stat à **0 pour tout le monde**. Modifiable par équipement/arme. Égalité : tirage aléatoire. L'ordre est **fixé au début du combat**, relancé au combat suivant. Le boss joue **un seul tour** par round ; ses minions jouent juste après lui.
@@ -418,13 +431,16 @@ Toutes trouvables en Trésor ou chez le marchand. Sans élément précisé : phy
 | Parchemin - Odyssée des Enfers | 3 PA | 1-2 | Croix | 2-6 feu | 3 | Brûlure 2 aux personnages touchés | Épuisée | 60 |
 | Parchemin - Papyrus du Tonnerre | 2 PA | 2-6, ligne droite | Ligne de 3 | 1-4 foudre | 2 | Pioche 2 | Épuisée | 70 |
 | Parchemin - Conte du Blizzard | 2 PA + 1 PM | 1-4 | Croix | 1-6 glace | 2 | +6 block de glace | Épuisée | 70 |
-| Parchemin - Rouleau des Profondeurs | 0 PA | 1-3 | – | 1-12 | 1 | Subit 50 % en Ténèbres | Épuisée | 70 |
+| Parchemin - Rouleau des Profondeurs | 0 PA | 1-3 | – | 1-12 Ténèbres | 1 | Subit 50 % en Ténèbres | Épuisée | 70 |
 | Parchemin - Récit des Tempêtes | 3 PA | soi | trajet | arme | – | Déplacement de 8, dégâts de l'arme sur le trajet | Épuisée | 70 |
 | Larcin | 2 PA | 1 | case ciblée seule | arme | 1 | Vole 10 or | Épuisée | 50 |
 | Violence! | 3 PA | arme | arme | arme + FOR ×2 | 2 | – | – | 30 |
 | Mains Brûlantes | 2 PA | 1 | Cône | 3-6 feu | 1 | Brûlure 2 si PV perdus | – | 60 |
 | Sprint Électrique | 2 PA + 2 PM | soi | trajet | arme + 1-4 foudre | – | Déplacement de 6, dégâts sur le trajet | – | 60 |
 | Tromblon | 1 PA + 3 PM | 2-6, ligne droite | Gerbe | 5-8 feu | 1 | – | – | 50 |
+| Acupuncture | 1 PA | 1 | – | 1 | 5 | – | – | 20 |
+| Vieux Poignard Rouillé | 1 PA | 1 | – | 2 | 1 | Poison 2 | – | 10 |
+| Souffle Putride | 2 PA | 1 | Cône | 2 | 1 | Poison 2 à chaque entité touchée | – | 40 |
 
 Zones (A = attaquant, C = case ciblée, X = touchée) :
 ```
@@ -441,7 +457,7 @@ X X C X X          . . X X X . .             . . . . .
 - **Bombe Artisanale** : la portée 0 permet de viser sa propre case ; le lanceur est alors au centre et subit l'explosion.
 - **Odyssée des Enfers** : à la fin de la carte, Brûlure 2 posée **une seule fois** sur chaque **personnage** touché au moins une fois (dégâts bloqués compris).
 - **Papyrus du Tonnerre** : la pioche de 2 a lieu une fois, après la carte.
-- **Rouleau des Profondeurs** : le lanceur subit la moitié (arrondie au supérieur) de ce que la cible aurait subi **avant son block**, multiplicateurs compris, en Ténèbres. Coup annulé : rien. Passe par le block du lanceur, peut le tuer (avec confirmation). Le Nekololicon l'en protège.
+- **Rouleau des Profondeurs** : la cible subit 1-12 **Ténèbres** ; le lanceur subit la moitié (arrondie au supérieur) de ce que la cible aurait subi **avant son block**, multiplicateurs compris, en Ténèbres. Coup annulé : rien. Passe par le block du lanceur, peut le tuer (avec confirmation). Le Nekololicon l'en protège.
   - Formule : moitié (arrondie au supérieur) de ce que la cible subit avant son block, en Ténèbres ; puis seulement les multiplicateurs **subis** du lanceur, son block, ses PV.
   - La **Rage** et les multiplicateurs **infligés** du lanceur comptent **une seule fois**, dans le coup porté à la cible. Ex. jet 9 + 2 Rage : la cible subit 11, le lanceur 6.
   - Ce retour ne déclenche **aucune réaction** du lanceur (dégâts venant de lui-même, §7).
@@ -469,8 +485,10 @@ X X C X X          . . X X X . .             . . . . .
 | Potion Vampirique | 2 PA | 0-3 | 2-5 Ténèbres à la cible, le lanceur gagne autant de PV | Épuisée | 30 |
 | Intervention Divine | 1 PA | soi | +1 tatouage aléatoire | Perte | 30 |
 | Pousser | 1 PA | 1 | Pousse de 3 + FOR ×1 | – | 30 |
-| Attirer | 1 PA | 2-10, ligne droite, sans ligne de tir | Attire de 3 + FOR ×1 | – | 30 |
+| Grapin | 1 PA | 2-10, ligne droite, sans ligne de tir | Attire de 3 + FOR ×1 | – | 30 |
 | Venin | 1 PA | soi | +1 Poison par coup de vos attaques ce tour | – | 40 |
+| Vieille Flasque Inconnue | 1 PA | 1-5, zone en croix | 4 Poison et 4 Rage à chaque personnage de la zone, lanceur compris s'il y est | Perte | 10 |
+| Double Salto | 0 PA + 1 PM | soi | Piochez 2 cartes | – | 30 |
 
 ### Précisions
 - **Goudron Enflammé** : +2 feu sur **chaque coup** de vos cartes ATTAQUE ce tour, sur chaque cible, cartes à dégâts propres comprises. Contrairement à la Rage, il ajoute du feu même à une attaque purement physique. Crystal Coloré : +2 de plus. Cumulable. La Rage s'applique aux dégâts de l'arme ou de la carte, **pas** aux +2 feu du Goudron : avec 2 Rage, un Slash physique de 2 fait 4 physique + 2 feu.
@@ -487,7 +505,7 @@ X X C X X          . . X X X . .             . . . . .
 - **Potion Vampirique** : un seul jet de 2-5. La cible subit ce jet en Ténèbres (multiplicateurs, réactions, block). Le lanceur gagne **la valeur du jet** en PV, quoi qu'il arrive à la cible (immunité, block, réaction). Ex. : lancée sur soi avec le Nekololicon, elle soigne sans blesser. C'est une COMPÉTENCE : jouable si Désarmé, pas de Rage ni de bonus d'attaque, pas d'origine « attaque » (Parade et Barrière de Glace ne s'y déclenchent pas).
 - **Intervention Divine** : la cible acquiert un **4e tatouage** aléatoire, gardé jusqu'à sa mort.
 - **Pousser** : distance 3 + FOR ×1 (jamais sous 0), dans le sens lanceur → cible, règles normales de collision et de chute. Seuls les personnages sont poussés.
-- **Attirer** :
+- **Grapin** :
   - Distance 3 + FOR ×1 vers le lanceur. **Pas de ligne de tir** : on peut viser un personnage derrière un obstacle ou un autre personnage de la ligne.
   - Une collision contre un obstacle ou une entité sur le trajet suit les règles normales (les deux subissent les dégâts).
   - Arrivé contre le lanceur avant la fin de la distance : il s'arrête **sans collision**.
@@ -639,7 +657,7 @@ Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, ca
 
 ### Trous et chute
 - Un personnage **poussé dans un trou**, ou qui **termine un déplacement forcé sur un trou**, **chute** : il s'arrête dans le trou (le reste de la distance est perdu, pas de collision) et subit **10 dégâts physiques**, origine **chute**.
-- Exception : un effet peut autoriser à **survoler** les trous pendant un déplacement (Ailes de Vampire en déplacement volontaire, cible d'Attirer). Seule la case d'arrivée compte alors.
+- Exception : un effet peut autoriser à **survoler** les trous pendant un déplacement (Ailes de Vampire en déplacement volontaire, cible du Grapin). Seule la case d'arrivée compte alors.
 - Les dégâts de chute passent par le block. Ils ne déclenchent pas de réaction **(défaut)**.
 - S'il survit, le personnage **quitte le plateau** : il ne peut être ni ciblé ni touché, et ne bloque rien. Il **réapparaît au début de son prochain tour** (étape 0, §5) sur la dernière case où il se trouvait avant de tomber.
 - Case occupée : sur une case adjacente libre et marchable, au choix du joueur (l'IA décide). Toutes occupées : sur la case libre et marchable **la plus proche**.
@@ -844,7 +862,7 @@ Mis de côté pour le moment.
 ## 12. Récompenses, économie
 
 ### Vocabulaire
-**Trésor** = une carte proposée en récompense (fin de combat, événement...).
+**Trésor** = une carte proposée en récompense (fin de combat, événement...) : carte de deck, **équipement** ou **arme**.
 
 ### Récompense de boss
 - **Or de départ d'un héros : 0.**
