@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.6 : Percée et Viens ! déplacent l'épée d'exactement 6 et 4 cases ; la Rune de Ténèbres n'a aucun effet sur l'épée volante (§4).
 > v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
 > v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grappin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
 > v0.7.3 : la carte Death Drop du Danseur de Foudre devient **Grand Allegro**.
@@ -261,7 +262,7 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 **Le Renégat** : contrôle **2 personnages**, le Renégat et l'**épée volante**. 4 Gredins au départ.
 - **Épée volante** : n'a pas de PV et ne subit jamais de dégâts. Joue **juste avant** le Renégat, avec 0 PA et 4 PM ; ne pioche pas. Elle peut recevoir de la Rage et des pertes de PM, mais aucun effet qui ferait perdre des PV.
   - Sur le plateau, elle **occupe une case**, **bloque** les déplacements et la ligne de tir, et peut être **ciblée, poussée et Coincée** (une attaque ne lui fait rien d'autre).
-  - Les **cases spéciales** la touchent (ex. Rune de Vent : +2 PM ; Rune de Glace : −1 PM), sauf les effets qui feraient perdre des PV.
+  - Les **cases spéciales** la touchent (ex. Rune de Vent : +2 PM ; Rune de Glace : −1 PM), sauf les effets qui feraient perdre des PV. Elle ne peut pas mourir : la Rune de Ténèbres ne lui fait rien.
   - Les attaques **jouées depuis l'épée** (Fendoir, Tranche, Estoc) : portée et direction comptées **depuis l'épée** ; seule la **Rage de l'épée** s'y ajoute. La Rage du Renégat ne s'ajoute qu'à ses Slash.
   - Le combat est gagné quand le Renégat meurt ; l'épée disparaît avec lui.
 - **PM du Renégat** : à chaque tour, il reçoit **les PM qu'il reste à l'épée** à la fin du tour de celle-ci.
@@ -270,9 +271,9 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 - **Fendoir** (ATTAQUE, 2 PA) : l'épée volante inflige 6 dégâts, corps à corps, portée 1 depuis l'épée, en ligne ; case ciblée + 2 cases derrière (comme la Foudre du Grand Mage).
 - **Tranche** (ATTAQUE, 1 PA) : l'épée volante inflige 4 dégâts, corps à corps, portée 1 depuis l'épée ; zone en balayage.
 - **Estoc** (ATTAQUE, 1 PA) : l'épée volante inflige 2 dégâts, corps à corps, portée 1 depuis l'épée, puis pousse la cible de 2 cases.
-- **Percée** (COMPÉTENCE, 3 PA) : déplace l'épée volante de 6 cases **en traversant les entités** ; chaque entité traversée subit 4 dégâts par passage.
+- **Percée** (COMPÉTENCE, 3 PA) : déplace l'épée volante d'**exactement 6 cases** **en traversant les entités** ; chaque entité traversée subit 4 dégâts par passage.
 - **Protège !** (COMPÉTENCE, 2 PA) : si l'épée est adjacente au Renégat à la fin du tour, le Renégat gagne 10 block.
-- **Viens !** (COMPÉTENCE, 2 PA) : déplace l'épée volante de 4 cases ; il lui faut un **chemin libre**.
+- **Viens !** (COMPÉTENCE, 2 PA) : déplace l'épée volante d'**exactement 4 cases** ; il lui faut un **chemin libre**.
 
 ### Minions
 - Contrôlés par l'**IA**, avec des stats, une attaque, un gimmick et un comportement **propres à leur boss**. Pas de deck : chaque minion a **une attaque fixe** (1 PA). PA et PM regagnés à chaque tour, comme un héros.
