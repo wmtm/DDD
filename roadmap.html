@@ -113,7 +113,7 @@ footer{padding:20px max(5vw,16px) 36px;color:var(--dim);font-size:14px}
 <ol id="open"></ol>
 </div>
 </section>
-<footer><div class="wrap">D'après le GDD v0.7.1. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
+<footer><div class="wrap">D'après le GDD v0.7.2. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
 
 <script>
 {
@@ -133,7 +133,7 @@ const P=[
 {n:6,t:"Donjon et économie",s:"",l:"Règles en partie",pc:20,i:[
 ["y","Récompenses et Trésors"],["y","Prix du marchand"],["","Salles et génération du donjon"],["","Événements spéciaux"],["","Score de fin de partie"]]},
 {n:7,t:"Contenu",s:"",l:"Bien avancé",pc:50,i:[
-["y","Armes, cartes, équipements, tatouages"],["y","7 boss et leurs minions définis (quelques règles à préciser)"],["","Héros différents les uns des autres"],["","Autres boss et cartes (en cours), événements"],["","Sprites, sons (dont le Colon irritable)"]]},
+["y","Armes, cartes, équipements, tatouages"],["y","7 boss et leurs minions définis"],["","Héros différents les uns des autres"],["","Autres boss et cartes (en cours), événements"],["","Sprites, sons (dont le Colon irritable)"]]},
 {n:8,t:"Multijoueur en ligne",s:"",l:"En dernier",pc:0,i:[
 ["","Serveur réutilisant le moteur"],["","Chat (et le Serment de Pureté)"]]}
 ];
@@ -144,7 +144,7 @@ document.getElementById("cards").innerHTML=P.map(p=>`<article class="card ${cls(
 const C=[["Cartes",68],["Tatouages",35],["Armes",20],["Équipements",19],["Boss",7],["Minions",8],["Cases spéciales",10],["Insultes",14]];
 const mx=Math.max(...C.map(c=>c[1]));
 document.getElementById("inv").innerHTML=C.map(([a,n])=>`<div class="row"><span>${esc(a)}</span><div class="track"><div class="fill" style="width:${n/mx*100}%"></div></div><div class="n">${n}</div></div>`).join("");
-const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Zones à distance","direction d'une zone visée en biais"],["Chat","à concevoir"],["CaC ou Distance","confirmer l'étiquette de chaque arme et attaque"],["Nouveaux boss","élément Eau, arme à 2 coups, pioche des Champions…"]];
+const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Zones à distance","direction d'une zone visée en biais"],["Chat","à concevoir"],["CaC ou Distance","confirmer l'étiquette de chaque arme et attaque"]];
 document.getElementById("open").innerHTML=O.map(([a,b])=>`<li><b>${esc(a)}</b> <em>— ${esc(b)}</em></li>`).join("");
 addEventListener("claude:export",e=>e.detail.setRows("#cards",P.flatMap(p=>p.i.map(([k,x])=>({Phase:p.n+" "+p.t,Statut:p.l,Tâche:x,Fait:k==="y"?"oui":k==="p"?"en cours":"non"})))));
 }
