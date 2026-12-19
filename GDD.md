@@ -5,6 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.3 : la carte Death Drop du Danseur de Foudre devient **Grand Allegro**.
 > v0.7.2 : règles de détail des nouveaux boss (§4) : arme de l'Armure en glace et au corps à corps, arme du Danseur à 2 coups pour toutes les cartes d'arme, pioche des Champions, Harpon, Cri de Courage, Tango, Pirouette, Death Drop, Ombre, Dynamo.
 > v0.7.1 : stats, armes, passifs et récompenses des 4 nouveaux boss (§4) ; un boss peut avoir plusieurs passifs.
 > v0.7 : **4 nouveaux boss** (Armure possédée, Champions des ombres, Source des Ombres, Danseur de Foudre), leurs 16 cartes et 3 minions (§4). Stats encore à fixer (« ? »).
@@ -234,14 +235,14 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 **Source des Ombres** : 4 Slash, 4 Défense, Pousser ×2, Invocation ×5. 6 Ombres au départ.
 - **Invocation** : la carte du Liche ; ici elle invoque une Ombre. Aucune limite au nombre d'Ombres (règle générale des invocations).
 
-**Danseur de Foudre** : son arme frappe **2 coups** : chaque carte qui utilise l'arme double ses coups (Slash : 2, Combo : 6 ; Tango, Death Drop et Kathak Spins : 2 coups par entité touchée).
+**Danseur de Foudre** : son arme frappe **2 coups** : chaque carte qui utilise l'arme double ses coups (Slash : 2, Combo : 6 ; Tango, Grand Allegro et Kathak Spins : 2 coups par entité touchée).
 
-Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Death Drop, Flamenco, Kathak Spins, Break Dance. 3 Dynamos Musicales au départ.
+Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Flamenco, Kathak Spins, Break Dance. 3 Dynamos Musicales au départ.
 - **Tango** (ATTAQUE, 0 PA + 2 PM, soi) : déplacement d'**exactement 4 cases** (pas forcément en ligne droite), en **traversant les personnages** comme Récit des Tempêtes ; chaque entité traversée subit les dégâts de l'arme. Corps à corps.
 - **Mosh-Pit** (ATTAQUE, 1 PA + 4 PM, soi) : 2 physique, 4 coups, sur les 8 cases autour du lanceur (comme Pique de Glace), lanceur exclu.
 - **Sega** (ATTAQUE, 1 PA + 2 PM, portée de l'arme) : 2-6 foudre, 2 coups. Corps à corps.
 - **Pirouette** (COMPÉTENCE, 0 PA + 2 PM, portée 1-6) : téléporte le lanceur sur la case ciblée, qui doit être libre. Pas besoin de ligne de tir. Compte comme un déplacement volontaire (Coincé l'empêche).
-- **Death Drop** (ATTAQUE, 0 PA + 4 PM, portée 5 exactement, **ligne droite**) : téléporte le lanceur sur la case ciblée, qui doit être libre (pas besoin de ligne de tir) ; chaque entité de la zone subit les dégâts de l'arme. Corps à corps. La zone est le losange **entre** le départ et l'arrivée ; le Danseur n'est pas touché. Elle pivote avec la direction du saut (dessin pour un saut vers le haut) :
+- **Grand Allegro** (ATTAQUE, 0 PA + 4 PM, portée 5 exactement, **ligne droite**) : téléporte le lanceur sur la case ciblée, qui doit être libre (pas besoin de ligne de tir) ; chaque entité de la zone subit les dégâts de l'arme. Corps à corps. La zone est le losange **entre** le départ et l'arrivée ; le Danseur n'est pas touché. Elle pivote avec la direction du saut (dessin pour un saut vers le haut) :
   ```
   . . . C . . .
   . . X X X . .
