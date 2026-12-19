@@ -27,7 +27,7 @@ tromblon,Tromblon,ATTAQUE,1,3,2-6,true,case,5-8:feu,,,false,false,false,0,tresor
 rage,Rage,COMPETENCE,1,0,SOI,false,soi,,,etat:rage:2,false,false,false,0,tresor,,,30,Gagnez 2 Rage.,,,,,,,
 goudron_enflamme,Goudron Enflammé,COMPETENCE,1,0,SOI,false,soi,,,ce_tour:bonus_par_coup_attaques:2:feu,false,false,false,0,tresor,,,20,"Ce tour, chaque coup de vos attaques inflige +2 dégâts de feu.",,,,,,,
 fumee_bouteille,Fumée en bouteille,COMPETENCE,2,0,SOI,false,soi,,,brouillard_invisibilite:duree_tours_lanceur:3,false,true,false,0,tresor,,,10,Crée un brouillard autour de vous : les entités qui s'y trouvent sont invisibles. Se dissipe au début de votre 3e tour suivant.,,,,,"-3,0;-2,-1;-2,0;-2,1;-1,-2;-1,-1;-1,0;-1,1;-1,2;0,-3;0,-2;0,-1;0,0;0,1;0,2;0,3;1,-2;1,-1;1,0;1,1;1,2;2,-1;2,0;2,1;3,0",,
-nouvelle_arme,Nouvelle Arme!,COMPETENCE,,,,false,,,,a_la_reception:remplace_arme_aleatoire;jamais_chez_marchand,false,true,false,0,tresor,,,0,Quand vous recevez cette carte : perdez-la et remplacez votre arme par une autre arme au hasard.,,,,,,,
+nouvelle_arme,Nouvelle Arme!,COMPETENCE,,,,false,,,,a_la_reception:choix_entre_armes_aleatoires:2;jamais_chez_marchand,false,true,false,0,tresor,,,0,"Quand vous recevez cette carte : perdez-la, puis choisissez 1 arme parmi 2 tirées au hasard. Elle remplace votre arme.",,,,,,,
 pillage,Pillage!,COMPETENCE,,,,false,,,,a_la_reception:tresors_prives:2;jamais_chez_marchand,false,true,false,0,tresor,,,0,"Quand vous recevez cette carte : perdez-la et recevez 2 Trésors aléatoires, pour vous seul.",,,,,,,
 potion_vitalisante,Potion Vitalisante,COMPETENCE,1,0,0-1,false,entite,,,soin:3,false,false,true,0,tresor,,,20,La cible gagne 3 PV.,,,,,,,
 potion_revigorante,Potion Revigorante,COMPETENCE,1,0,0-1,false,entite,,,gain_pm:1;soin:4,false,false,true,0,tresor,,,30,La cible gagne 1 PM et 4 PV.,,,,,,,
@@ -35,7 +35,7 @@ potion_tonifiante,Potion Tonifiante,COMPETENCE,2,0,0-1,false,entite,,,gain_block
 potion_vampirique,Potion Vampirique,COMPETENCE,2,0,0-3,false,entite,2-5:tenebres,,soin_lanceur:valeur_du_jet,false,false,true,0,tresor,,,30,La cible subit 2-5 dégâts de Ténèbres. Vous gagnez autant de PV.,,,,,,,
 intervention_divine,Intervention Divine,COMPETENCE,1,0,SOI,false,soi,,,gain_tatouage_aleatoire:1,false,true,false,0,tresor,,,30,"Recevez un nouveau tatouage aléatoire, en plus des vôtres.",,,,,,,
 pousser,Pousser,COMPETENCE,1,0,1,false,personnage,,FOR:1,poussee:3,false,false,false,0,tresor,,,30,Poussez la cible de 3 cases (+FOR).,,,,,,,
-grapin,Grapin,COMPETENCE,1,0,2-10,true,personnage,,FOR:1,attraction:3;ignore_ligne_de_tir;cible_survole_trous,false,false,false,0,tresor,,,30,Attirez la cible de 3 cases vers vous (+FOR). Ignore la ligne de tir.,,,,,,,
+grappin,Grappin,COMPETENCE,1,0,2-10,true,personnage,,FOR:1,attraction:3;ignore_ligne_de_tir;cible_survole_trous,false,false,false,0,tresor,,,30,Attirez la cible de 3 cases vers vous (+FOR). Ignore la ligne de tir.,,,,,,,
 venin,Venin,COMPETENCE,1,0,SOI,false,soi,,,ce_tour:etat_par_coup_attaques:poison:1,false,false,false,0,tresor,,,40,"Ce tour, chaque coup de vos attaques qui touche un personnage inflige +1 Poison.",,,,,,,
 reconstruction,Reconstruction,COMPETENCE,2,0,SOI,false,soi,,,soin:4,false,false,false,0,boss:liche,,,,Vous soigne de 4 PV.,,,,,,,
 invocation,Invocation,COMPETENCE,1,0,1,false,case_libre,,,invoque_minion:1,false,false,false,0,boss:liche,,,,Invoque un minion sur une case libre adjacente.,,,,,,,
@@ -74,6 +74,7 @@ souffle_putride,Souffle Putride,ATTAQUE,2,0,1,false,case,2,,etat:poison:2,false,
 double_salto,Double Salto,COMPETENCE,0,1,SOI,false,soi,,,fin_carte:pioche:2,false,false,false,0,tresor,pioche,,30,Piochez immédiatement 2 cartes.,,,,,,,
 fendoir,Fendoir,ATTAQUE,2,0,1,true,case,6,,depuis_epee_volante,false,false,false,0,boss:renegat,,,,L'épée volante inflige 6 dégâts à la case ciblée et aux 2 cases derrière.,,,,,"0,1;0,2",1,cac
 tranche,Tranche,ATTAQUE,1,0,1,false,case,4,,depuis_epee_volante,false,false,false,0,boss:renegat,,,,L'épée volante inflige 4 dégâts à la case ciblée et à ses 2 voisines latérales.,,,,,"-1,0;1,0",1,cac
-percee,Percée,COMPETENCE,3,0,SOI,false,trajet,,,deplace_epee_volante_traversant:6;degats_a_chaque_passage:4,false,false,false,0,boss:renegat,,,,Déplacez l'épée volante de 6 cases. Chaque entité traversée subit 4 dégâts par passage.,,,,,,,
+percee,Percée,COMPETENCE,3,0,SOI,false,trajet,,,deplace_epee_volante_traversant:6;degats_a_chaque_passage:4,false,false,false,0,boss:renegat,,,,Déplacez l'épée volante de 6 cases en traversant les entités. Chaque entité traversée subit 4 dégâts par passage.,,,,,,,
 protege,Protège !,COMPETENCE,2,0,SOI,false,soi,,,fin_tour_si_epee_adjacente:gain_block:10,false,false,false,0,boss:renegat,block,,,"Si l'épée volante est adjacente au Renégat à la fin du tour, le Renégat gagne 10 block.",,,,,,,
-viens,Viens !,COMPETENCE,2,0,SOI,false,trajet,,,deplace_epee_volante:4,false,false,false,0,boss:renegat,,,,Déplacez l'épée volante de 4 cases.,,,,,,,
+viens,Viens !,COMPETENCE,2,0,SOI,false,trajet,,,deplace_epee_volante:4,false,false,false,0,boss:renegat,,,,Déplacez l'épée volante de 4 cases (chemin libre).,,,,,,,
+estoc,Estoc,ATTAQUE,1,0,1,false,case,2,,depuis_epee_volante;poussee:2,false,false,false,0,boss:renegat,,,,L'épée volante inflige 2 dégâts et pousse la cible de 2 cases.,,,,,AUCUNE,1,cac

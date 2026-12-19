@@ -6,7 +6,7 @@ const H := preload("res://tests/combat_helper.gd")
 
 func test_counts_match_csv_files() -> void:
 	var d := H.data()
-	assert_eq(d.cards.size(), 78, "78 cartes dans cards.csv")
+	assert_eq(d.cards.size(), 79, "79 cartes dans cards.csv")
 	assert_eq(d.weapons.size(), 25, "25 armes dans weapons.csv")
 	assert_eq(d.bosses.size(), 8, "8 boss dans boss.csv")
 
@@ -39,7 +39,7 @@ func test_base_deck_is_playable_in_phase_1() -> void:
 
 
 func test_board_cards_are_refused_with_a_reason() -> void:
-	for id in ["pousser", "grapin", "invocation", "charge", "recit_tempetes", "plaquage"]:
+	for id in ["pousser", "grappin", "invocation", "charge", "recit_tempetes", "plaquage"]:
 		assert_ne(H.data().cards[id].unsupported_reason, "", id + " a besoin du plateau")
 
 

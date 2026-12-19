@@ -6,4 +6,4 @@ armure_possedee,Armure possédée,30,2,2,40,4,5,15,arme_armure_possedee,mult_sub
 champions_ombres,Champions des ombres,30,2,3,20,5,0,15,arme_champions_ombres,champions:4;pv_partages;pioche_par_tour:3,slash:4;defense:4;pousser:1;cri_guerre:1;harpon:1;cri_courage:1;coup_bouclier:1;sprint:2,
 source_ombres,Source des Ombres,20,2,2,40,3,6,15,arme_source_ombres,ia:reste_a_distance_heros_plus_de:5,slash:4;defense:4;pousser:2;invocation:5,ombre
 danseur_foudre,Danseur de Foudre,25,1,4,40,4,3,15,arme_danseur_foudre,mult_subi:glace:2,slash:4;defense:3;tango:1;mosh_pit:1;sega:1;pirouette:1;grand_allegro:1;flamenco:1;kathak_spins:1;break_dance:1,dynamo_musicale
-renegat,Le Renégat,30,3,0,40,4,4,15,arme_renegat,personnage_lie:epee_volante;pm_par_tour:pm_restants_epee_volante;ia:reste_loin_heros,slash:3;defense:4;fendoir:2;tranche:2;percee:1;protege:1;viens:1;sprint:1,gredin
+renegat,Le Renégat,30,3,0,40,4,4,15,arme_renegat,personnage_lie:epee_volante;pm_par_tour:pm_restants_epee_volante;ia:reste_loin_heros,slash:3;defense:3;fendoir:2;tranche:2;estoc:1;percee:1;protege:1;viens:1;sprint:1,gredin

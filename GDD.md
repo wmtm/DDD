@@ -5,7 +5,8 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
-> v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grapin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
+> v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
+> v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grappin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
 > v0.7.3 : la carte Death Drop du Danseur de Foudre devient **Grand Allegro**.
 > v0.7.2 : règles de détail des nouveaux boss (§4) : arme de l'Armure en glace et au corps à corps, arme du Danseur à 2 coups pour toutes les cartes d'arme, pioche des Champions, Harpon, Cri de Courage, Tango, Pirouette, Death Drop, Ombre, Dynamo.
 > v0.7.1 : stats, armes, passifs et récompenses des 4 nouveaux boss (§4) ; un boss peut avoir plusieurs passifs.
@@ -259,14 +260,19 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 
 **Le Renégat** : contrôle **2 personnages**, le Renégat et l'**épée volante**. 4 Gredins au départ.
 - **Épée volante** : n'a pas de PV et ne subit jamais de dégâts. Joue **juste avant** le Renégat, avec 0 PA et 4 PM ; ne pioche pas. Elle peut recevoir de la Rage et des pertes de PM, mais aucun effet qui ferait perdre des PV.
+  - Sur le plateau, elle **occupe une case**, **bloque** les déplacements et la ligne de tir, et peut être **ciblée, poussée et Coincée** (une attaque ne lui fait rien d'autre).
+  - Les **cases spéciales** la touchent (ex. Rune de Vent : +2 PM ; Rune de Glace : −1 PM), sauf les effets qui feraient perdre des PV.
+  - Les attaques **jouées depuis l'épée** (Fendoir, Tranche, Estoc) : portée et direction comptées **depuis l'épée** ; seule la **Rage de l'épée** s'y ajoute. La Rage du Renégat ne s'ajoute qu'à ses Slash.
+  - Le combat est gagné quand le Renégat meurt ; l'épée disparaît avec lui.
 - **PM du Renégat** : à chaque tour, il reçoit **les PM qu'il reste à l'épée** à la fin du tour de celle-ci.
 - **IA** : le Renégat reste à distance des héros.
-- Deck : 3 Slash, 4 Défense, Fendoir ×2, Tranche ×2, Percée, Protège !, Viens !, Sprint.
+- Deck : 3 Slash, 3 Défense, Fendoir ×2, Tranche ×2, Estoc, Percée, Protège !, Viens !, Sprint.
 - **Fendoir** (ATTAQUE, 2 PA) : l'épée volante inflige 6 dégâts, corps à corps, portée 1 depuis l'épée, en ligne ; case ciblée + 2 cases derrière (comme la Foudre du Grand Mage).
 - **Tranche** (ATTAQUE, 1 PA) : l'épée volante inflige 4 dégâts, corps à corps, portée 1 depuis l'épée ; zone en balayage.
-- **Percée** (COMPÉTENCE, 3 PA) : déplace l'épée volante de 6 cases ; chaque entité traversée subit 4 dégâts par passage.
+- **Estoc** (ATTAQUE, 1 PA) : l'épée volante inflige 2 dégâts, corps à corps, portée 1 depuis l'épée, puis pousse la cible de 2 cases.
+- **Percée** (COMPÉTENCE, 3 PA) : déplace l'épée volante de 6 cases **en traversant les entités** ; chaque entité traversée subit 4 dégâts par passage.
 - **Protège !** (COMPÉTENCE, 2 PA) : si l'épée est adjacente au Renégat à la fin du tour, le Renégat gagne 10 block.
-- **Viens !** (COMPÉTENCE, 2 PA) : déplace l'épée volante de 4 cases.
+- **Viens !** (COMPÉTENCE, 2 PA) : déplace l'épée volante de 4 cases ; il lui faut un **chemin libre**.
 
 ### Minions
 - Contrôlés par l'**IA**, avec des stats, une attaque, un gimmick et un comportement **propres à leur boss**. Pas de deck : chaque minion a **une attaque fixe** (1 PA). PA et PM regagnés à chaque tour, comme un héros.
@@ -440,7 +446,7 @@ Toutes trouvables en Trésor ou chez le marchand. Sans élément précisé : phy
 | Tromblon | 1 PA + 3 PM | 2-6, ligne droite | Gerbe | 5-8 feu | 1 | – | – | 50 |
 | Acupuncture | 1 PA | 1 | – | 1 | 5 | – | – | 20 |
 | Vieux Poignard Rouillé | 1 PA | 1 | – | 2 | 1 | Poison 2 | – | 10 |
-| Souffle Putride | 2 PA | 1 | Cône | 2 | 1 | Poison 2 à chaque entité touchée | – | 40 |
+| Souffle Putride | 2 PA | 1 | Cône | 2 | 1 | Poison 2 à chaque personnage touché, même si le block absorbe tout | – | 40 |
 
 Zones (A = attaquant, C = case ciblée, X = touchée) :
 ```
@@ -477,7 +483,7 @@ X X C X X          . . X X X . .             . . . . .
 | Rage | 1 PA | soi | +2 Rage | – | 30 |
 | Goudron Enflammé | 1 PA | soi | +2 feu sur chaque coup de vos attaques ce tour | – | 20 |
 | Fumée en bouteille | 2 PA | soi | Brouillard en losange de rayon 3 : rend invisible | Perte | 10 |
-| Nouvelle Arme! | – | – | À la réception : remplace votre arme | Perte | 0 |
+| Nouvelle Arme! | – | – | À la réception : choix entre 2 armes au hasard, qui remplace votre arme | Perte | 0 |
 | Pillage! | – | – | À la réception : 2 Trésors privés | Perte | 0 |
 | Potion Vitalisante | 1 PA | 0-1 | +3 PV | Épuisée | 20 |
 | Potion Revigorante | 1 PA | 0-1 | +1 PM, +4 PV | Épuisée | 30 |
@@ -485,9 +491,9 @@ X X C X X          . . X X X . .             . . . . .
 | Potion Vampirique | 2 PA | 0-3 | 2-5 Ténèbres à la cible, le lanceur gagne autant de PV | Épuisée | 30 |
 | Intervention Divine | 1 PA | soi | +1 tatouage aléatoire | Perte | 30 |
 | Pousser | 1 PA | 1 | Pousse de 3 + FOR ×1 | – | 30 |
-| Grapin | 1 PA | 2-10, ligne droite, sans ligne de tir | Attire de 3 + FOR ×1 | – | 30 |
+| Grappin | 1 PA | 2-10, ligne droite, sans ligne de tir | Attire de 3 + FOR ×1 | – | 30 |
 | Venin | 1 PA | soi | +1 Poison par coup de vos attaques ce tour | – | 40 |
-| Vieille Flasque Inconnue | 1 PA | 1-5, zone en croix | 4 Poison et 4 Rage à chaque personnage de la zone, lanceur compris s'il y est | Perte | 10 |
+| Vieille Flasque Inconnue | 1 PA | 1-5, zone en croix | 4 Poison et 4 Rage à chaque personnage de la zone (héros, boss, minions), lanceur compris **seulement s'il est dans la croix** | Perte | 10 |
 | Double Salto | 0 PA + 1 PM | soi | Piochez 2 cartes | – | 30 |
 
 ### Précisions
@@ -498,14 +504,14 @@ X X C X X          . . X X X . .             . . . . .
   - Une entité invisible ne peut pas être **ciblée**, n'est pas affichée chez les autres joueurs (**alliés compris**) et sa position est inconnue de l'IA. **Seul son propre joueur la voit** (silhouette en opacité réduite, sprite à fournir).
   - On peut viser une case du brouillard à l'aveugle, et une zone qui la recouvre la touche. Le brouillard ne bloque pas la ligne de tir.
   - Lancé au tour N du lanceur, il se dissipe au **début de son tour N+3**. Si le lanceur meurt, on compte ses tours comme s'il jouait encore.
-- **Nouvelle Arme!** : se déclenche **à la réception** (comme Pillage!). La carte est perdue et l'arme équipée est remplacée par une arme **aléatoire** parmi toutes les autres. L'ancienne est perdue sans or. Les effets « début de combat » de la nouvelle arme s'appliqueront au combat suivant.
+- **Nouvelle Arme!** : se déclenche **à la réception** (comme Pillage!). La carte est perdue ; le héros choisit **1 arme parmi 2** tirées au hasard parmi toutes les autres, et elle remplace l'arme équipée. L'ancienne est perdue sans or. Les effets « début de combat » de la nouvelle arme s'appliqueront au combat suivant.
 - **Pillage!** : se déclenche **à la réception**. La carte est perdue et le héros reçoit **2 Trésors privés** (§12), chacun ajouté au deck ou converti en or. Ils ne peuvent pas être un Pillage!.
 - **Nouvelle Arme! et Pillage!** ne sont **jamais vendus** chez le marchand **(défaut pour Nouvelle Arme!)**.
 - **Potions (portée 0-1)** : le lanceur ou une entité adjacente, alliée ou ennemie. Soins plafonnés aux PV max. PM et block donnés hors tour : règles habituelles (§5).
 - **Potion Vampirique** : un seul jet de 2-5. La cible subit ce jet en Ténèbres (multiplicateurs, réactions, block). Le lanceur gagne **la valeur du jet** en PV, quoi qu'il arrive à la cible (immunité, block, réaction). Ex. : lancée sur soi avec le Nekololicon, elle soigne sans blesser. C'est une COMPÉTENCE : jouable si Désarmé, pas de Rage ni de bonus d'attaque, pas d'origine « attaque » (Parade et Barrière de Glace ne s'y déclenchent pas).
 - **Intervention Divine** : la cible acquiert un **4e tatouage** aléatoire, gardé jusqu'à sa mort.
 - **Pousser** : distance 3 + FOR ×1 (jamais sous 0), dans le sens lanceur → cible, règles normales de collision et de chute. Seuls les personnages sont poussés.
-- **Grapin** :
+- **Grappin** :
   - Distance 3 + FOR ×1 vers le lanceur. **Pas de ligne de tir** : on peut viser un personnage derrière un obstacle ou un autre personnage de la ligne.
   - Une collision contre un obstacle ou une entité sur le trajet suit les règles normales (les deux subissent les dégâts).
   - Arrivé contre le lanceur avant la fin de la distance : il s'arrête **sans collision**.
@@ -657,7 +663,7 @@ Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, ca
 
 ### Trous et chute
 - Un personnage **poussé dans un trou**, ou qui **termine un déplacement forcé sur un trou**, **chute** : il s'arrête dans le trou (le reste de la distance est perdu, pas de collision) et subit **10 dégâts physiques**, origine **chute**.
-- Exception : un effet peut autoriser à **survoler** les trous pendant un déplacement (Ailes de Vampire en déplacement volontaire, cible du Grapin). Seule la case d'arrivée compte alors.
+- Exception : un effet peut autoriser à **survoler** les trous pendant un déplacement (Ailes de Vampire en déplacement volontaire, cible du Grappin). Seule la case d'arrivée compte alors.
 - Les dégâts de chute passent par le block. Ils ne déclenchent pas de réaction **(défaut)**.
 - S'il survit, le personnage **quitte le plateau** : il ne peut être ni ciblé ni touché, et ne bloque rien. Il **réapparaît au début de son prochain tour** (étape 0, §5) sur la dernière case où il se trouvait avant de tomber.
 - Case occupée : sur une case adjacente libre et marchable, au choix du joueur (l'IA décide). Toutes occupées : sur la case libre et marchable **la plus proche**.
@@ -870,7 +876,8 @@ Mis de côté pour le moment.
 - Un **choix de X Trésors** (X défini par la carte boss ou l'événement). Chaque héros peut en prendre **1** (sauf modificateur), quel que soit le nombre de héros.
 - **Trésors privés** (ex. Pelle) : tirés en plus, visibles et prenables par un seul héros, hors du choix commun.
 - Chaque héros marque sa carte dans **sa couleur** (rouge, bleu, jaune, vert, mauve, dans l'ordre des joueurs). Il peut changer sa sélection tant que le choix n'est pas validé. Le choix est validé quand tous ont choisi. Les Trésors non pris sont défaussés.
-- Pour chaque Trésor obtenu : **ajout au deck** (ou équipement, §11) ou **conversion en or** à sa valeur. L'or de cette conversion va **uniquement** au héros qui a décidé.
+- Pour chaque Trésor obtenu : **ajout au deck** (ou équipement, §11) ou **conversion en or** à sa valeur.
+- **Arme** prise en Trésor : elle **remplace** l'arme du héros ; l'ancienne est perdue sans or (comme Nouvelle Arme!). L'or de cette conversion va **uniquement** au héros qui a décidé.
 - **Conflit** sur un même Trésor, départage dans l'ordre : le moins de **PV** (à la fin du combat), puis le moins d'**or**, puis la plus forte **initiative** du combat précédent. Le perdant choisit parmi les Trésors restants, ou repart sans rien. Hors combat, on compare les PV du moment.
 
 ### Marchand
