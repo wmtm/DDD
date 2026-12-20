@@ -111,13 +111,16 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - Obstacle destructible : **10 PV** **(défaut)**, réglable dans la légende (colonne `valeur`). On pourra ajouter d'autres symboles pour des obstacles plus ou moins solides.
 
 ### Hauteurs
-Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans_degats`, `hauteur_cac_ecart_max`).
+Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans_degats`, `hauteur_chute_base`, `hauteur_cac_ecart_max`, `hauteur_ligne_tir_ecart_max`).
 - **Monter** : on peut monter d'**1 niveau** au maximum d'une case à sa voisine. Plus haut, c'est une paroi : on ne passe pas.
 - **Descendre** : autant de niveaux qu'on veut. **1 niveau** : rien. **2 niveaux ou plus** : **dégâts de chute de hauteur** = `3` + 1 par niveau au-delà de 2 (2 niveaux : 3 ; 3 niveaux : 4 ; du niveau 4 au niveau 0 : 5). Dégâts **physiques**, origine **chute de hauteur** ; le **block** les absorbe ; ils ne déclenchent pas de réaction **(défaut)**.
 - **Coût** : monter ou descendre ne coûte **aucun PM** en plus.
 - **Corps à corps** : une attaque **CaC** ne touche que les cibles dont la hauteur diffère de **2 niveaux au plus** de celle de l'attaquant (attaquant au niveau 0 : une cible au niveau 2 est touchée, au niveau 3 non). L'écart compte dans les deux sens (vers le haut ou vers le bas) **(défaut)**. Pour une attaque CaC à zone, chaque case touchée est vérifiée de la même façon **(défaut)**.
-- **Distance** : les attaques à distance **ignorent** la hauteur (un attaquant au niveau 0 peut viser une cible au niveau 9).
-- La hauteur ne bloque **jamais** la ligne de tir ni les zones. Elle ne donne **aucun bonus** de portée ou de dégâts (c'est le rôle de l'Endroit Perché).
+- **Distance** : pas de limite propre aux attaques à distance ; seule la règle de ligne de tir ci-dessous s'applique (un attaquant au niveau 0 peut viser une cible au niveau 3, pas au niveau 4).
+- **Ligne de tir et zones** : la hauteur les bloque à partir d'un écart de **4 niveaux** (écart > 3, réglage `hauteur_ligne_tir_ecart_max`). Une case dont la hauteur diffère de celle de l'**attaquant** de plus de 3 niveaux, dans un sens ou dans l'autre **(défaut)** :
+  - sur le tracé de la ligne de tir, elle **bloque** le tir comme un obstacle ; si c'est la case ciblée, elle ne peut pas être visée **(défaut)** ;
+  - dans une zone, elle **n'est pas touchée** **(défaut)**.
+  Jusqu'à 3 niveaux d'écart, la hauteur ne bloque rien. Elle ne donne **aucun bonus** de portée ou de dégâts (c'est le rôle de l'Endroit Perché).
 - **Déplacement forcé** (poussée, Grappin, Déplacement immédiat), case par case :
   - case suivante **plus haute de 2 niveaux ou plus** que la case où se trouve le personnage : c'est une **collision**, comme contre un obstacle indestructible (§9). Le déplacement s'arrête **avant** cette case. Plus haute d'1 niveau : il passe normalement.
   - case suivante **plus basse de 2 niveaux ou plus** : le déplacement **continue**, mais il subit les **dégâts de chute de hauteur** (même formule) à chaque descente de ce genre.

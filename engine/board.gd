@@ -19,6 +19,7 @@ var climb_max := 1          # niveaux qu'on peut monter d'une case à la voisine
 var safe_drop := 1          # niveaux qu'on peut descendre sans dégâts
 var height_fall_base := 3   # dégâts de la première descente qui en fait, +1 par niveau en plus
 var melee_height_max := 2   # écart de hauteur maximal pour une attaque au corps à corps
+var sight_height_max := 3   # au-delà de cet écart avec l'attaquant, une case bloque la ligne de tir et les zones
 var _occupants: Dictionary = {}     # Vector2i -> Combatant
 var _positions: Dictionary = {}     # Combatant -> Vector2i
 
@@ -217,3 +218,9 @@ func height_fall_damage(from: Vector2i, to: Vector2i) -> int:
 ## Les attaques à distance ignorent la hauteur.
 func melee_height_ok(attacker: Vector2i, target: Vector2i) -> bool:
 	return absi(z_at(target) - z_at(attacker)) <= melee_height_max
+
+
+## La case `p` est trop haute ou trop basse par rapport à l'attaquant : elle bloque la ligne de tir
+## et n'est pas touchée par une zone (GDD §3, écart de plus de 3 niveaux).
+func height_blocks_sight(attacker: Vector2i, p: Vector2i) -> bool:
+	return absi(z_at(p) - z_at(attacker)) > sight_height_max

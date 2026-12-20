@@ -149,6 +149,7 @@ func _hills() -> Board:
 	b.safe_drop = d.setting("hauteur_descente_sans_degats")
 	b.height_fall_base = d.setting("hauteur_chute_base")
 	b.melee_height_max = d.setting("hauteur_cac_ecart_max")
+	b.sight_height_max = d.setting("hauteur_ligne_tir_ecart_max")
 	return b
 
 
@@ -186,3 +187,13 @@ func test_room_loader_reads_height_settings() -> void:
 	var b := _room()
 	assert_eq(b.climb_max, 1)
 	assert_eq(b.melee_height_max, 2)
+
+
+func test_height_blocks_sight_beyond_three_levels() -> void:
+	# GDD §3 : la hauteur bloque la ligne de tir et les zones à partir de 4 niveaux d'écart.
+	var b := Board.from_text(".....\n[hauteurs]\n03470", H.data().room_legend)
+	b.sight_height_max = H.data().setting("hauteur_ligne_tir_ecart_max")
+	assert_false(b.height_blocks_sight(Vector2i(0, 0), Vector2i(1, 0)), "0 vers 3 : rien ne bloque")
+	assert_true(b.height_blocks_sight(Vector2i(0, 0), Vector2i(2, 0)), "0 vers 4 : bloqué")
+	assert_true(b.height_blocks_sight(Vector2i(3, 0), Vector2i(4, 0)), "7 vers 0 : bloqué aussi vers le bas")
+	assert_false(b.height_blocks_sight(Vector2i(2, 0), Vector2i(3, 0)), "4 vers 7 : 3 niveaux, rien ne bloque")
