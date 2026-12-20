@@ -4,6 +4,7 @@ extends RefCounted
 ## Coordonnées : x = colonne (vers la droite), y = rangée (vers le bas), comme dans les fichiers de salle.
 
 const DIRS_4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const HEIGHTS_MARKER := "[hauteurs]"
 const DIR_NAMES := {"droite": Vector2i(1, 0), "gauche": Vector2i(-1, 0), "bas": Vector2i(0, 1), "haut": Vector2i(0, -1)}
 
 var name := ""
@@ -18,16 +19,25 @@ var _positions: Dictionary = {}     # Combatant -> Vector2i
 
 
 ## Construit un plateau depuis le texte d'une salle (voir data/salles/) et la légende
+## Après la ligne [hauteurs], une seconde grille de chiffres donne la hauteur z de chaque case (0 par défaut).
 ## (lignes de data/legende_salles.csv, indexées par symbole). `errors` reçoit les problèmes trouvés.
 static func from_text(text: String, legend: Dictionary, room_name: String = "", errors: Array[String] = []) -> Board:
 	var b := Board.new()
 	b.name = room_name
 	var rows: Array[String] = []
+	var heights: Array[String] = []
+	var in_heights := false
 	for raw in text.split("\n"):
 		var line := raw.strip_edges(false, true)
 		if line.strip_edges() == "" or line.strip_edges().begins_with("//"):
 			continue
-		rows.append(line)
+		if line.strip_edges().to_lower() == HEIGHTS_MARKER:
+			in_heights = true
+			continue
+		if in_heights:
+			heights.append(line)
+		else:
+			rows.append(line)
 	b.height = rows.size()
 	for y in rows.size():
 		var line: String = rows[y]
@@ -66,6 +76,19 @@ static func from_text(text: String, legend: Dictionary, room_name: String = "", 
 				_:
 					errors.append("Légende : type inconnu « %s » pour « %s »" % [kind, symbol])
 			b.cells[p] = c
+	# Hauteurs (optionnel) : une grille de chiffres 0 à 9 de la même forme, après la ligne [hauteurs].
+	for y in heights.size():
+		var line: String = heights[y]
+		for x in line.length():
+			var ch := line[x]
+			if ch == "-" or ch == ".":
+				continue
+			if not ch.is_valid_int():
+				errors.append("Salle %s, hauteurs, ligne %d, colonne %d : « %s » n'est pas un chiffre" % [room_name, y + 1, x + 1, ch])
+				continue
+			var p := Vector2i(x, y)
+			if b.cells.has(p):
+				b.cells[p].z = int(ch)
 	return b
 
 

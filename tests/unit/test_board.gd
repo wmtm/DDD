@@ -121,3 +121,21 @@ func test_immediate_move_tiles_parse() -> void:
 	assert_eq(b.cell(Vector2i(0, 0)).tile_effect, "deplacement_droite")
 	assert_eq(b.cell(Vector2i(3, 0)).tile_effect, "deplacement_bas")
 	assert_true(b.cell(Vector2i(1, 0)).is_walkable(), "c'est une case de sol")
+
+
+func test_heights_grid() -> void:
+	# GDD §3 : hauteurs optionnelles après la ligne [hauteurs] ; 0 par défaut.
+	var errors: Array[String] = []
+	var b := Board.from_text("...\n.#.\n[hauteurs]\n012\n3", H.data().room_legend, "t", errors)
+	assert_eq(errors, [] as Array[String])
+	assert_eq(b.height, 2, "la grille des hauteurs n'ajoute pas de rangées")
+	assert_eq(b.cell(Vector2i(0, 0)).z, 0)
+	assert_eq(b.cell(Vector2i(2, 0)).z, 2)
+	assert_eq(b.cell(Vector2i(0, 1)).z, 3)
+	assert_eq(b.cell(Vector2i(2, 1)).z, 0, "case absente de la grille des hauteurs : 0")
+
+
+func test_heights_bad_digit_is_reported() -> void:
+	var errors: Array[String] = []
+	Board.from_text("..\n[hauteurs]\n1x", H.data().room_legend, "t", errors)
+	assert_eq(errors.size(), 1)

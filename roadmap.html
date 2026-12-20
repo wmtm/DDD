@@ -52,7 +52,7 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 <nav class="map" aria-label="Phases du projet" id="map"></nav>
 <div class="next">
 <strong>Prochaine étape</strong>
-<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 116 tests automatiques réussis. Le contenu (79 cartes, 8 boss) est prêt. En cours : la Phase 2, avec la grille, le déplacement, la portée (CaC ou Distance), la poussée et les cases spéciales (pièges, runes, Endroit Perché). Elle débloquera Coincé, le recul d'Esquive, l'Invocation, le Bâton des tempêtes et la Martache.</p>
+<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 118 tests automatiques réussis. Le contenu (79 cartes, 8 boss) est prêt. En cours : la Phase 2, avec la grille, le déplacement, la portée (CaC ou Distance), la poussée et les cases spéciales (pièges, runes, Endroit Perché). Elle débloquera Coincé, le recul d'Esquive, l'Invocation, le Bâton des tempêtes et la Martache.</p>
 </div>
 </div>
 </header>
@@ -144,7 +144,7 @@ document.getElementById("cards").innerHTML=P.map(p=>`<article class="card ${cls(
 const C=[["Cartes",79],["Tatouages",35],["Armes",25],["Équipements",19],["Boss",8],["Minions",8],["Cases spéciales",14],["Salles",1],["Insultes",14]];
 const mx=Math.max(...C.map(c=>c[1]));
 document.getElementById("inv").innerHTML=C.map(([a,n])=>`<div class="row"><span>${esc(a)}</span><div class="track"><div class="fill" style="width:${n/mx*100}%"></div></div><div class="n">${n}</div></div>`).join("");
-const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Zones à distance","direction d'une zone visée en biais"],["Chat","à concevoir"],["CaC ou Distance","confirmer l'étiquette de chaque arme et attaque"]];
+const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Zones à distance","direction d'une zone visée en biais"],["Chat","à concevoir"],["CaC ou Distance","confirmer l'étiquette de chaque arme et attaque"],["Hauteurs","règles de dénivelé : monter, tirer d'en haut, tomber"]];
 document.getElementById("open").innerHTML=O.map(([a,b])=>`<li><b>${esc(a)}</b> <em>— ${esc(b)}</em></li>`).join("");
 addEventListener("claude:export",e=>e.detail.setRows("#cards",P.flatMap(p=>p.i.map(([k,x])=>({Phase:p.n+" "+p.t,Statut:p.l,Tâche:x,Fait:k==="y"?"oui":k==="p"?"en cours":"non"})))));
 }

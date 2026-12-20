@@ -54,6 +54,11 @@ input[type=number]{width:72px}
 .tiles{display:flex;flex-wrap:wrap;gap:4px}
 .t{width:42px;height:42px;border:2px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;padding:0}
 .t[aria-pressed=true]{outline:3px solid var(--ice);outline-offset:1px;border-color:var(--ink)}
+#mode{display:flex;gap:0;margin-bottom:10px}
+#mode button{flex:1;min-height:38px;background:var(--deep);border:2px solid var(--line);cursor:pointer;font-weight:700}
+#mode button[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:var(--deep)}
+.c{position:relative}
+.c .z{position:absolute;right:2px;bottom:0;font-size:calc(var(--cell)*.3);color:#ffe9a8;text-shadow:0 0 2px #000}
 #cur{margin-top:10px;font-size:14px;color:var(--dim);min-height:42px}
 #cur b{color:var(--ink)}
 #checks{list-style:none;margin:0;padding:0;font-size:15px;display:flex;flex-direction:column;gap:2px}
@@ -68,7 +73,7 @@ textarea{font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:
 <body>
 <header><div class="wrap">
 <div><h1>Éditeur de salles</h1>
-<p class="lede">Choisis une case dans la palette, puis clique ou glisse sur la grille. Clic droit : remet du sol. Chaque salle s'enregistre toute seule.</p></div>
+<p class="lede">Choisis une case dans la palette, puis clique ou glisse sur la grille. Clic droit : remet du sol (ou la hauteur 0). Chaque salle s'enregistre toute seule.</p></div>
 <div id="store" role="status"><i></i><span>Chargement…</span></div>
 </div></header>
 <main>
@@ -147,7 +152,7 @@ const GROUPS=[["Terrain",r=>["sol","mur","obstacle","trou","rien"].includes(r.ty
 
 let LEGEND=[],BYSYM={},CASES={};
 let maps=[];            // {id,nom,description,lignes:[...],maj}
-let cur=null,tool=".";
+let cur=null,tool=".",mode="cases",ztool=1;
 let db=null,online=false;
 const hist={};          // id -> {u:[],r:[]}
 
@@ -160,12 +165,18 @@ function parseCSV(text){const rows=[];let row=[],f="",q=false;
   const h=rows.shift();return rows.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??""])))}
 
 // --- Texte <-> salle ---
-function toText(m){const out=[`// ${m.nom||"Sans nom"}`];if(m.description)out.push(`// ${m.description}`);return out.concat(m.lignes).join("\n")+"\n"}
-function fromText(text){const comments=[],lignes=[];
-  for(const raw of text.split("\n")){const l=raw.replace(/\s+$/,"");if(!l.trim())continue;if(l.trim().startsWith("//")){comments.push(l.trim().slice(2).trim());continue}lignes.push(l)}
+function toText(m){const out=[`// ${m.nom||"Sans nom"}`];if(m.description)out.push(`// ${m.description}`);
+  let t=out.concat(m.lignes).join("\n")+"\n";const hs=ensureH(m);if(hs.some(l=>/[1-9]/.test(l)))t+="[hauteurs]\n"+hs.join("\n")+"\n";return t}
+// Hauteurs : une chaîne de chiffres par rangée, de la même taille que la salle (0 par défaut).
+function ensureH(m){const w=W(m);const src=Array.isArray(m.hauteurs)?m.hauteurs:[];
+  m.hauteurs=m.lignes.map((_,y)=>{const a=[...(src[y]||"")].map(c=>/[0-9]/.test(c)?c:"0").slice(0,w);while(a.length<w)a.push("0");return a.join("")});return m.hauteurs}
+const zAt=(m,x,y)=>+(ensureH(m)[y][x]);
+function fromText(text){const comments=[],lignes=[],hts=[];let inH=false;
+  for(const raw of text.split("\n")){const l=raw.replace(/\s+$/,"");if(!l.trim())continue;if(l.trim().startsWith("//")){comments.push(l.trim().slice(2).trim());continue}
+    if(l.trim().toLowerCase()==="[hauteurs]"){inH=true;continue}(inH?hts:lignes).push(l)}
   const w=Math.max(1,...lignes.map(l=>[...l].length));
   const bad=new Set();const fixed=lignes.map(l=>{const a=[...l];a.forEach(c=>{if(!BYSYM[c])bad.add(c)});while(a.length<w)a.push("-");return a.join("")});
-  return {lignes:fixed.length?fixed:["."],nom:comments[0]||"",description:comments.slice(1).join(" "),bad:[...bad]}}
+  return {lignes:fixed.length?fixed:["."],hauteurs:hts,nom:comments[0]||"",description:comments.slice(1).join(" "),bad:[...bad]}}
 const W=m=>[...m.lignes[0]||""].length,Hh=m=>m.lignes.length;
 const at=(m,x,y)=>[...m.lignes[y]][x];
 
@@ -179,7 +190,7 @@ function persist(m){m.maj=new Date().toISOString();renderList();
   clearTimeout(pending[m.id]);pending[m.id]=setTimeout(()=>write(m),600)}
 async function write(m){if(writing[m.id]){pending[m.id]=setTimeout(()=>write(m),300);return}
   writing[m.id]=true;setStore("Enregistrement…");
-  try{await db.collection("salles").doc(m.id).set({nom:m.nom,description:m.description,lignes:m.lignes,maj:m.maj});setStore("Enregistré en ligne")}
+  try{await db.collection("salles").doc(m.id).set({nom:m.nom,description:m.description,lignes:m.lignes,hauteurs:ensureH(m),maj:m.maj});setStore("Enregistré en ligne")}
   catch(e){setStore("Échec de l'enregistrement : "+(e&&e.message||e),true)}
   finally{writing[m.id]=false}}
 async function removeStored(id){if(!online){lsSave();return}
@@ -192,7 +203,7 @@ async function connect(){
   db=api;online=true;setStore("Connexion…");
   const t=setTimeout(()=>setStore("Connexion lente…"),10000);
   db.collection("salles").onSnapshot(snap=>{clearTimeout(t);
-    const remote=snap.docs.map(d=>{const v=d.data();return{id:d.id,nom:v.nom||"",description:v.description||"",lignes:Array.isArray(v.lignes)&&v.lignes.length?[...v.lignes]:["."],maj:v.maj||""}});
+    const remote=snap.docs.map(d=>{const v=d.data();return{id:d.id,nom:v.nom||"",description:v.description||"",lignes:Array.isArray(v.lignes)&&v.lignes.length?[...v.lignes]:["."],hauteurs:Array.isArray(v.hauteurs)?[...v.hauteurs]:[],maj:v.maj||""}});
     const ids=new Set(remote.map(r=>r.id));
     // Les salles faites dans ce navigateur avant la connexion sont envoyées une fois.
     if(!snap.metadata||!snap.metadata.fromCache){const local=lsLoad().filter(l=>!ids.has(l.id));if(local.length){local.forEach(l=>{remote.push(l);write(l)});try{localStorage.removeItem(LS)}catch(e){}}}
@@ -212,21 +223,34 @@ function renderList(){const ul=$("maps");ul.innerHTML="";
     b.setAttribute("aria-current",m.id===cur);const s=document.createElement("span");s.textContent=m.nom||"Sans nom";
     const sm=document.createElement("small");sm.textContent=`${W(m)}×${Hh(m)}`;b.append(s,sm);
     b.onclick=()=>{cur=m.id;renderAll()};li.append(b);ul.append(li)}}
+const zColor=z=>`hsl(${45-z*4} ${z?70:0}% ${18+z*6}%)`;
 function renderPalette(){const p=$("pal");let h="";
+  const top=`<h2>Palette</h2><div id="mode" role="group" aria-label="Que peindre"><button data-m="cases" aria-pressed="${mode==="cases"}">Cases</button><button data-m="hauteurs" aria-pressed="${mode==="hauteurs"}">Hauteurs</button></div>`;
+  if(mode==="hauteurs"){h+=`<h3>Niveau de hauteur</h3><div class="tiles">`;
+    for(let z=0;z<=9;z++)h+=`<button class="t" data-z="${z}" aria-pressed="${z===ztool}" title="Hauteur ${z}" style="background:${zColor(z)};color:#fff">${z}</button>`;
+    h+=`</div>`;p.innerHTML=top+h+`<div id="cur"></div>`;
+    p.querySelectorAll(".t").forEach(b=>b.onclick=()=>{ztool=+b.dataset.z;p.querySelectorAll(".t").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.z===ztool));showTool()});
+    bindMode();showTool();return}
   for(const[g,f]of GROUPS){const rs=LEGEND.filter(f);if(!rs.length)continue;h+=`<h3>${esc(g)}</h3><div class="tiles">`;
     for(const r of rs){const[bg,gl,fg]=look(r.symbole);h+=`<button class="t" data-s="${esc(r.symbole)}" aria-pressed="${r.symbole===tool}" title="${esc(r.symbole+"  "+r.description)}" style="background:${bg==="transparent"?"repeating-linear-gradient(45deg,#14222a 0 6px,#1f323b 6px 12px)":bg};color:${fg||"#fff"}">${esc(gl||r.symbole)}</button>`}
     h+="</div>"}
-  p.innerHTML="<h2>Palette</h2>"+h+`<div id="cur"></div>`;
+  p.innerHTML=top+h+`<div id="cur"></div>`;bindMode();
   p.querySelectorAll(".t").forEach(b=>b.onclick=()=>{tool=b.dataset.s;p.querySelectorAll(".t").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===tool));showTool()});
   showTool()}
-function showTool(){const r=BYSYM[tool];if(!r)return;let t=`Outil : <b>${esc(r.symbole)}</b> ${esc(r.description)}`;
+function bindMode(){$("fill").textContent=mode==="hauteurs"?"Tout à 0":"Tout en sol";$("pal").querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;renderPalette();renderGrid()})}
+function showTool(){if(mode==="hauteurs"){$("cur").innerHTML=`Outil : <b>hauteur ${ztool}</b>. 0 = niveau du sol. Les murs et les cases spéciales gardent leur effet, seule leur hauteur change.`;return}
+  const r=BYSYM[tool];if(!r)return;let t=`Outil : <b>${esc(r.symbole)}</b> ${esc(r.description)}`;
   if(r.type==="case"&&CASES[r.valeur])t=`Outil : <b>${esc(r.symbole)} ${esc(CASES[r.valeur].nom)}</b> : ${esc(CASES[r.valeur].description)}`;
   $("cur").innerHTML=t}
 function cellStyle(el,s){const[bg,gl,fg]=look(s);el.style.background=bg==="transparent"?"repeating-linear-gradient(45deg,#0e181e 0 4px,#14222a 4px 8px)":bg;el.style.color=fg||"#fff";el.textContent=gl;
   const r=BYSYM[s];let t=r?r.description:"Symbole inconnu";if(r&&r.type==="case"&&CASES[r.valeur])t=CASES[r.valeur].nom;el.dataset.t=t}
 function renderGrid(){const m=current(),g=$("grid");g.innerHTML="";if(!m)return;
   g.style.gridTemplateColumns=`repeat(${W(m)},var(--cell))`;
-  m.lignes.forEach((l,y)=>[...l].forEach((s,x)=>{const d=document.createElement("div");d.className="c";d.dataset.x=x;d.dataset.y=y;cellStyle(d,s);d.title=`(${x}, ${y}) ${d.dataset.t}`;g.append(d)}))}
+  m.lignes.forEach((l,y)=>[...l].forEach((s,x)=>{const d=document.createElement("div");d.className="c";d.dataset.x=x;d.dataset.y=y;drawCell(d,m,x,y);g.append(d)}))}
+function drawCell(d,m,x,y){const s=at(m,x,y),z=zAt(m,x,y);cellStyle(d,s);
+  if(mode==="hauteurs"&&s!=="-"){d.style.background=zColor(z);d.style.color="#fff";d.textContent=z;d.style.opacity=s==="_"?.45:1}
+  else{d.style.opacity=1;if(z>0&&s!=="-"){const b=document.createElement("span");b.className="z";b.textContent=z;d.append(b)}}
+  d.title=`(${x}, ${y}) ${d.dataset.t}, hauteur ${z}`}
 function renderFields(){const m=current();const dis=!m;["name","desc","w","h","fill","del","dup","undo","redo","copy","dl","apply","txt"].forEach(i=>$(i).disabled=dis);
   if(!m){$("name").value=$("desc").value=$("txt").value="";return}
   if(document.activeElement!==$("name"))$("name").value=m.nom;if(document.activeElement!==$("desc"))$("desc").value=m.description;
@@ -238,47 +262,54 @@ function renderChecks(){const m=current(),ul=$("checks");ul.innerHTML="";if(!m)r
     [`${n.H} départ${n.H>1?"s":""} de héros`+(n.H<5?" (jusqu'à 5 héros possibles)":""),n.H===0?"bad":n.H>=5?"good":""],
     [n.B===1?"1 départ de boss":`${n.B} départ de boss (il en faut 1)`,n.B===1?"good":"bad"],
     [`${n.m} départ${n.m>1?"s":""} de minion (le nombre dépend du boss)`,""]];
+  const zs=ensureH(m).join("").split("").map(Number);const zmax=Math.max(...zs);
+  items.push([zmax?`Hauteurs : de ${Math.min(...zs)} à ${zmax}`:"Tout est au niveau 0",""]);
   if(n.bad)items.push([`${n.bad} case(s) avec un symbole inconnu`,"bad"]);
   for(const[t,c]of items){const li=document.createElement("li");li.textContent=t;if(c)li.className=c;ul.append(li)}}
 function renderIso(){const m=current(),svg=$("iso");if(!m){svg.innerHTML="";return}
-  const w=W(m),h=Hh(m),TW=32,TH=16,D=12;let minX=1e9,maxX=-1e9,maxY=-1e9;
+  const w=W(m),h=Hh(m),TW=32,TH=16,D=12;let minX=1e9,maxX=-1e9,maxY=-1e9;const zmax=Math.max(0,...ensureH(m).join("").split("").map(Number));
   const pt=(x,y)=>[(x-y)*TW/2,(x+y)*TH/2];
   for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){const[px,py]=pt(x,y);minX=Math.min(minX,px);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py)}
   let s="";
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=at(m,x,y);if(c==="-"||c===undefined)continue;
     const[cx,cy]=pt(x,y);const top=[[cx,cy],[cx+TW/2,cy+TH/2],[cx,cy+TH],[cx-TW/2,cy+TH/2]];
-    const[bg,gl,fg]=look(c);const raise=(c==="#")?14:(c==="o")?8:0;const hole=c==="_";
+    const[bg,gl,fg]=look(c);const z=zAt(m,x,y);const raise=z*7+((c==="#")?14:(c==="o")?8:0);const hole=c==="_";
     const T=top.map(([a,b])=>[a,b-raise]);const P=a=>a.map(p=>p.join(",")).join(" ");
     if(!hole){s+=`<polygon points="${P([T[3],T[2],[T[2][0],T[2][1]+D+raise],[T[3][0],T[3][1]+D+raise]])}" fill="#16262d"/>`;
       s+=`<polygon points="${P([T[1],T[2],[T[2][0],T[2][1]+D+raise],[T[1][0],T[1][1]+D+raise]])}" fill="#0f1c22"/>`}
     const fill=c==="#"?"#6b8590":c==="."||"><v^".includes(c)?((x+y)%2?"#3a5865":"#35515d"):hole?"#020507":bg;
     s+=`<polygon points="${P(T)}" fill="${fill}" stroke="#0b1418" stroke-width=".6"/>`;
     if(gl&&c!=="#"&&c!=="o")s+=`<text x="${cx}" y="${cy+TH/2+4-raise}" font-size="10" font-weight="800" text-anchor="middle" fill="${fg||"#fff"}">${esc(gl)}</text>`}
-  const pad=4;svg.setAttribute("viewBox",`${minX-pad} ${-20-pad} ${maxX-minX+pad*2} ${maxY+20+D+pad*2}`);svg.innerHTML=s}
+  const pad=4;svg.setAttribute("viewBox",`${minX-pad} ${-20-zmax*7-pad} ${maxX-minX+pad*2} ${maxY+20+zmax*7+D+pad*2}`);svg.innerHTML=s}
 function renderAll(){renderList();renderFields();renderGrid();renderText();renderChecks();renderIso()}
 function refreshMap(){renderFields();renderText();renderChecks();renderIso()}
 
 // --- Édition ---
-function snapshot(m){(hist[m.id]??={u:[],r:[]});hist[m.id].u.push(JSON.stringify(m.lignes));if(hist[m.id].u.length>200)hist[m.id].u.shift();hist[m.id].r=[]}
+const state=m=>JSON.stringify([m.lignes,ensureH(m)]);
+function restore(m,t){const[a,b]=JSON.parse(t);m.lignes=a;m.hauteurs=b}
+function snapshot(m){(hist[m.id]??={u:[],r:[]});hist[m.id].u.push(state(m));if(hist[m.id].u.length>200)hist[m.id].u.shift();hist[m.id].r=[]}
 function setCell(m,x,y,s){const a=[...m.lignes[y]];if(a[x]===s)return false;a[x]=s;m.lignes[y]=a.join("");return true}
 let painting=null,changed=false;
 $("grid").addEventListener("contextmenu",e=>e.preventDefault());
 $("grid").addEventListener("pointerdown",e=>{const d=e.target.closest(".c");const m=current();if(!d||!m)return;e.preventDefault();
-  painting=e.button===2?".":tool;snapshot(m);changed=false;paint(d);$("grid").setPointerCapture?.(e.pointerId)});
+  painting=mode==="hauteurs"?(e.button===2?"0":String(ztool)):(e.button===2?".":tool);snapshot(m);changed=false;paint(d);$("grid").setPointerCapture?.(e.pointerId)});
 $("grid").addEventListener("pointermove",e=>{if(painting===null)return;const d=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".c");if(d)paint(d)});
 addEventListener("pointerup",()=>{if(painting===null)return;painting=null;const m=current();
   if(m){if(changed){persist(m);refreshMap()}else hist[m.id].u.pop()}});
-function paint(d){const m=current();if(setCell(m,+d.dataset.x,+d.dataset.y,painting)){changed=true;cellStyle(d,painting);d.title=`(${d.dataset.x}, ${d.dataset.y}) ${d.dataset.t}`;renderIso()}}
+function setZ(m,x,y,z){const hs=ensureH(m);const a=[...hs[y]];if(a[x]===z)return false;a[x]=z;hs[y]=a.join("");return true}
+function paint(d){const m=current(),x=+d.dataset.x,y=+d.dataset.y;
+  if(mode==="hauteurs"?setZ(m,x,y,painting):setCell(m,x,y,painting)){changed=true;drawCell(d,m,x,y);renderIso()}}
 $("grid").addEventListener("mouseover",e=>{const d=e.target.closest(".c");if(d)$("hint").textContent=`Case (${d.dataset.x}, ${d.dataset.y}) : ${d.dataset.t}`});
 
 function resize(nw,nh){const m=current();if(!m)return;nw=Math.max(1,Math.min(40,nw|0));nh=Math.max(1,Math.min(40,nh|0));if(nw===W(m)&&nh===Hh(m))return;
   snapshot(m);const out=[];for(let y=0;y<nh;y++){const a=y<Hh(m)?[...m.lignes[y]]:[];while(a.length<nw)a.push(".");out.push(a.slice(0,nw).join(""))}
-  m.lignes=out;persist(m);renderAll()}
+  const oh=ensureH(m),nh2=[];for(let y=0;y<nh;y++){const a=y<oh.length?[...oh[y]]:[];while(a.length<nw)a.push("0");nh2.push(a.slice(0,nw).join(""))}
+  m.lignes=out;m.hauteurs=nh2;persist(m);renderAll()}
 $("w").onchange=()=>resize(+$("w").value,Hh(current()));
 $("h").onchange=()=>resize(W(current()),+$("h").value);
-$("fill").onclick=()=>{const m=current();if(!m)return;snapshot(m);m.lignes=m.lignes.map(l=>".".repeat([...l].length));persist(m);renderAll()};
+$("fill").onclick=()=>{const m=current();if(!m)return;snapshot(m);if(mode==="hauteurs")m.hauteurs=ensureH(m).map(l=>"0".repeat(l.length));else m.lignes=m.lignes.map(l=>".".repeat([...l].length));persist(m);renderAll()};
 function undoRedo(dir){const m=current();const hs=m&&hist[m.id];if(!hs)return;const from=dir<0?hs.u:hs.r,to=dir<0?hs.r:hs.u;if(!from.length)return;
-  to.push(JSON.stringify(m.lignes));m.lignes=JSON.parse(from.pop());persist(m);renderAll()}
+  to.push(state(m));restore(m,from.pop());persist(m);renderAll()}
 $("undo").onclick=()=>undoRedo(-1);$("redo").onclick=()=>undoRedo(1);
 addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey))return;const tag=document.activeElement?.tagName;if(tag==="INPUT"||tag==="TEXTAREA")return;
   const k=e.key.toLowerCase();if(k==="z"&&!e.shiftKey){e.preventDefault();undoRedo(-1)}else if(k==="y"||(k==="z"&&e.shiftKey)){e.preventDefault();undoRedo(1)}});
@@ -289,9 +320,9 @@ const newId=()=>"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 function addMap(m){maps.push(m);cur=m.id;persist(m);renderAll()}
 $("new").onclick=()=>{let n=1;while(maps.some(m=>m.nom==="Salle "+n))n++;
   const lignes=Array.from({length:10},()=>"..........");addMap({id:newId(),nom:"Salle "+n,description:"",lignes,maj:""})};
-$("dup").onclick=()=>{const m=current();if(!m)return;addMap({id:newId(),nom:m.nom+" (copie)",description:m.description,lignes:[...m.lignes],maj:""})};
+$("dup").onclick=()=>{const m=current();if(!m)return;addMap({id:newId(),nom:m.nom+" (copie)",description:m.description,lignes:[...m.lignes],hauteurs:[...ensureH(m)],maj:""})};
 $("example").onclick=async()=>{try{const r=await fetch("data/salles/salle_essai.txt");if(!r.ok)throw 0;const p=fromText(await r.text());
-  addMap({id:newId(),nom:"Salle d'essai",description:"Exemple : toutes les sortes de cases",lignes:p.lignes,maj:""})}catch(e){msg("Impossible de charger l'exemple.",true)}};
+  addMap({id:newId(),nom:"Salle d'essai",description:"Exemple : toutes les sortes de cases",lignes:p.lignes,hauteurs:p.hauteurs,maj:""})}catch(e){msg("Impossible de charger l'exemple.",true)}};
 $("del").onclick=()=>{const m=current();if(!m)return;if(!confirm(`Supprimer « ${m.nom||"Sans nom"} » ? On ne pourra pas la récupérer.`))return;
   maps=maps.filter(x=>x.id!==m.id);clearTimeout(pending[m.id]);delete pending[m.id];cur=maps[0]?.id||null;removeStored(m.id);renderAll()};
 
@@ -299,7 +330,7 @@ $("del").onclick=()=>{const m=current();if(!m)return;if(!confirm(`Supprimer « $
 function msg(t,bad){$("msg").textContent=t;$("msg").className=bad?"bad":""}
 $("apply").onclick=()=>{const m=current();if(!m)return;const p=fromText($("txt").value);
   if(p.bad.length){msg("Symboles inconnus : "+p.bad.join(" ")+". Ils apparaissent en rose dans la grille.",true)}else msg("Texte appliqué.");
-  snapshot(m);m.lignes=p.lignes;if(p.nom)m.nom=p.nom;m.description=p.description;persist(m);renderAll()};
+  snapshot(m);m.lignes=p.lignes;m.hauteurs=p.hauteurs;if(p.nom)m.nom=p.nom;m.description=p.description;persist(m);renderAll()};
 async function copy(t){try{await navigator.clipboard.writeText(t);msg("Copié ! Tu peux le coller dans le chat.")}catch(e){$("txt").focus();$("txt").select();msg("Copie automatique impossible : le texte est sélectionné, fais Ctrl+C.",true)}}
 $("copy").onclick=()=>{const m=current();if(m)copy(toText(m))};
 $("copyall").onclick=()=>{if(!maps.length)return;copy(maps.map(toText).join("\n"))};
