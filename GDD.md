@@ -120,7 +120,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
 - **Ligne de tir et zones** : seules les cases **plus hautes** que l'attaquant de **4 niveaux ou plus** (écart > 3, réglage `hauteur_ligne_tir_ecart_max`) gênent :
   - une **cible** 4 niveaux ou plus **au-dessus** de l'attaquant ne peut pas être visée ; une cible 4 niveaux ou plus **en dessous** peut l'être ;
   - une case 4 niveaux ou plus au-dessus de l'attaquant **sur le tracé** de la ligne de tir la **bloque** comme un obstacle, même si l'attaquant et la cible sont au même niveau ;
-  - dans une **zone**, une case 4 niveaux ou plus au-dessus de l'attaquant **n'est pas touchée** **(défaut, même règle que la ligne de tir)**.
+  - dans une **zone**, une case 4 niveaux ou plus au-dessus de l'attaquant **n'est pas touchée** (une case plus basse l'est).
   Les cases plus basses ne bloquent jamais rien. La hauteur ne donne **aucun bonus** de portée ou de dégâts (c'est le rôle de l'Endroit Perché).
 - **Déplacement forcé** (poussée, Grappin, Déplacement immédiat), case par case :
   - case suivante **plus haute de 2 niveaux ou plus** que la case où se trouve le personnage : c'est une **collision**, comme contre un obstacle indestructible (§9). Le déplacement s'arrête **avant** cette case. Plus haute d'1 niveau : il passe normalement.
@@ -156,7 +156,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
   - Pendant une **marche**, le déplacement **arrête la marche** sur la case d'arrivée ; il garde ses PM non utilisés et peut repartir.
 - **Fouiller** (moment `debut_tour`, étape 9) : pour un **héros** ou le **boss** (les minions et les invocations ne fouillent pas). Le Trésor est tiré au hasard dans la même réserve que les récompenses de boss. La case est ensuite **désactivée** pour le reste du combat.
   - **Héros** : il reçoit aussitôt **1 Trésor** (§12 : carte de deck, équipement ou arme), qu'il peut **ajouter à son deck** (une carte va directement dans sa **main** et peut être jouée ce tour-ci ; un équipement est équipé tout de suite ; une arme remplace aussitôt la sienne, l'ancienne est perdue sans or, §12) ou **convertir en or** à sa valeur. Main pleine (10 cartes) : la carte va dans la défausse, toujours ajoutée au deck.
-  - **Boss** : il ajoute le Trésor à son deck **pour ce combat** ; une carte va dans sa **main** et il peut la jouer ce tour-ci **(défaut, comme un héros)**. Un équipement ou une arme trouvé par le boss : **à définir**. Si le boss est **vaincu**, ce Trésor **s'ajoute aux Trésors de sa récompense** (§12) : il fait partie du choix proposé aux héros, en plus des Trésors habituels du boss.
+  - **Boss** : son Trésor est tiré **sans les armes** (cartes de deck et équipements seulement). Il l'ajoute à son deck **pour ce combat** : une carte va dans sa **main** et il peut la jouer ce tour-ci ; un équipement est équipé tout de suite, pour ce combat **(défaut)**. Si le boss est **vaincu**, ce Trésor **s'ajoute aux Trésors de sa récompense** (§12) : il fait partie du choix proposé aux héros, en plus des Trésors habituels du boss.
 - Les dégâts du Piège sont **physiques**, origine **case** : block et multiplicateurs subis s'appliquent, pas de Rage ni de réaction (la réaction armée a été défaussée à l'étape 1).
 
 ### Portée et ligne de tir
