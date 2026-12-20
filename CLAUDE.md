@@ -9,7 +9,7 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 
 ## Règles de travail
 - **Architecture** : Engine (règles) / Input Layer / Render Layer, strictement séparés. L'Engine ne dépend ni de l'affichage ni du réseau.
-- **Phase actuelle : Phase 1** (moteur de combat sans plateau, en logique pure). Ne pas commencer par l'interface ni le réseau.
+- **Phase actuelle : Phase 2** (plateau en logique pure : grille, déplacement, pathfinding, ligne de tir, zones, poussée et collision, cases spéciales, CaC/Distance). La Phase 1 (moteur de combat sans plateau) est terminée. Ne pas commencer par l'interface ni le réseau.
 - **Data-driven** : cartes, armes, états, équipements en CSV/JSON. Aucune carte codée en dur. Constantes dans un fichier de réglages.
 - **RNG** : un seul générateur seedé, jamais d'aléatoire libre (jets de dégâts compris).
 - **Langage** : GDScript avec typage statique ; tests avec GUT. Code en anglais, GDD et données en français (GDD §15).
