@@ -146,7 +146,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
 | Rune de Temps | **+1 PA** |
 | Rune de Ténèbres | **Mort**, pour tout personnage, **boss compris** |
 | Endroit Perché | **+2 portée max** aux attaques **à distance**, tant que l'attaquant est sur la case (le bonus s'arrête dès qu'il la quitte) |
-| Fouiller (?) | Un **héros** qui commence son tour dessus reçoit **1 Trésor** ; la case est ensuite **désactivée** |
+| Fouiller (?) | Un **héros** ou le **boss** qui commence son tour dessus reçoit **1 Trésor** ; la case est ensuite **désactivée** |
 | Déplacement immédiat (→ ← ↑ ↓) | Le personnage qui **entre** sur la case est aussitôt **déplacé d'1 case** dans le sens de la flèche, **même hors de son tour** (en marchant, poussé, attiré…) |
 
 - **Déplacement immédiat** (moment `en_entrant`) : c'est un **déplacement forcé** (§9), gratuit en PM.
@@ -154,10 +154,9 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
   - S'il arrive sur une **autre** case de Déplacement immédiat, il est **déplacé à nouveau** (tapis roulant). Si la chaîne le ramène sur une case déjà traversée pendant ce même déplacement, il s'arrête là **(défaut)**, pour éviter une boucle sans fin.
   - S'il arrive sur un **trou**, il **chute**.
   - Pendant une **marche**, le déplacement **arrête la marche** sur la case d'arrivée ; il garde ses PM non utilisés et peut repartir.
-- **Fouiller** (moment `debut_tour`, étape 9) : seulement pour un **héros** (boss, minions et invocations ne fouillent pas). Il reçoit aussitôt **1 Trésor** (§12 : carte de deck, équipement ou arme), qu'il peut :
-  - **ajouter à son deck** : une carte va directement dans sa **main** et peut être jouée ce tour-ci ; un équipement est équipé tout de suite ; une arme remplace aussitôt la sienne (l'ancienne est perdue sans or, §12) ;
-  - ou le **convertir en or** à sa valeur.
-  La case est ensuite **désactivée** pour le reste du combat. Le Trésor est tiré au hasard dans la même réserve que les récompenses de boss **(défaut)**. Main pleine (10 cartes) : la carte va dans la défausse, toujours ajoutée au deck **(défaut)**.
+- **Fouiller** (moment `debut_tour`, étape 9) : pour un **héros** ou le **boss** (les minions et les invocations ne fouillent pas). Le Trésor est tiré au hasard dans la même réserve que les récompenses de boss. La case est ensuite **désactivée** pour le reste du combat.
+  - **Héros** : il reçoit aussitôt **1 Trésor** (§12 : carte de deck, équipement ou arme), qu'il peut **ajouter à son deck** (une carte va directement dans sa **main** et peut être jouée ce tour-ci ; un équipement est équipé tout de suite ; une arme remplace aussitôt la sienne, l'ancienne est perdue sans or, §12) ou **convertir en or** à sa valeur. Main pleine (10 cartes) : la carte va dans la défausse, toujours ajoutée au deck.
+  - **Boss** : il ajoute le Trésor à son deck **pour ce combat** ; une carte va dans sa **main** et il peut la jouer ce tour-ci **(défaut, comme un héros)**. Un équipement ou une arme trouvé par le boss : **à définir**. Si le boss est **vaincu**, ce Trésor **s'ajoute aux Trésors de sa récompense** (§12) : il fait partie du choix proposé aux héros, en plus des Trésors habituels du boss.
 - Les dégâts du Piège sont **physiques**, origine **case** : block et multiplicateurs subis s'appliquent, pas de Rage ni de réaction (la réaction armée a été défaussée à l'étape 1).
 
 ### Portée et ligne de tir
@@ -910,7 +909,7 @@ Mis de côté pour le moment.
 ### Récompense de boss
 - **Or de départ d'un héros : 0.**
 - De l'**or** (défini par le boss), versé à **tous** les héros.
-- Un **choix de X Trésors** (X défini par la carte boss ou l'événement). Chaque héros peut en prendre **1** (sauf modificateur), quel que soit le nombre de héros.
+- Un **choix de X Trésors** (X défini par la carte boss ou l'événement), plus les Trésors que le boss a trouvés en **fouillant** pendant le combat (§3). Chaque héros peut en prendre **1** (sauf modificateur), quel que soit le nombre de héros.
 - **Trésors privés** (ex. Pelle) : tirés en plus, visibles et prenables par un seul héros, hors du choix commun.
 - Chaque héros marque sa carte dans **sa couleur** (rouge, bleu, jaune, vert, mauve, dans l'ordre des joueurs). Il peut changer sa sélection tant que le choix n'est pas validé. Le choix est validé quand tous ont choisi. Les Trésors non pris sont défaussés.
 - Pour chaque Trésor obtenu : **ajout au deck** (ou équipement, §11) ou **conversion en or** à sa valeur.
