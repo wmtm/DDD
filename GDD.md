@@ -5,7 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
-> v0.7.7 : **hauteurs** des cases (0 à 9) dans les salles ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
+> v0.7.7 : **hauteurs** des cases (0 à 9) et leurs règles (monter, descendre, CaC, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
 > v0.7.6 : Percée et Viens ! déplacent l'épée d'exactement 6 et 4 cases ; la Rune de Ténèbres n'a aucun effet sur l'épée volante (§4).
 > v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
 > v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grappin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
@@ -97,7 +97,7 @@ Les héros traversent un donjon procédural (map par map), tuent le boss de chaq
 Chaque case est une donnée, l'affichage est généré à partir d'elle :
 `x, y, z (hauteur), type_sol, marchable, obstacle {destructible, PV}, entrées_autorisées, effet_de_case`
 
-- **Hauteur** : champ `z`, niveau **0 à 9** (0 = niveau du sol), réglé case par case dans la salle. Coordonnées de jeu en **(x, y, z)**. Les **règles de dénivelé** (monter, descendre, tirer d'en haut, tomber) sont **à définir** (§14).
+- **Hauteur** : champ `z`, niveau **0 à 9** (0 = niveau du sol), réglé case par case dans la salle. Coordonnées de jeu en **(x, y, z)**. Règles de dénivelé : voir **Hauteurs** ci-dessous.
 - **Sens unique** : une case peut n'être franchissable que depuis certaines directions. Le pathfinding utilise un graphe orienté (glissade, rebord).
 - **Mouvement forcé de case** possible (la glissade peut emporter le personnage plus loin).
 - Pathfinding (A*) en **4 directions**. Mêmes règles pour joueurs et IA.
@@ -109,6 +109,19 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - Coordonnées : `x` = colonne (vers la droite), `y` = rangée (vers le bas), en partant de 0 en haut à gauche.
 - **Hauteurs** (optionnel) : après une ligne `[hauteurs]`, une seconde grille de même forme donne la hauteur de chaque case par un chiffre de `0` à `9`. Sans cette grille, tout est à 0.
 - Obstacle destructible : **10 PV** **(défaut)**, réglable dans la légende (colonne `valeur`). On pourra ajouter d'autres symboles pour des obstacles plus ou moins solides.
+
+### Hauteurs
+Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans_degats`, `hauteur_cac_ecart_max`).
+- **Monter** : on peut monter d'**1 niveau** au maximum d'une case à sa voisine. Plus haut, c'est une paroi : on ne passe pas.
+- **Descendre** : autant de niveaux qu'on veut. **1 niveau** : rien. **2 niveaux ou plus** : **dégâts de chute de hauteur** = `3` + 1 par niveau au-delà de 2 (2 niveaux : 3 ; 3 niveaux : 4 ; du niveau 4 au niveau 0 : 5). Dégâts **physiques**, origine **chute de hauteur** ; le **block** les absorbe ; ils ne déclenchent pas de réaction **(défaut)**.
+- **Coût** : monter ou descendre ne coûte **aucun PM** en plus.
+- **Corps à corps** : une attaque **CaC** ne touche que les cibles dont la hauteur diffère de **2 niveaux au plus** de celle de l'attaquant (attaquant au niveau 0 : une cible au niveau 2 est touchée, au niveau 3 non). L'écart compte dans les deux sens (vers le haut ou vers le bas) **(défaut)**. Pour une attaque CaC à zone, chaque case touchée est vérifiée de la même façon **(défaut)**.
+- **Distance** : les attaques à distance **ignorent** la hauteur (un attaquant au niveau 0 peut viser une cible au niveau 9).
+- La hauteur ne bloque **jamais** la ligne de tir ni les zones. Elle ne donne **aucun bonus** de portée ou de dégâts (c'est le rôle de l'Endroit Perché).
+- **Déplacement forcé** (poussée, Grappin, Déplacement immédiat), case par case :
+  - case suivante **plus haute de 2 niveaux ou plus** que la case où se trouve le personnage : c'est une **collision**, comme contre un obstacle indestructible (§9). Le déplacement s'arrête **avant** cette case. Plus haute d'1 niveau : il passe normalement.
+  - case suivante **plus basse de 2 niveaux ou plus** : le déplacement **continue**, mais il subit les **dégâts de chute de hauteur** (même formule) à chaque descente de ce genre.
+- La **téléportation** ignore la hauteur (aucune limite, aucun dégât).
 
 ### Cases spéciales
 - Certaines cases ont un **effet de case**, montré par une icône ou un sprite **visible par tout le monde** (visuel à définir).
@@ -665,7 +678,7 @@ JET (fixe, ou tirage dans la fourchette, RNG seedé, une fois par instance et pa
 ## 9. Déplacement, traversée, poussée
 
 ### Déplacement volontaire
-Coûte des PM. Interdit sur un obstacle. On ne s'arrête jamais sur une case occupée. Chaque case doit être franchissable dans ce sens (sens uniques).
+Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre de 2 niveaux ou plus fait des dégâts (§3, Hauteurs). On ne s'arrête jamais sur une case occupée. Chaque case doit être franchissable dans ce sens (sens uniques).
 
 ### Traversée
 - Traverser un personnage est **interdit** sauf effet. Certains équipements permettent de traverser avec des PM normaux.
@@ -679,7 +692,7 @@ Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, ca
 ### Trous et chute
 - Un personnage **poussé dans un trou**, ou qui **termine un déplacement forcé sur un trou**, **chute** : il s'arrête dans le trou (le reste de la distance est perdu, pas de collision) et subit **10 dégâts physiques**, origine **chute**.
 - Exception : un effet peut autoriser à **survoler** les trous pendant un déplacement (Ailes de Vampire en déplacement volontaire, cible du Grappin). Seule la case d'arrivée compte alors.
-- Les dégâts de chute passent par le block. Ils ne déclenchent pas de réaction **(défaut)**.
+- Les dégâts de chute passent par le block. Ils ne déclenchent pas de réaction **(défaut)**. (Descendre d'une hauteur n'est pas une chute dans un trou : voir Hauteurs, §3.)
 - S'il survit, le personnage **quitte le plateau** : il ne peut être ni ciblé ni touché, et ne bloque rien. Il **réapparaît au début de son prochain tour** (étape 0, §5) sur la dernière case où il se trouvait avant de tomber.
 - Case occupée : sur une case adjacente libre et marchable, au choix du joueur (l'IA décide). Toutes occupées : sur la case libre et marchable **la plus proche**.
 - Un personnage Coincé ne bouge pas quand on le pousse : il subit la collision normale et ne chute pas.
@@ -934,7 +947,6 @@ Mis de côté pour le moment.
 10. **Zones orientées à distance** : direction quand l'attaque n'est pas alignée sur un axe.
 11. **Chat** en jeu : à concevoir (déclencheur « jurer » du Serment de Pureté).
 12. **CaC / Distance** : confirmer l'étiquette de chaque arme et carte d'attaque (valeurs de départ dans les données).
-13. **Hauteurs** : règles de dénivelé (déplacement, ligne de tir, portée, poussée, chute) à décider.
 
 ---
 

@@ -14,6 +14,11 @@ var cells: Dictionary = {}          # Vector2i -> BoardCell (les cases « rien �
 var hero_starts: Array[Vector2i] = []
 var boss_starts: Array[Vector2i] = []
 var minion_starts: Array[Vector2i] = []
+## Règles de hauteur (GDD §3), prises dans data/reglages.csv par GameData.load_room.
+var climb_max := 1          # niveaux qu'on peut monter d'une case à la voisine
+var safe_drop := 1          # niveaux qu'on peut descendre sans dégâts
+var height_fall_base := 3   # dégâts de la première descente qui en fait, +1 par niveau en plus
+var melee_height_max := 2   # écart de hauteur maximal pour une attaque au corps à corps
 var _occupants: Dictionary = {}     # Vector2i -> Combatant
 var _positions: Dictionary = {}     # Combatant -> Vector2i
 
@@ -176,9 +181,39 @@ func remove(c: Combatant) -> void:
 		_positions.erase(c)
 
 
-## Pas d'une case vers une voisine : la case d'arrivée doit être libre et accepter ce sens (GDD §9).
+## Pas d'une case vers une voisine : la case d'arrivée doit être libre, accepter ce sens (GDD §9)
+## et ne pas être trop haute (GDD §3, Hauteurs).
 func can_step(from: Vector2i, to: Vector2i) -> bool:
 	var dir := to - from
 	if distance(from, to) != 1 or not is_free(to):
 		return false
+	if is_height_wall(from, to):
+		return false
 	return cell(to).allows_entry(dir)
+
+
+# --- Hauteurs (GDD §3) ---
+
+func z_at(p: Vector2i) -> int:
+	var c := cell(p)
+	return c.z if c != null else 0
+
+
+## La case `to` est trop haute pour y monter depuis `from` : une paroi (collision pour un déplacement forcé).
+func is_height_wall(from: Vector2i, to: Vector2i) -> bool:
+	return z_at(to) - z_at(from) > climb_max
+
+
+## Dégâts de chute de hauteur en passant de `from` à `to` : 0 si on monte ou descend peu.
+## Ex. (réglages de base) : 2 niveaux = 3, 3 niveaux = 4, du niveau 4 au niveau 0 = 5.
+func height_fall_damage(from: Vector2i, to: Vector2i) -> int:
+	var drop := z_at(from) - z_at(to)
+	if drop <= safe_drop:
+		return 0
+	return height_fall_base + (drop - safe_drop - 1)
+
+
+## Une attaque au corps à corps depuis `attacker` peut toucher la case `target` (écart de hauteur).
+## Les attaques à distance ignorent la hauteur.
+func melee_height_ok(attacker: Vector2i, target: Vector2i) -> bool:
+	return absi(z_at(target) - z_at(attacker)) <= melee_height_max

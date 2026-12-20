@@ -8,3 +8,7 @@ pioche_par_tour,5,Cartes piochées au début du tour (GDD §5)
 main_max,10,Taille maximale de la main ; une carte piochée au-delà est défaussée (GDD §6)
 retour_mort_pv_pourcent,30,PV (en % des PV max arrondi au supérieur) d'un héros mort qui revient après une victoire (GDD §5)
 collision_base,3,Dégâts de base d'une collision (GDD §9) ; utilisé en Phase 2
+hauteur_montee_max,1,Niveaux qu'on peut monter d'une case à sa voisine ; au-delà c'est une paroi (GDD §3)
+hauteur_descente_sans_degats,1,Niveaux qu'on peut descendre sans dégâts ; au-delà : dégâts de chute de hauteur (GDD §3)
+hauteur_chute_base,3,Dégâts de chute de hauteur pour la première descente qui en fait (GDD §3) ; +1 par niveau en plus
+hauteur_cac_ecart_max,2,Écart de hauteur maximal entre l'attaquant et la cible d'une attaque au corps à corps (GDD §3)

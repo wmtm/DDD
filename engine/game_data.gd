@@ -98,6 +98,10 @@ func make_boss(boss_id: String) -> Combatant:
 ## Charge une salle de data/salles/ (sans l'extension). `errors` reçoit les problèmes trouvés.
 func load_room(room_id: String, errors: Array[String] = [], dir: String = "res://data/salles") -> Board:
 	var b := Board.load_room("%s/%s.txt" % [dir, room_id], room_legend, errors)
+	b.climb_max = setting("hauteur_montee_max")
+	b.safe_drop = setting("hauteur_descente_sans_degats")
+	b.height_fall_base = setting("hauteur_chute_base")
+	b.melee_height_max = setting("hauteur_cac_ecart_max")
 	for p in b.cells:
 		var effect: String = b.cells[p].tile_effect
 		if effect != "" and not tile_effects.has(effect):

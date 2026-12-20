@@ -139,3 +139,50 @@ func test_heights_bad_digit_is_reported() -> void:
 	var errors: Array[String] = []
 	Board.from_text("..\n[hauteurs]\n1x", H.data().room_legend, "t", errors)
 	assert_eq(errors.size(), 1)
+
+
+func _hills() -> Board:
+	# Une rangée : niveaux 0 1 3 4 0 2
+	var b := Board.from_text("......\n[hauteurs]\n013402", H.data().room_legend)
+	var d := H.data()
+	b.climb_max = d.setting("hauteur_montee_max")
+	b.safe_drop = d.setting("hauteur_descente_sans_degats")
+	b.height_fall_base = d.setting("hauteur_chute_base")
+	b.melee_height_max = d.setting("hauteur_cac_ecart_max")
+	return b
+
+
+func test_climb_one_level_max() -> void:
+	# GDD §3 : on monte d'1 niveau au plus, on descend autant qu'on veut.
+	var b := _hills()
+	assert_true(b.can_step(Vector2i(0, 0), Vector2i(1, 0)), "0 -> 1 : oui")
+	assert_false(b.can_step(Vector2i(1, 0), Vector2i(2, 0)), "1 -> 3 : paroi")
+	assert_true(b.is_height_wall(Vector2i(1, 0), Vector2i(2, 0)))
+	assert_true(b.can_step(Vector2i(2, 0), Vector2i(3, 0)), "3 -> 4 : oui")
+	assert_true(b.can_step(Vector2i(3, 0), Vector2i(4, 0)), "4 -> 0 : on peut sauter")
+	assert_false(b.can_step(Vector2i(4, 0), Vector2i(5, 0)), "0 -> 2 : paroi")
+
+
+func test_height_fall_damage() -> void:
+	# GDD §3 : 1 niveau : rien ; 2 niveaux : 3 ; +1 par niveau en plus ; 4 -> 0 : 5.
+	var b := _hills()
+	assert_eq(b.height_fall_damage(Vector2i(1, 0), Vector2i(0, 0)), 0, "1 niveau")
+	assert_eq(b.height_fall_damage(Vector2i(2, 0), Vector2i(1, 0)), 3, "3 -> 1 : 2 niveaux")
+	assert_eq(b.height_fall_damage(Vector2i(2, 0), Vector2i(0, 0)), 4, "3 -> 0 : 3 niveaux")
+	assert_eq(b.height_fall_damage(Vector2i(3, 0), Vector2i(4, 0)), 5, "4 -> 0 : exemple du GDD")
+	assert_eq(b.height_fall_damage(Vector2i(0, 0), Vector2i(1, 0)), 0, "monter ne fait rien")
+
+
+func test_melee_height_gap() -> void:
+	# GDD §3 : CaC jusqu'à 2 niveaux d'écart, dans les deux sens.
+	var b := _hills()
+	assert_true(b.melee_height_ok(Vector2i(0, 0), Vector2i(5, 0)), "0 vers 2 : touché")
+	assert_false(b.melee_height_ok(Vector2i(0, 0), Vector2i(2, 0)), "0 vers 3 : pas touché")
+	assert_false(b.melee_height_ok(Vector2i(3, 0), Vector2i(4, 0)), "4 vers 0 : pas touché")
+	assert_true(b.melee_height_ok(Vector2i(2, 0), Vector2i(1, 0)), "3 vers 1 : touché")
+
+
+func test_room_loader_reads_height_settings() -> void:
+	var b := _room()
+	assert_eq(b.climb_max, 1)
+	assert_eq(b.melee_height_max, 2)
