@@ -1,0 +1,161 @@
+class_name Board
+extends RefCounted
+## Le plateau d'un combat (GDD §3, §9) : les cases et qui se trouve où. Logique pure, aucun affichage.
+## Coordonnées : x = colonne (vers la droite), y = rangée (vers le bas), comme dans les fichiers de salle.
+
+const DIRS_4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const DIR_NAMES := {"droite": Vector2i(1, 0), "gauche": Vector2i(-1, 0), "bas": Vector2i(0, 1), "haut": Vector2i(0, -1)}
+
+var name := ""
+var width := 0
+var height := 0
+var cells: Dictionary = {}          # Vector2i -> BoardCell (les cases « rien » n'y sont pas)
+var hero_starts: Array[Vector2i] = []
+var boss_starts: Array[Vector2i] = []
+var minion_starts: Array[Vector2i] = []
+var _occupants: Dictionary = {}     # Vector2i -> Combatant
+var _positions: Dictionary = {}     # Combatant -> Vector2i
+
+
+## Construit un plateau depuis le texte d'une salle (voir data/salles/) et la légende
+## (lignes de data/legende_salles.csv, indexées par symbole). `errors` reçoit les problèmes trouvés.
+static func from_text(text: String, legend: Dictionary, room_name: String = "", errors: Array[String] = []) -> Board:
+	var b := Board.new()
+	b.name = room_name
+	var rows: Array[String] = []
+	for raw in text.split("\n"):
+		var line := raw.strip_edges(false, true)
+		if line.strip_edges() == "" or line.strip_edges().begins_with("//"):
+			continue
+		rows.append(line)
+	b.height = rows.size()
+	for y in rows.size():
+		var line: String = rows[y]
+		b.width = maxi(b.width, line.length())
+		for x in line.length():
+			var symbol := line[x]
+			var p := Vector2i(x, y)
+			if not legend.has(symbol):
+				errors.append("Salle %s, ligne %d, colonne %d : symbole inconnu « %s »" % [room_name, y + 1, x + 1, symbol])
+				continue
+			var entry: Dictionary = legend[symbol]
+			var kind: String = entry["type"]
+			if kind == "rien":
+				continue
+			var c := BoardCell.new(p)
+			match kind:
+				"sol":
+					pass
+				"mur":
+					c.kind = BoardCell.WALL
+				"obstacle":
+					c.kind = BoardCell.OBSTACLE
+					c.obstacle_hp = DataUtil.to_int(entry["valeur"])
+				"trou":
+					c.kind = BoardCell.HOLE
+				"sens_unique":
+					c.entries.append(DIR_NAMES[entry["valeur"]])
+				"case":
+					c.tile_effect = entry["valeur"]
+				"depart_heros":
+					b.hero_starts.append(p)
+				"depart_boss":
+					b.boss_starts.append(p)
+				"depart_minion":
+					b.minion_starts.append(p)
+				_:
+					errors.append("Légende : type inconnu « %s » pour « %s »" % [kind, symbol])
+			b.cells[p] = c
+	return b
+
+
+## Charge une salle depuis un fichier (ex. res://data/salles/salle_essai.txt).
+static func load_room(path: String, legend: Dictionary, errors: Array[String] = []) -> Board:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		errors.append("Impossible d'ouvrir %s" % path)
+		return Board.new()
+	return from_text(file.get_as_text(), legend, path.get_file().get_basename(), errors)
+
+
+# --- Cases ---
+
+func has_cell(p: Vector2i) -> bool:
+	return cells.has(p)
+
+
+func cell(p: Vector2i) -> BoardCell:
+	return cells.get(p)
+
+
+## Les cases voisines (4 directions) qui existent sur le plateau.
+func neighbors(p: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for d in DIRS_4:
+		if cells.has(p + d):
+			out.append(p + d)
+	return out
+
+
+## Distance de Manhattan (GDD §3).
+static func distance(a: Vector2i, b: Vector2i) -> int:
+	return absi(a.x - b.x) + absi(a.y - b.y)
+
+
+## Distance en carré, pour les armes « diagonales » (Chebyshev, GDD §3).
+static func distance_square(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+## Position écran du losange d'une case (GDD §3) : X = (x − y) × 128, Y = (x + y) × 64.
+static func to_screen(p: Vector2i) -> Vector2:
+	return Vector2((p.x - p.y) * 128, (p.x + p.y) * 64)
+
+
+# --- Occupants ---
+
+func occupant_at(p: Vector2i) -> Combatant:
+	return _occupants.get(p)
+
+
+func is_occupied(p: Vector2i) -> bool:
+	return _occupants.has(p)
+
+
+func position_of(c: Combatant) -> Vector2i:
+	return _positions.get(c, Vector2i(-1, -1))
+
+
+func is_on_board(c: Combatant) -> bool:
+	return _positions.has(c)
+
+
+## Une case où un personnage peut se tenir : existe, marchable, libre.
+func is_free(p: Vector2i) -> bool:
+	var c := cell(p)
+	return c != null and c.is_walkable() and not is_occupied(p)
+
+
+## Pose un personnage sur une case libre. Renvoie false si c'est impossible.
+func place(c: Combatant, p: Vector2i) -> bool:
+	if not is_free(p):
+		return false
+	remove(c)
+	_occupants[p] = c
+	_positions[c] = p
+	return true
+
+
+## Retire un personnage du plateau (mort, chute).
+func remove(c: Combatant) -> void:
+	if _positions.has(c):
+		_occupants.erase(_positions[c])
+		_positions.erase(c)
+
+
+## Pas d'une case vers une voisine : la case d'arrivée doit être libre et accepter ce sens (GDD §9).
+func can_step(from: Vector2i, to: Vector2i) -> bool:
+	var dir := to - from
+	if distance(from, to) != 1 or not is_free(to):
+		return false
+	return cell(to).allows_entry(dir)

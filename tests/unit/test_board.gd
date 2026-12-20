@@ -1,0 +1,114 @@
+extends GutTest
+## Plateau : salles, cases, distances, occupants, sens uniques (GDD §3, §9).
+
+const H := preload("res://tests/combat_helper.gd")
+
+
+func _room() -> Board:
+	var errors: Array[String] = []
+	var b := H.data().load_room("salle_essai", errors)
+	assert_eq(errors, [] as Array[String], "la salle d'essai se charge sans erreur")
+	return b
+
+
+func test_legend_covers_every_special_tile() -> void:
+	var d := H.data()
+	var used := {}
+	for symbol in d.room_legend:
+		var row: Dictionary = d.room_legend[symbol]
+		assert_eq(symbol.length(), 1, "un symbole = un caractère : " + symbol)
+		if row["type"] == "case":
+			used[row["valeur"]] = true
+	for id in d.tile_effects:
+		assert_true(used.has(id), "la case spéciale %s a un symbole" % id)
+
+
+func test_room_size_and_kinds() -> void:
+	var b := _room()
+	assert_eq(b.width, 10)
+	assert_eq(b.height, 10)
+	assert_false(b.has_cell(Vector2i(0, 0)), "« - » = pas de case")
+	assert_true(b.has_cell(Vector2i(2, 0)))
+	assert_eq(b.cell(Vector2i(5, 2)).kind, BoardCell.WALL)
+	assert_eq(b.cell(Vector2i(7, 1)).kind, BoardCell.OBSTACLE)
+	assert_eq(b.cell(Vector2i(7, 1)).obstacle_hp, 10)
+	assert_true(b.cell(Vector2i(1, 6)).is_hole())
+	assert_eq(b.cell(Vector2i(2, 4)).tile_effect, "piege")
+	assert_eq(b.cell(Vector2i(6, 6)).tile_effect, "endroit_perche")
+	assert_eq(b.cell(Vector2i(8, 9)).tile_effect, "rune_tenebres")
+
+
+func test_starts() -> void:
+	var b := _room()
+	assert_eq(b.hero_starts, [Vector2i(2, 1), Vector2i(2, 2)] as Array[Vector2i])
+	assert_eq(b.boss_starts, [Vector2i(7, 4)] as Array[Vector2i])
+	assert_eq(b.minion_starts.size(), 2)
+	assert_true(b.cell(Vector2i(7, 4)).is_walkable(), "une case de départ est du sol")
+
+
+func test_walls_and_holes() -> void:
+	var b := _room()
+	assert_false(b.cell(Vector2i(5, 2)).is_walkable())
+	assert_true(b.cell(Vector2i(5, 2)).blocks_line_of_sight(), "un mur bloque les tirs")
+	assert_false(b.cell(Vector2i(1, 6)).is_walkable(), "on ne marche pas dans un trou")
+	assert_false(b.cell(Vector2i(1, 6)).blocks_line_of_sight(), "un trou ne bloque pas les tirs")
+
+
+func test_distances() -> void:
+	# GDD §3 : Manhattan ; Chebyshev pour les armes « diagonales ».
+	assert_eq(Board.distance(Vector2i(2, 1), Vector2i(7, 4)), 8)
+	assert_eq(Board.distance_square(Vector2i(2, 1), Vector2i(7, 4)), 5)
+	assert_eq(Board.distance_square(Vector2i(3, 3), Vector2i(4, 4)), 1, "diagonale = 1 en carré")
+
+
+func test_screen_position() -> void:
+	# GDD §3 : voisine en bas à droite +128/+64, en bas à gauche −128/+64.
+	assert_eq(Board.to_screen(Vector2i(0, 0)), Vector2(0, 0))
+	assert_eq(Board.to_screen(Vector2i(1, 0)), Vector2(128, 64))
+	assert_eq(Board.to_screen(Vector2i(0, 1)), Vector2(-128, 64))
+
+
+func test_neighbors_stay_on_board() -> void:
+	var b := _room()
+	assert_eq(b.neighbors(Vector2i(1, 1)).size(), 2, "(0,1) et (1,0) n'existent pas")
+	assert_eq(b.neighbors(Vector2i(9, 9)).size(), 2, "coin")
+
+
+func test_place_and_occupancy() -> void:
+	var b := _room()
+	var d := H.data()
+	var h1 := d.make_hero("h1", "Héros 1", "lance")
+	var h2 := d.make_hero("h2", "Héros 2", "arc_roncier")
+	assert_true(b.place(h1, Vector2i(2, 1)))
+	assert_eq(b.position_of(h1), Vector2i(2, 1))
+	assert_eq(b.occupant_at(Vector2i(2, 1)), h1)
+	assert_false(b.place(h2, Vector2i(2, 1)), "on ne s'arrête jamais sur une case occupée")
+	assert_false(b.place(h2, Vector2i(5, 2)), "ni sur un mur")
+	assert_false(b.place(h2, Vector2i(1, 6)), "ni dans un trou")
+	assert_true(b.place(h1, Vector2i(3, 1)), "déplacer = reposer ailleurs")
+	assert_false(b.is_occupied(Vector2i(2, 1)), "l'ancienne case est libérée")
+	b.remove(h1)
+	assert_false(b.is_on_board(h1))
+
+
+func test_one_way_tiles() -> void:
+	# GDD §3 : « > » ne s'entre qu'en allant vers la droite.
+	var b := _room()
+	assert_true(b.can_step(Vector2i(3, 8), Vector2i(4, 8)), "de la gauche vers la droite : oui")
+	assert_false(b.can_step(Vector2i(4, 7), Vector2i(4, 8)), "par le haut : non")
+	assert_false(b.can_step(Vector2i(7, 8), Vector2i(6, 8)), "en revenant vers la gauche : non")
+	assert_true(b.can_step(Vector2i(4, 8), Vector2i(4, 9)), "on en sort dans tous les sens")
+
+
+func test_unknown_symbol_is_reported() -> void:
+	var errors: Array[String] = []
+	var b := Board.from_text("..\n.@", H.data().room_legend, "test", errors)
+	assert_eq(errors.size(), 1)
+	assert_string_contains(errors[0], "@")
+	assert_eq(b.cells.size(), 3)
+
+
+func test_comments_are_ignored() -> void:
+	var b := Board.from_text("// titre\n...\n// fin", H.data().room_legend)
+	assert_eq(b.height, 1)
+	assert_eq(b.width, 3)

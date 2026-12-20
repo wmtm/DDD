@@ -6,6 +6,8 @@ var cards: Dictionary = {}     # id -> CardDef
 var weapons: Dictionary = {}   # id -> WeaponDef
 var bosses: Dictionary = {}    # id -> ligne de boss.csv
 var settings: Dictionary = {}  # cle -> int
+var tile_effects: Dictionary = {}  # id -> ligne de cases.csv (cases spéciales)
+var room_legend: Dictionary = {}   # symbole -> ligne de legende_salles.csv
 var _next_uid := 1
 
 
@@ -21,6 +23,10 @@ static func load_from(dir: String = "res://data") -> GameData:
 		d.bosses[row["id"]] = row
 	for row in DataUtil.read_csv(dir + "/reglages.csv"):
 		d.settings[row["cle"]] = DataUtil.to_int(row["valeur"])
+	for row in DataUtil.read_csv(dir + "/cases.csv"):
+		d.tile_effects[row["id"]] = row
+	for row in DataUtil.read_csv(dir + "/legende_salles.csv"):
+		d.room_legend[row["symbole"]] = row
 	return d
 
 
@@ -86,4 +92,14 @@ func make_boss(boss_id: String) -> Combatant:
 		var p := part.split(":")
 		if p.size() == 3 and p[0] == "mult_subi":
 			b.damage_taken_mult[p[1]] = float(p[2])
+	return b
+
+
+## Charge une salle de data/salles/ (sans l'extension). `errors` reçoit les problèmes trouvés.
+func load_room(room_id: String, errors: Array[String] = [], dir: String = "res://data/salles") -> Board:
+	var b := Board.load_room("%s/%s.txt" % [dir, room_id], room_legend, errors)
+	for p in b.cells:
+		var effect: String = b.cells[p].tile_effect
+		if effect != "" and not tile_effects.has(effect):
+			errors.append("Salle %s : case spéciale inconnue « %s »" % [room_id, effect])
 	return b

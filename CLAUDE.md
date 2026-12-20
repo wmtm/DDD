@@ -4,7 +4,7 @@ Projet : jeu de cartes tactique tour par tour (deckbuilding + grille isométriqu
 
 ## À lire en premier
 Lis `GDD.md` à la racine avant toute tâche. C'est la source de vérité des règles. En cas de contradiction entre une demande et le GDD, signale-le avant de coder.
-Les données de jeu sont dans `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`). Le GDD décrit les règles, `data/` contient le contenu.
+Les données de jeu sont dans `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`) ; les salles dans `data/salles/` (légende : `data/legende_salles.csv`). Le GDD décrit les règles, `data/` contient le contenu.
 Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, invocations), **Obstacle destructible**, **Entité** (tout ce qui a des PV), **Trésor** (carte de récompense).
 
 ## Règles de travail
@@ -23,9 +23,10 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 - **Minions en réserve** : quand on prépare un **nouveau boss**, rappelle à l'utilisateur les minions en réserve (GDD §4, `boss = reserve` dans `minions.csv` : Bandit…) et propose-les.
 - **Roadmap** : après chaque étape importante, mets à jour `roadmap.html` (statuts, tâches, inventaire du contenu compté dans `data/`, questions ouvertes) sans changer son style.
 
-## Code (Phase 1)
+## Code
 - `engine/` : le moteur (règles seules). `input/` : qui choisit les actions. `render/` : l'affichage. `tests/unit/` : tests GUT. `tools/` : scripts à lancer.
 - Constantes du jeu dans `data/reglages.csv`.
+- Plateau (Phase 2) : `engine/board.gd` (cases, occupants, distances, sens uniques) et `engine/board_cell.gd`. `GameData.load_room("salle_essai")` charge une salle de `data/salles/`.
 - Lancer les tests : `godot --headless -s addons/gut/gut_cmdln.gd`
 - Combat de démonstration en texte : `godot --headless -s tools/demo_combat.gd` (graine au choix : `-- 1234`)
 - Une carte dont un effet n'est pas encore géré est **refusée avec sa raison**, jamais jouée à moitié.

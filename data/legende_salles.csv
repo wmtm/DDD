@@ -1,0 +1,23 @@
+symbole,type,valeur,description
+.,sol,,Case de sol normale
+#,mur,,Obstacle indestructible : bloque le passage et les tirs
+o,obstacle,10,Obstacle destructible (valeur = PV) : bloque le passage et les tirs jusqu'à sa destruction
+_,trou,,Trou : on ne peut pas y marcher, ne bloque pas les tirs ; un personnage poussé dedans chute
+-,rien,,Pas de case : hors du plateau (pour les salles qui ne sont pas rectangulaires)
+>,sens_unique,droite,Sol où l'on n'entre qu'en allant vers la droite (glissade ou rebord)
+<,sens_unique,gauche,Sol où l'on n'entre qu'en allant vers la gauche
+v,sens_unique,bas,Sol où l'on n'entre qu'en allant vers le bas
+^,sens_unique,haut,Sol où l'on n'entre qu'en allant vers le haut
+P,case,piege,Piège (data/cases.csv)
+E,case,piege_empoisonne,Piège empoisonné
+F,case,rune_feu,Rune de Feu
+G,case,rune_glace,Rune de Glace
+Z,case,rune_foudre,Rune de Foudre
+V,case,rune_vent,Rune de Vent
+S,case,rune_sang,Rune de Sang
+T,case,rune_temps,Rune de Temps
+N,case,rune_tenebres,Rune de Ténèbres
+*,case,endroit_perche,Endroit Perché
+H,depart_heros,,Case de départ d'un héros (sol)
+B,depart_boss,,Case de départ du boss (sol)
+m,depart_minion,,Case de départ d'un minion (sol)

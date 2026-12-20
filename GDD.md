@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.6, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.7, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.7 : format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
 > v0.7.6 : Percée et Viens ! déplacent l'épée d'exactement 6 et 4 cases ; la Rune de Ténèbres n'a aucun effet sur l'épée volante (§4).
 > v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
 > v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grappin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
@@ -101,6 +102,12 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - **Mouvement forcé de case** possible (la glissade peut emporter le personnage plus loin).
 - Pathfinding (A*) en **4 directions**. Mêmes règles pour joueurs et IA.
 - Maps procédurales : **salles préfabriquées** assemblées par un script.
+
+### Fichiers de salle
+- Une salle = un fichier texte dans `data/salles/` (ex. `salle_essai.txt`). **Une ligne = une rangée** de cases (de haut en bas), **un caractère = une case**. Les lignes qui commencent par `//` sont des commentaires.
+- La légende des caractères est dans `data/legende_salles.csv` : `.` sol, `#` mur (indestructible), `o` obstacle destructible, `_` trou, `-` pas de case (salles non rectangulaires), `> < v ^` sens unique (on n'y entre qu'en allant dans ce sens), une lettre par case spéciale (`P` Piège, `E` Piège empoisonné, `F` `G` `Z` `V` `S` `T` `N` runes de Feu, Glace, Foudre, Vent, Sang, Temps, Ténèbres, `*` Endroit Perché), `H` départ d'un héros, `B` départ du boss, `m` départ d'un minion.
+- Coordonnées : `x` = colonne (vers la droite), `y` = rangée (vers le bas), en partant de 0 en haut à gauche.
+- Obstacle destructible : **10 PV** **(défaut)**, réglable dans la légende (colonne `valeur`). On pourra ajouter d'autres symboles pour des obstacles plus ou moins solides.
 
 ### Cases spéciales
 - Certaines cases ont un **effet de case**, montré par une icône ou un sprite **visible par tout le monde** (visuel à définir).
