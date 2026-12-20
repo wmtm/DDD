@@ -19,7 +19,7 @@ var climb_max := 1          # niveaux qu'on peut monter d'une case à la voisine
 var safe_drop := 1          # niveaux qu'on peut descendre sans dégâts
 var height_fall_base := 3   # dégâts de la première descente qui en fait, +1 par niveau en plus
 var melee_height_max := 2   # écart de hauteur maximal pour une attaque au corps à corps
-var sight_height_max := 3   # une case plus haute que l'attaquant de plus que ça bloque la ligne de tir et les zones
+var range_height_step := 3  # au-delà de cet écart, la hauteur change la portée nécessaire (attaques à distance)
 var _occupants: Dictionary = {}     # Vector2i -> Combatant
 var _positions: Dictionary = {}     # Combatant -> Vector2i
 
@@ -220,7 +220,20 @@ func melee_height_ok(attacker: Vector2i, target: Vector2i) -> bool:
 	return absi(z_at(target) - z_at(attacker)) <= melee_height_max
 
 
-## La case `p` est trop haute par rapport à l'attaquant (plus de 3 niveaux au-dessus) : elle bloque
-## la ligne de tir, ne peut pas être visée et n'est pas touchée par une zone (GDD §3). Plus bas : jamais.
+## Portée nécessaire (PO) pour qu'une attaque à distance depuis `attacker` atteigne `target` (GDD §3) :
+## la distance, +1 par niveau au-delà de 3 au-dessus, −1 par niveau au-delà de 3 en dessous, jamais sous 1.
+## `square` : distance en carré (armes « diagonales »).
+func ranged_range_needed(attacker: Vector2i, target: Vector2i, square := false) -> int:
+	var d := distance_square(attacker, target) if square else distance(attacker, target)
+	var dz := z_at(target) - z_at(attacker)
+	if dz > range_height_step:
+		d += dz - range_height_step
+	elif dz < -range_height_step:
+		d -= -dz - range_height_step
+	return maxi(d, 1)
+
+
+## La case `p` est adjacente à l'attaquant et 4 niveaux ou plus au-dessus de lui : elle bloque la ligne
+## de tir comme un obstacle et une zone ne la touche pas (GDD §3). Aucune autre hauteur ne bloque.
 func height_blocks_sight(attacker: Vector2i, p: Vector2i) -> bool:
-	return z_at(p) - z_at(attacker) > sight_height_max
+	return distance(attacker, p) == 1 and z_at(p) - z_at(attacker) > range_height_step

@@ -149,7 +149,7 @@ func _hills() -> Board:
 	b.safe_drop = d.setting("hauteur_descente_sans_degats")
 	b.height_fall_base = d.setting("hauteur_chute_base")
 	b.melee_height_max = d.setting("hauteur_cac_ecart_max")
-	b.sight_height_max = d.setting("hauteur_ligne_tir_ecart_max")
+	b.range_height_step = d.setting("hauteur_portee_seuil")
 	return b
 
 
@@ -189,12 +189,21 @@ func test_room_loader_reads_height_settings() -> void:
 	assert_eq(b.melee_height_max, 2)
 
 
-func test_height_blocks_sight_beyond_three_levels() -> void:
-	# GDD §3 : une case 4 niveaux ou plus AU-DESSUS de l'attaquant bloque ; plus bas, jamais.
-	var b := Board.from_text(".....\n[hauteurs]\n03470", H.data().room_legend)
-	b.sight_height_max = H.data().setting("hauteur_ligne_tir_ecart_max")
-	assert_false(b.height_blocks_sight(Vector2i(0, 0), Vector2i(1, 0)), "0 vers 3 : rien ne bloque")
-	assert_true(b.height_blocks_sight(Vector2i(0, 0), Vector2i(2, 0)), "0 vers 4 : bloqué")
-	assert_false(b.height_blocks_sight(Vector2i(3, 0), Vector2i(4, 0)), "7 vers 0 : vers le bas, jamais bloqué")
-	assert_true(b.height_blocks_sight(Vector2i(4, 0), Vector2i(3, 0)), "0 vers 7 : bloqué")
-	assert_false(b.height_blocks_sight(Vector2i(2, 0), Vector2i(3, 0)), "4 vers 7 : 3 niveaux, rien ne bloque")
+func test_ranged_range_with_height() -> void:
+	# GDD §3 : +1 PO par niveau au-delà de 3 au-dessus, −1 en dessous, jamais sous 1.
+	var b := Board.from_text("......\n......\n[hauteurs]\n000500\n500000", H.data().room_legend)
+	b.range_height_step = H.data().setting("hauteur_portee_seuil")
+	assert_eq(b.ranged_range_needed(Vector2i(0, 0), Vector2i(3, 0)), 5, "3 cases, 5 plus haut : 3 + 2 (exemple du GDD)")
+	assert_eq(b.ranged_range_needed(Vector2i(0, 1), Vector2i(5, 1)), 3, "5 cases, 5 plus bas : 5 − 2")
+	assert_eq(b.ranged_range_needed(Vector2i(0, 0), Vector2i(2, 0)), 2, "même niveau : la distance")
+	assert_eq(b.ranged_range_needed(Vector2i(3, 0), Vector2i(3, 1)), 1, "5 plus bas à 1 case : jamais sous 1")
+	assert_eq(b.ranged_range_needed(Vector2i(0, 1), Vector2i(2, 1)), 1, "2 cases, 5 plus bas : 2 − 2 = 0, ramené à 1")
+
+
+func test_height_blocks_sight_only_when_adjacent() -> void:
+	# GDD §3 : seule une case adjacente 4 niveaux ou plus au-dessus bloque.
+	var b := Board.from_text(".....\n[hauteurs]\n04004", H.data().room_legend)
+	b.range_height_step = H.data().setting("hauteur_portee_seuil")
+	assert_true(b.height_blocks_sight(Vector2i(0, 0), Vector2i(1, 0)), "adjacente et +4 : bloque")
+	assert_false(b.height_blocks_sight(Vector2i(2, 0), Vector2i(4, 0)), "+4 mais à 2 cases : ne bloque pas")
+	assert_false(b.height_blocks_sight(Vector2i(1, 0), Vector2i(0, 0)), "adjacente mais plus basse : ne bloque pas")

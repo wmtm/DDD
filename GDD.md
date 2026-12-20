@@ -5,7 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
-> v0.7.7 : case **Fouiller** ; **hauteurs** des cases (0 à 9) et leurs règles (monter, descendre, CaC, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
+> v0.7.7 : case **Fouiller** ; **hauteurs** (la hauteur change la portée nécessaire des attaques à distance) des cases (0 à 9) et leurs règles (monter, descendre, CaC, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
 > v0.7.6 : Percée et Viens ! déplacent l'épée d'exactement 6 et 4 cases ; la Rune de Ténèbres n'a aucun effet sur l'épée volante (§4).
 > v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
 > v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grappin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
@@ -111,17 +111,18 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - Obstacle destructible : **10 PV** **(défaut)**, réglable dans la légende (colonne `valeur`). On pourra ajouter d'autres symboles pour des obstacles plus ou moins solides.
 
 ### Hauteurs
-Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans_degats`, `hauteur_chute_base`, `hauteur_cac_ecart_max`, `hauteur_ligne_tir_ecart_max`).
+Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans_degats`, `hauteur_chute_base`, `hauteur_cac_ecart_max`, `hauteur_portee_seuil`).
 - **Monter** : on peut monter d'**1 niveau** au maximum d'une case à sa voisine. Plus haut, c'est une paroi : on ne passe pas.
 - **Descendre** : autant de niveaux qu'on veut. **1 niveau** : rien. **2 niveaux ou plus** : **dégâts de chute de hauteur** = `3` + 1 par niveau au-delà de 2 (2 niveaux : 3 ; 3 niveaux : 4 ; du niveau 4 au niveau 0 : 5). Dégâts **physiques**, origine **chute de hauteur** ; le **block** les absorbe ; ils ne déclenchent pas de réaction **(défaut)**.
 - **Coût** : monter ou descendre ne coûte **aucun PM** en plus.
 - **Corps à corps** : une attaque **CaC** ne touche que les cibles dont la hauteur diffère de **2 niveaux au plus** de celle de l'attaquant (attaquant au niveau 0 : une cible au niveau 2 est touchée, au niveau 3 non). L'écart compte dans les deux sens (vers le haut ou vers le bas) **(défaut)**. Pour une attaque CaC à zone, chaque case touchée est vérifiée de la même façon **(défaut)**.
-- **Distance** : pas de limite propre aux attaques à distance ; seule la règle de ligne de tir ci-dessous s'applique (un attaquant au niveau 0 peut viser une cible au niveau 3, pas au niveau 4 ; un attaquant au niveau 4 peut viser une cible au niveau 0).
-- **Ligne de tir et zones** : seules les cases **plus hautes** que l'attaquant de **4 niveaux ou plus** (écart > 3, réglage `hauteur_ligne_tir_ecart_max`) gênent :
-  - une **cible** 4 niveaux ou plus **au-dessus** de l'attaquant ne peut pas être visée ; une cible 4 niveaux ou plus **en dessous** peut l'être ;
-  - une case 4 niveaux ou plus au-dessus de l'attaquant **sur le tracé** de la ligne de tir la **bloque** comme un obstacle, même si l'attaquant et la cible sont au même niveau ;
-  - dans une **zone**, une case 4 niveaux ou plus au-dessus de l'attaquant **n'est pas touchée** (une case plus basse l'est).
-  Les cases plus basses ne bloquent jamais rien. La hauteur ne donne **aucun bonus** de portée ou de dégâts (c'est le rôle de l'Endroit Perché).
+- **Distance et hauteur** (réglage `hauteur_portee_seuil` = 3) : pour une attaque **à distance**, la hauteur change la **portée nécessaire** (en PO) pour atteindre une case :
+  - case **4 niveaux ou plus au-dessus** de l'attaquant : **+1 PO**, puis **+1 par niveau en plus** (cible à 3 cases et 5 niveaux plus haut : 3 + 2 = **5 PO**) ;
+  - case **4 niveaux ou plus en dessous** : **−1 PO**, puis **−1 par niveau en plus** (cible à 5 cases et 5 niveaux plus bas : 5 − 2 = **3 PO**) ;
+  - jusqu'à 3 niveaux d'écart : rien ne change.
+  - La portée nécessaire ne descend jamais **sous 1** **(défaut)**. Elle est comparée à toute la portée de l'arme ou de la carte, **minimum compris** (Arc 2-4 : une cible qui demande 1 PO est trop près) **(défaut)**.
+- **Corps à corps** : la portée ne change pas avec la hauteur ; seule la règle des 2 niveaux d'écart ci-dessus s'applique.
+- **Ligne de tir et zones** : la hauteur ne les bloque **pas**, sauf une exception : une case **adjacente à l'attaquant** (4 directions) et **4 niveaux ou plus au-dessus** de lui **bloque la ligne de tir** comme un obstacle, et une zone **ne la touche pas** **(défaut)**. Plus loin, les cases hautes ne bloquent rien. La hauteur ne donne aucun bonus de dégâts ; l'Endroit Perché reste à **+2 portée max**.
 - **Déplacement forcé** (poussée, Grappin, Déplacement immédiat), case par case :
   - case suivante **plus haute de 2 niveaux ou plus** que la case où se trouve le personnage : c'est une **collision**, comme contre un obstacle indestructible (§9). Le déplacement s'arrête **avant** cette case. Plus haute d'1 niveau : il passe normalement.
   - case suivante **plus basse de 2 niveaux ou plus** : le déplacement **continue**, mais il subit les **dégâts de chute de hauteur** (même formule) à chaque descente de ce genre.
