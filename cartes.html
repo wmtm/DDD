@@ -233,7 +233,7 @@ function view(it){
     dmg=`${esc(r.pv||"?")} PV <span>${esc(r.pa)} PA · ${esc(r.pm)} PM</span>`;
     rows=row("Attaque",v=="0"?"aucun dégât (voir le gimmick)":`${v} ${EL[e]||e||"physique"}, ${TP[r.attaque_type]||""}, portée ${r.attaque_portee}`)+row("Gimmick",r.gimmick,1)+row("IA",r.ia,1)+row("Boss",r.boss=="reserve"?"aucun (en réserve)":r.boss);
   } else if(it.file=="cases"){
-    rows=row("Moment",{debut_tour:"au début du tour d'une entité sur la case",debut_tour_avant_block:"au début du tour, avant que le block disparaisse",sur_la_case:"tant qu'on est sur la case"}[r.moment]||r.moment)+row("Effet",r.effets,1);
+    rows=row("Moment",{debut_tour:"au début du tour d'une entité sur la case",debut_tour_avant_block:"au début du tour, avant que le block disparaisse",sur_la_case:"tant qu'on est sur la case",en_entrant:"dès qu'un personnage entre sur la case, même hors de son tour"}[r.moment]||r.moment)+row("Effet",r.effets,1);
   }
   const kw=["epuisee","perte","retenue"].filter(k=>it.tags.has(k)).map(k=>`<b class="k">${{epuisee:"Épuisée",perte:"Perte",retenue:"Retenue"}[k]}</b>`).join("");
   const tg=[...it.tags].filter(k=>LABEL[k]&&!CAT[k]&&!["epuisee","perte","retenue"].includes(k)).map(k=>`<b>${esc(LABEL[k])}</b>`).join("");

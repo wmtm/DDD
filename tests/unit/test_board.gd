@@ -112,3 +112,12 @@ func test_comments_are_ignored() -> void:
 	var b := Board.from_text("// titre\n...\n// fin", H.data().room_legend)
 	assert_eq(b.height, 1)
 	assert_eq(b.width, 3)
+
+
+func test_immediate_move_tiles_parse() -> void:
+	# GDD §3 : Déplacement immédiat, une flèche par sens.
+	var b := Board.from_text("→←↑↓", H.data().room_legend)
+	assert_eq(b.width, 4)
+	assert_eq(b.cell(Vector2i(0, 0)).tile_effect, "deplacement_droite")
+	assert_eq(b.cell(Vector2i(3, 0)).tile_effect, "deplacement_bas")
+	assert_true(b.cell(Vector2i(1, 0)).is_walkable(), "c'est une case de sol")

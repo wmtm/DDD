@@ -55,11 +55,11 @@ func test_every_attack_is_melee_or_ranged() -> void:
 
 
 func test_special_tiles_file() -> void:
-	# GDD §3 : 10 cases spéciales, chacune avec un moment connu et un effet.
+	# GDD §3 : 14 cases spéciales, chacune avec un moment connu et un effet.
 	var rows := DataUtil.read_csv("res://data/cases.csv")
-	assert_eq(rows.size(), 10, "10 cases spéciales dans cases.csv")
+	assert_eq(rows.size(), 14, "14 cases spéciales dans cases.csv")
 	for row in rows:
-		assert_has(["debut_tour", "debut_tour_avant_block", "sur_la_case"], row["moment"], row["id"])
+		assert_has(["debut_tour", "debut_tour_avant_block", "sur_la_case", "en_entrant"], row["moment"], row["id"])
 		assert_ne(row["effets"], "", row["id"])
 
 

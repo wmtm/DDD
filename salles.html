@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éditeur de salles</title>
+<meta name="claude:search" content="Éditeur de salles pour un jeu tactique au tour par tour sur grille isométrique : on peint les cases d'une salle (sol, murs, obstacles, trous, sens uniques, pièges, runes, déplacement immédiat, départs des héros, du boss et des minions) avec une palette, on crée, renomme, duplique et sauvegarde plusieurs salles, avec un aperçu isométrique et l'export en fichier texte.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14222a;--deep:#0e181e;--stone:#1f323b;--line:#33505c;--ink:#efe7da;--dim:#a9b7bb;--ice:#8fd3e8;--ember:#ff6b3d;--ok:#7fd1a8;--cell:clamp(22px,3.2vw,40px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+header{background:var(--deep);padding:clamp(18px,2.5vw,32px) max(3vw,14px) 16px}
+header .wrap{max-width:1600px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(32px,4.5vw,48px)}
+.lede{color:var(--dim);margin:6px 0 0;max-width:80ch}
+#store{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:8px}
+#store i{width:10px;height:10px;border-radius:50%;background:var(--dim);display:inline-block}
+#store.on i{background:var(--ok)}
+main{max-width:1600px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:20px;padding:18px max(3vw,14px) 40px}
+@media (max-width:1150px){main{grid-template-columns:220px minmax(0,1fr)}#right{grid-column:1/-1}}
+@media (max-width:700px){main{grid-template-columns:1fr}}
+h2{font-size:22px;color:var(--dim);margin:0 0 8px}
+.panel{background:var(--stone);border:2px solid var(--line);padding:12px;margin-bottom:14px}
+.btn{min-height:38px;padding:4px 12px;background:var(--deep);border:2px solid var(--line);cursor:pointer;font-weight:700;font-size:15px}
+.btn:hover{border-color:var(--ice)}
+.btn.main{background:var(--ice);border-color:var(--ice);color:var(--deep)}
+.btn.warn{border-color:var(--ember);color:var(--ember)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#maps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+#maps button{width:100%;text-align:left;min-height:40px;padding:4px 10px;background:var(--deep);border:2px solid transparent;cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+#maps button[aria-current=true]{border-color:var(--ice);background:#16303a}
+#maps small{color:var(--dim)}
+#empty{color:var(--dim);font-size:15px}
+label{font-size:14px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+input[type=text],input[type=number],textarea{background:var(--deep);border:2px solid var(--line);padding:6px 8px;width:100%}
+input[type=number]{width:72px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-bottom:10px}
+@media (max-width:900px){.fields{grid-template-columns:1fr}}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin-bottom:10px}
+#gridwrap{overflow:auto;padding:4px;background:var(--deep);border:2px solid var(--line);max-height:75vh}
+#grid{display:grid;gap:2px;width:max-content;user-select:none;touch-action:none}
+.c{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cell)*.55);line-height:1;cursor:crosshair;border:1px solid rgba(255,255,255,.06)}
+.c:hover{outline:2px solid var(--ink);outline-offset:-2px}
+.coords{display:flex;gap:2px;color:var(--dim);font-size:11px}
+#hint{color:var(--dim);font-size:14px;margin:6px 0 0}
+.pal h3{font:700 14px "Alegreya Sans",sans-serif;color:var(--dim);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.pal h3:first-child{margin-top:0}
+.tiles{display:flex;flex-wrap:wrap;gap:4px}
+.t{width:42px;height:42px;border:2px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;padding:0}
+.t[aria-pressed=true]{outline:3px solid var(--ice);outline-offset:1px;border-color:var(--ink)}
+#cur{margin-top:10px;font-size:14px;color:var(--dim);min-height:42px}
+#cur b{color:var(--ink)}
+#checks{list-style:none;margin:0;padding:0;font-size:15px;display:flex;flex-direction:column;gap:2px}
+#checks .bad{color:var(--ember)}
+#checks .good{color:var(--ok)}
+#iso{width:100%;height:auto;display:block}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:1.25;min-height:180px;resize:vertical;white-space:pre;overflow:auto}
+#msg{font-size:14px;color:var(--dim);min-height:20px;margin-top:6px}
+#msg.bad{color:var(--ember)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div><h1>Éditeur de salles</h1>
+<p class="lede">Choisis une case dans la palette, puis clique ou glisse sur la grille. Clic droit : remet du sol. Chaque salle s'enregistre toute seule.</p></div>
+<div id="store" role="status"><i></i><span>Chargement…</span></div>
+</div></header>
+<main>
+<section aria-label="Mes salles">
+<div class="panel">
+<h2>Mes salles</h2>
+<div class="row">
+<button class="btn main" id="new">+ Nouvelle</button>
+<button class="btn" id="dup">Dupliquer</button>
+<button class="btn" id="example">Exemple</button>
+</div>
+<ul id="maps"></ul>
+<p id="empty" hidden>Aucune salle pour l'instant. Clique sur « + Nouvelle » ou « Exemple ».</p>
+</div>
+<div class="panel pal" id="pal" aria-label="Palette"></div>
+</section>
+
+<section aria-label="Salle en cours">
+<div class="panel">
+<div class="fields">
+<label>Nom de la salle<input type="text" id="name" maxlength="60"></label>
+<label>Description (idée, ambiance, boss prévu…)<input type="text" id="desc" maxlength="200"></label>
+</div>
+<div class="tools">
+<label>Largeur<input type="number" id="w" min="1" max="40"></label>
+<label>Hauteur<input type="number" id="h" min="1" max="40"></label>
+<button class="btn" id="undo" title="Ctrl+Z">Annuler</button>
+<button class="btn" id="redo" title="Ctrl+Y">Rétablir</button>
+<button class="btn" id="fill">Tout en sol</button>
+<button class="btn warn" id="del">Supprimer la salle</button>
+</div>
+<div id="gridwrap"><div id="grid" role="grid" aria-label="Cases de la salle"></div></div>
+<p id="hint">x = colonne (vers la droite), y = rangée (vers le bas), comme dans le jeu. Survole une case pour voir ses coordonnées.</p>
+</div>
+</section>
+
+<section id="right" aria-label="Aperçu et export">
+<div class="panel">
+<h2>Vérifications</h2>
+<ul id="checks"></ul>
+</div>
+<div class="panel">
+<h2>Aperçu isométrique</h2>
+<svg id="iso" role="img" aria-label="Aperçu isométrique de la salle"></svg>
+</div>
+<div class="panel">
+<h2>Texte de la salle</h2>
+<textarea id="txt" spellcheck="false" aria-label="Texte de la salle"></textarea>
+<div class="row" style="margin-top:8px">
+<button class="btn main" id="copy">Copier</button>
+<button class="btn" id="dl">Télécharger .txt</button>
+<button class="btn" id="apply">Appliquer le texte</button>
+<button class="btn" id="copyall">Copier toutes les salles</button>
+</div>
+<p id="msg" role="status"></p>
+</div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// --- Apparence des cases (la légende elle-même vient de data/legende_salles.csv) ---
+const LOOK={".":["#2f4a55",""],"#":["#6b8590","","#fff"],"o":["#7a6a55","o"],"_":["#020507",""],"-":["transparent",""],
+">":["#2f4a55","›","#8fd3e8"],"<":["#2f4a55","‹","#8fd3e8"],"v":["#2f4a55","⌄","#8fd3e8"],"^":["#2f4a55","˄","#8fd3e8"],
+P:["#5a4d40","✕","#e8d6c0"],E:["#36502a","☠","#bff58a"],F:["#5a2d1c","♨","#ff9a66"],G:["#1f4a5a","❄","#bfefff"],Z:["#55501d","ϟ","#ffe066"],
+V:["#1f4f4a","≋","#9fe6dc"],S:["#5a1f27","♥","#ff7a88"],T:["#4f4836","⧗","#f0e2b8"],N:["#2c1d52","●","#b08cff"],"*":["#5a4027","▲","#f0b878"],
+"→":["#1d3a5c","→","#9fd0ff"],"←":["#1d3a5c","←","#9fd0ff"],"↑":["#1d3a5c","↑","#9fd0ff"],"↓":["#1d3a5c","↓","#9fd0ff"],
+H:["#8fd3e8","H","#0e181e"],B:["#ff5a5f","B","#0e181e"],m:["#b8c79a","m","#0e181e"]};
+const look=s=>LOOK[s]||["#ff00ff","?","#fff"];
+const GROUPS=[["Terrain",r=>["sol","mur","obstacle","trou","rien"].includes(r.type)],["Sens unique",r=>r.type==="sens_unique"],
+["Déplacement immédiat",r=>r.type==="case"&&r.valeur.startsWith("deplacement_")],["Cases spéciales",r=>r.type==="case"&&!r.valeur.startsWith("deplacement_")],
+["Départs",r=>r.type.startsWith("depart_")]];
+
+let LEGEND=[],BYSYM={},CASES={};
+let maps=[];            // {id,nom,description,lignes:[...],maj}
+let cur=null,tool=".";
+let db=null,online=false;
+const hist={};          // id -> {u:[],r:[]}
+
+// --- CSV ---
+function parseCSV(text){const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch=='"'){if(text[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch=='"')q=true;else if(ch==","){row.push(f);f=""}else if(ch=="\n"){row.push(f);rows.push(row);row=[];f=""}else if(ch!="\r")f+=ch}
+  if(f!==""||row.length){row.push(f);rows.push(row)}
+  const h=rows.shift();return rows.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??""])))}
+
+// --- Texte <-> salle ---
+function toText(m){const out=[`// ${m.nom||"Sans nom"}`];if(m.description)out.push(`// ${m.description}`);return out.concat(m.lignes).join("\n")+"\n"}
+function fromText(text){const comments=[],lignes=[];
+  for(const raw of text.split("\n")){const l=raw.replace(/\s+$/,"");if(!l.trim())continue;if(l.trim().startsWith("//")){comments.push(l.trim().slice(2).trim());continue}lignes.push(l)}
+  const w=Math.max(1,...lignes.map(l=>[...l].length));
+  const bad=new Set();const fixed=lignes.map(l=>{const a=[...l];a.forEach(c=>{if(!BYSYM[c])bad.add(c)});while(a.length<w)a.push("-");return a.join("")});
+  return {lignes:fixed.length?fixed:["."],nom:comments[0]||"",description:comments.slice(1).join(" "),bad:[...bad]}}
+const W=m=>[...m.lignes[0]||""].length,Hh=m=>m.lignes.length;
+const at=(m,x,y)=>[...m.lignes[y]][x];
+
+// --- Sauvegarde : base de l'artifact si disponible, sinon ce navigateur ---
+const LS="salles-editeur-v1";
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return[]}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(maps))}catch(e){}}
+const pending={},writing={};
+function persist(m){m.maj=new Date().toISOString();renderList();
+  if(!online){lsSave();return}
+  clearTimeout(pending[m.id]);pending[m.id]=setTimeout(()=>write(m),600)}
+async function write(m){if(writing[m.id]){pending[m.id]=setTimeout(()=>write(m),300);return}
+  writing[m.id]=true;setStore("Enregistrement…");
+  try{await db.collection("salles").doc(m.id).set({nom:m.nom,description:m.description,lignes:m.lignes,maj:m.maj});setStore("Enregistré en ligne")}
+  catch(e){setStore("Échec de l'enregistrement : "+(e&&e.message||e),true)}
+  finally{writing[m.id]=false}}
+async function removeStored(id){if(!online){lsSave();return}
+  try{await db.collection("salles").doc(id).delete()}catch(e){setStore("Échec de la suppression",true)}}
+function setStore(t,bad){$("store").className=online?"on":"";$("store").querySelector("span").textContent=t;if(bad)$("store").querySelector("span").style.color="var(--ember)";else $("store").querySelector("span").style.color=""}
+
+async function connect(){
+  let api=null;try{api=window.claude&&await window.claude.use("db")}catch(e){api=null}
+  if(!api){setStore("Enregistré dans ce navigateur");return}
+  db=api;online=true;setStore("Connexion…");
+  const t=setTimeout(()=>setStore("Connexion lente…"),10000);
+  db.collection("salles").onSnapshot(snap=>{clearTimeout(t);
+    const remote=snap.docs.map(d=>{const v=d.data();return{id:d.id,nom:v.nom||"",description:v.description||"",lignes:Array.isArray(v.lignes)&&v.lignes.length?[...v.lignes]:["."],maj:v.maj||""}});
+    const ids=new Set(remote.map(r=>r.id));
+    // Les salles faites dans ce navigateur avant la connexion sont envoyées une fois.
+    if(!snap.metadata||!snap.metadata.fromCache){const local=lsLoad().filter(l=>!ids.has(l.id));if(local.length){local.forEach(l=>{remote.push(l);write(l)});try{localStorage.removeItem(LS)}catch(e){}}}
+    // On garde la version locale de la salle ouverte si une écriture est en attente.
+    maps=remote.map(r=>(pending[r.id]||writing[r.id])&&maps.find(x=>x.id===r.id)||r);
+    maps.sort((a,b)=>(a.nom||"").localeCompare(b.nom||"","fr"));
+    if(!cur||!maps.find(x=>x.id===cur))cur=maps[0]?.id||null;
+    setStore("Enregistré en ligne");renderAll()},
+   e=>{clearTimeout(t);setStore("Base indisponible : "+(e&&e.message||e),true)});
+}
+
+// --- Rendu ---
+function current(){return maps.find(m=>m.id===cur)||null}
+function renderList(){const ul=$("maps");ul.innerHTML="";
+  $("empty").hidden=maps.length>0;
+  for(const m of maps){const li=document.createElement("li"),b=document.createElement("button");
+    b.setAttribute("aria-current",m.id===cur);const s=document.createElement("span");s.textContent=m.nom||"Sans nom";
+    const sm=document.createElement("small");sm.textContent=`${W(m)}×${Hh(m)}`;b.append(s,sm);
+    b.onclick=()=>{cur=m.id;renderAll()};li.append(b);ul.append(li)}}
+function renderPalette(){const p=$("pal");let h="";
+  for(const[g,f]of GROUPS){const rs=LEGEND.filter(f);if(!rs.length)continue;h+=`<h3>${esc(g)}</h3><div class="tiles">`;
+    for(const r of rs){const[bg,gl,fg]=look(r.symbole);h+=`<button class="t" data-s="${esc(r.symbole)}" aria-pressed="${r.symbole===tool}" title="${esc(r.symbole+"  "+r.description)}" style="background:${bg==="transparent"?"repeating-linear-gradient(45deg,#14222a 0 6px,#1f323b 6px 12px)":bg};color:${fg||"#fff"}">${esc(gl||r.symbole)}</button>`}
+    h+="</div>"}
+  p.innerHTML="<h2>Palette</h2>"+h+`<div id="cur"></div>`;
+  p.querySelectorAll(".t").forEach(b=>b.onclick=()=>{tool=b.dataset.s;p.querySelectorAll(".t").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===tool));showTool()});
+  showTool()}
+function showTool(){const r=BYSYM[tool];if(!r)return;let t=`Outil : <b>${esc(r.symbole)}</b> ${esc(r.description)}`;
+  if(r.type==="case"&&CASES[r.valeur])t=`Outil : <b>${esc(r.symbole)} ${esc(CASES[r.valeur].nom)}</b> : ${esc(CASES[r.valeur].description)}`;
+  $("cur").innerHTML=t}
+function cellStyle(el,s){const[bg,gl,fg]=look(s);el.style.background=bg==="transparent"?"repeating-linear-gradient(45deg,#0e181e 0 4px,#14222a 4px 8px)":bg;el.style.color=fg||"#fff";el.textContent=gl;
+  const r=BYSYM[s];let t=r?r.description:"Symbole inconnu";if(r&&r.type==="case"&&CASES[r.valeur])t=CASES[r.valeur].nom;el.dataset.t=t}
+function renderGrid(){const m=current(),g=$("grid");g.innerHTML="";if(!m)return;
+  g.style.gridTemplateColumns=`repeat(${W(m)},var(--cell))`;
+  m.lignes.forEach((l,y)=>[...l].forEach((s,x)=>{const d=document.createElement("div");d.className="c";d.dataset.x=x;d.dataset.y=y;cellStyle(d,s);d.title=`(${x}, ${y}) ${d.dataset.t}`;g.append(d)}))}
+function renderFields(){const m=current();const dis=!m;["name","desc","w","h","fill","del","dup","undo","redo","copy","dl","apply","txt"].forEach(i=>$(i).disabled=dis);
+  if(!m){$("name").value=$("desc").value=$("txt").value="";return}
+  if(document.activeElement!==$("name"))$("name").value=m.nom;if(document.activeElement!==$("desc"))$("desc").value=m.description;
+  $("w").value=W(m);$("h").value=Hh(m);const hs=hist[m.id];$("undo").disabled=!hs||!hs.u.length;$("redo").disabled=!hs||!hs.r.length}
+function renderText(){const m=current();if(m&&document.activeElement!==$("txt"))$("txt").value=toText(m)}
+function renderChecks(){const m=current(),ul=$("checks");ul.innerHTML="";if(!m)return;
+  let n={H:0,B:0,m:0,cells:0,bad:0};for(const l of m.lignes)for(const s of l){if(s in n)n[s]++;if(s!=="-")n.cells++;if(!BYSYM[s])n.bad++}
+  const items=[[`${n.cells} cases (${W(m)} × ${Hh(m)})`,""],
+    [`${n.H} départ${n.H>1?"s":""} de héros`+(n.H<5?" (jusqu'à 5 héros possibles)":""),n.H===0?"bad":n.H>=5?"good":""],
+    [n.B===1?"1 départ de boss":`${n.B} départ de boss (il en faut 1)`,n.B===1?"good":"bad"],
+    [`${n.m} départ${n.m>1?"s":""} de minion (le nombre dépend du boss)`,""]];
+  if(n.bad)items.push([`${n.bad} case(s) avec un symbole inconnu`,"bad"]);
+  for(const[t,c]of items){const li=document.createElement("li");li.textContent=t;if(c)li.className=c;ul.append(li)}}
+function renderIso(){const m=current(),svg=$("iso");if(!m){svg.innerHTML="";return}
+  const w=W(m),h=Hh(m),TW=32,TH=16,D=12;let minX=1e9,maxX=-1e9,maxY=-1e9;
+  const pt=(x,y)=>[(x-y)*TW/2,(x+y)*TH/2];
+  for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){const[px,py]=pt(x,y);minX=Math.min(minX,px);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py)}
+  let s="";
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=at(m,x,y);if(c==="-"||c===undefined)continue;
+    const[cx,cy]=pt(x,y);const top=[[cx,cy],[cx+TW/2,cy+TH/2],[cx,cy+TH],[cx-TW/2,cy+TH/2]];
+    const[bg,gl,fg]=look(c);const raise=(c==="#")?14:(c==="o")?8:0;const hole=c==="_";
+    const T=top.map(([a,b])=>[a,b-raise]);const P=a=>a.map(p=>p.join(",")).join(" ");
+    if(!hole){s+=`<polygon points="${P([T[3],T[2],[T[2][0],T[2][1]+D+raise],[T[3][0],T[3][1]+D+raise]])}" fill="#16262d"/>`;
+      s+=`<polygon points="${P([T[1],T[2],[T[2][0],T[2][1]+D+raise],[T[1][0],T[1][1]+D+raise]])}" fill="#0f1c22"/>`}
+    const fill=c==="#"?"#6b8590":c==="."||"><v^".includes(c)?((x+y)%2?"#3a5865":"#35515d"):hole?"#020507":bg;
+    s+=`<polygon points="${P(T)}" fill="${fill}" stroke="#0b1418" stroke-width=".6"/>`;
+    if(gl&&c!=="#"&&c!=="o")s+=`<text x="${cx}" y="${cy+TH/2+4-raise}" font-size="10" font-weight="800" text-anchor="middle" fill="${fg||"#fff"}">${esc(gl)}</text>`}
+  const pad=4;svg.setAttribute("viewBox",`${minX-pad} ${-20-pad} ${maxX-minX+pad*2} ${maxY+20+D+pad*2}`);svg.innerHTML=s}
+function renderAll(){renderList();renderFields();renderGrid();renderText();renderChecks();renderIso()}
+function refreshMap(){renderFields();renderText();renderChecks();renderIso()}
+
+// --- Édition ---
+function snapshot(m){(hist[m.id]??={u:[],r:[]});hist[m.id].u.push(JSON.stringify(m.lignes));if(hist[m.id].u.length>200)hist[m.id].u.shift();hist[m.id].r=[]}
+function setCell(m,x,y,s){const a=[...m.lignes[y]];if(a[x]===s)return false;a[x]=s;m.lignes[y]=a.join("");return true}
+let painting=null,changed=false;
+$("grid").addEventListener("contextmenu",e=>e.preventDefault());
+$("grid").addEventListener("pointerdown",e=>{const d=e.target.closest(".c");const m=current();if(!d||!m)return;e.preventDefault();
+  painting=e.button===2?".":tool;snapshot(m);changed=false;paint(d);$("grid").setPointerCapture?.(e.pointerId)});
+$("grid").addEventListener("pointermove",e=>{if(painting===null)return;const d=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".c");if(d)paint(d)});
+addEventListener("pointerup",()=>{if(painting===null)return;painting=null;const m=current();
+  if(m){if(changed){persist(m);refreshMap()}else hist[m.id].u.pop()}});
+function paint(d){const m=current();if(setCell(m,+d.dataset.x,+d.dataset.y,painting)){changed=true;cellStyle(d,painting);d.title=`(${d.dataset.x}, ${d.dataset.y}) ${d.dataset.t}`;renderIso()}}
+$("grid").addEventListener("mouseover",e=>{const d=e.target.closest(".c");if(d)$("hint").textContent=`Case (${d.dataset.x}, ${d.dataset.y}) : ${d.dataset.t}`});
+
+function resize(nw,nh){const m=current();if(!m)return;nw=Math.max(1,Math.min(40,nw|0));nh=Math.max(1,Math.min(40,nh|0));if(nw===W(m)&&nh===Hh(m))return;
+  snapshot(m);const out=[];for(let y=0;y<nh;y++){const a=y<Hh(m)?[...m.lignes[y]]:[];while(a.length<nw)a.push(".");out.push(a.slice(0,nw).join(""))}
+  m.lignes=out;persist(m);renderAll()}
+$("w").onchange=()=>resize(+$("w").value,Hh(current()));
+$("h").onchange=()=>resize(W(current()),+$("h").value);
+$("fill").onclick=()=>{const m=current();if(!m)return;snapshot(m);m.lignes=m.lignes.map(l=>".".repeat([...l].length));persist(m);renderAll()};
+function undoRedo(dir){const m=current();const hs=m&&hist[m.id];if(!hs)return;const from=dir<0?hs.u:hs.r,to=dir<0?hs.r:hs.u;if(!from.length)return;
+  to.push(JSON.stringify(m.lignes));m.lignes=JSON.parse(from.pop());persist(m);renderAll()}
+$("undo").onclick=()=>undoRedo(-1);$("redo").onclick=()=>undoRedo(1);
+addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey))return;const tag=document.activeElement?.tagName;if(tag==="INPUT"||tag==="TEXTAREA")return;
+  const k=e.key.toLowerCase();if(k==="z"&&!e.shiftKey){e.preventDefault();undoRedo(-1)}else if(k==="y"||(k==="z"&&e.shiftKey)){e.preventDefault();undoRedo(1)}});
+$("name").oninput=()=>{const m=current();if(!m)return;m.nom=$("name").value;persist(m);renderText()};
+$("desc").oninput=()=>{const m=current();if(!m)return;m.description=$("desc").value;persist(m);renderText()};
+
+const newId=()=>"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function addMap(m){maps.push(m);cur=m.id;persist(m);renderAll()}
+$("new").onclick=()=>{let n=1;while(maps.some(m=>m.nom==="Salle "+n))n++;
+  const lignes=Array.from({length:10},()=>"..........");addMap({id:newId(),nom:"Salle "+n,description:"",lignes,maj:""})};
+$("dup").onclick=()=>{const m=current();if(!m)return;addMap({id:newId(),nom:m.nom+" (copie)",description:m.description,lignes:[...m.lignes],maj:""})};
+$("example").onclick=async()=>{try{const r=await fetch("data/salles/salle_essai.txt");if(!r.ok)throw 0;const p=fromText(await r.text());
+  addMap({id:newId(),nom:"Salle d'essai",description:"Exemple : toutes les sortes de cases",lignes:p.lignes,maj:""})}catch(e){msg("Impossible de charger l'exemple.",true)}};
+$("del").onclick=()=>{const m=current();if(!m)return;if(!confirm(`Supprimer « ${m.nom||"Sans nom"} » ? On ne pourra pas la récupérer.`))return;
+  maps=maps.filter(x=>x.id!==m.id);clearTimeout(pending[m.id]);delete pending[m.id];cur=maps[0]?.id||null;removeStored(m.id);renderAll()};
+
+// --- Texte et export ---
+function msg(t,bad){$("msg").textContent=t;$("msg").className=bad?"bad":""}
+$("apply").onclick=()=>{const m=current();if(!m)return;const p=fromText($("txt").value);
+  if(p.bad.length){msg("Symboles inconnus : "+p.bad.join(" ")+". Ils apparaissent en rose dans la grille.",true)}else msg("Texte appliqué.");
+  snapshot(m);m.lignes=p.lignes;if(p.nom)m.nom=p.nom;m.description=p.description;persist(m);renderAll()};
+async function copy(t){try{await navigator.clipboard.writeText(t);msg("Copié ! Tu peux le coller dans le chat.")}catch(e){$("txt").focus();$("txt").select();msg("Copie automatique impossible : le texte est sélectionné, fais Ctrl+C.",true)}}
+$("copy").onclick=()=>{const m=current();if(m)copy(toText(m))};
+$("copyall").onclick=()=>{if(!maps.length)return;copy(maps.map(toText).join("\n"))};
+const fileName=m=>(m.nom||"salle").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")+".txt";
+$("dl").onclick=async()=>{const m=current();if(!m)return;const text=toText(m),name=fileName(m);
+  let dl=null;try{dl=window.claude&&await window.claude.use("downloads")}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:text});msg("Fichier "+name+" enregistré.")}catch(e){msg("Téléchargement annulé.",true)}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);msg("Fichier "+name+" téléchargé.")};
+
+// --- Démarrage ---
+(async()=>{
+  try{const[l,c]=await Promise.all(["data/legende_salles.csv","data/cases.csv"].map(f=>fetch(f).then(r=>{if(!r.ok)throw f;return r.text()})));
+    LEGEND=parseCSV(l);BYSYM=Object.fromEntries(LEGEND.map(r=>[r.symbole,r]));CASES=Object.fromEntries(parseCSV(c).map(r=>[r.id,r]))}
+  catch(e){setStore("Impossible de lire la légende ("+e+")",true);return}
+  renderPalette();
+  maps=lsLoad();maps.sort((a,b)=>(a.nom||"").localeCompare(b.nom||"","fr"));cur=maps[0]?.id||null;renderAll();
+  setStore("Connexion…");connect();
+})();
+</script>
+</body>
+</html>

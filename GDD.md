@@ -5,7 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
-> v0.7.7 : format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
+> v0.7.7 : case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
 > v0.7.6 : Percée et Viens ! déplacent l'épée d'exactement 6 et 4 cases ; la Rune de Ténèbres n'a aucun effet sur l'épée volante (§4).
 > v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
 > v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grappin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
@@ -105,7 +105,7 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 
 ### Fichiers de salle
 - Une salle = un fichier texte dans `data/salles/` (ex. `salle_essai.txt`). **Une ligne = une rangée** de cases (de haut en bas), **un caractère = une case**. Les lignes qui commencent par `//` sont des commentaires.
-- La légende des caractères est dans `data/legende_salles.csv` : `.` sol, `#` mur (indestructible), `o` obstacle destructible, `_` trou, `-` pas de case (salles non rectangulaires), `> < v ^` sens unique (on n'y entre qu'en allant dans ce sens), une lettre par case spéciale (`P` Piège, `E` Piège empoisonné, `F` `G` `Z` `V` `S` `T` `N` runes de Feu, Glace, Foudre, Vent, Sang, Temps, Ténèbres, `*` Endroit Perché), `H` départ d'un héros, `B` départ du boss, `m` départ d'un minion.
+- La légende des caractères est dans `data/legende_salles.csv` : `.` sol, `#` mur (indestructible), `o` obstacle destructible, `_` trou, `-` pas de case (salles non rectangulaires), `> < v ^` sens unique (on n'y entre qu'en allant dans ce sens), une lettre par case spéciale (`→ ← ↑ ↓` Déplacement immédiat, `P` Piège, `E` Piège empoisonné, `F` `G` `Z` `V` `S` `T` `N` runes de Feu, Glace, Foudre, Vent, Sang, Temps, Ténèbres, `*` Endroit Perché), `H` départ d'un héros, `B` départ du boss, `m` départ d'un minion.
 - Coordonnées : `x` = colonne (vers la droite), `y` = rangée (vers le bas), en partant de 0 en haut à gauche.
 - Obstacle destructible : **10 PV** **(défaut)**, réglable dans la légende (colonne `valeur`). On pourra ajouter d'autres symboles pour des obstacles plus ou moins solides.
 
@@ -114,7 +114,7 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - Elles touchent **toutes les entités** de la même façon : héros, boss, minions, invocations.
 - **Effets de début de tour** : s'appliquent au personnage qui **commence son tour** sur la case, à l'étape 9 du début de tour (§5), donc après le gain de PA, de PM et la pioche. **Exception : le Piège** agit à l'étape 1 bis, **avant que le block disparaisse** : le block gardé depuis le tour précédent peut l'absorber. Un personnage qui ne fait que traverser une case n'est pas touché.
 - Les cases sont **permanentes** : elles agissent à chaque tour commencé dessus.
-- Données : `data/cases.csv` (colonne `moment` : `debut_tour`, `debut_tour_avant_block` pour le Piège, ou `sur_la_case`).
+- Données : `data/cases.csv` (colonne `moment` : `debut_tour`, `debut_tour_avant_block` pour le Piège, `sur_la_case` pour l'Endroit Perché, ou `en_entrant` pour le Déplacement immédiat).
 
 | Case | Effet |
 |---|---|
@@ -128,7 +128,9 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 | Rune de Temps | **+1 PA** |
 | Rune de Ténèbres | **Mort**, pour tout personnage, **boss compris** |
 | Endroit Perché | **+2 portée max** aux attaques **à distance**, tant que l'attaquant est sur la case (le bonus s'arrête dès qu'il la quitte) |
+| Déplacement immédiat (→ ← ↑ ↓) | Le personnage qui **entre** sur la case est aussitôt **déplacé d'1 case** dans le sens de la flèche, **même hors de son tour** (en marchant, poussé, attiré…) |
 
+- **Déplacement immédiat** (moment `en_entrant`) : c'est un **déplacement forcé** (§9) : gratuit en PM, il ne se fait pas si la case suivante est bloquée (obstacle, personnage, sens interdit), et le personnage **chute** s'il arrive sur un trou. Règles par défaut, à confirmer : il n'y a **pas de collision** (ni dégâts) si la case suivante est bloquée **(défaut)** ; s'il arrive sur une autre case de Déplacement immédiat, il est **déplacé à nouveau** **(défaut)** ; pendant une marche, le déplacement **arrête la marche** sur la case d'arrivée, les PM non utilisés restent **(défaut)**.
 - Les dégâts du Piège sont **physiques**, origine **case** : block et multiplicateurs subis s'appliquent, pas de Rage ni de réaction (la réaction armée a été défaussée à l'étape 1).
 
 ### Portée et ligne de tir
