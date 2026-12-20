@@ -18,6 +18,7 @@ S,case,rune_sang,Rune de Sang
 T,case,rune_temps,Rune de Temps
 N,case,rune_tenebres,Rune de Ténèbres
 *,case,endroit_perche,Endroit Perché
+?,case,fouiller,"Fouiller : 1 Trésor pour le héros qui commence son tour dessus, puis désactivée"
 →,case,deplacement_droite,Déplacement immédiat vers la droite
 ←,case,deplacement_gauche,Déplacement immédiat vers la gauche
 ↑,case,deplacement_haut,Déplacement immédiat vers le haut
