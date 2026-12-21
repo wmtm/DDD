@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.15, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.16, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.16 : les 7 salles de l'Éditeur sont dans `data/salles/` ; combat de démonstration sur une vraie salle ; **Phase 2 terminée** (§13).
 > v0.7.15 : précisions sur les minions confirmées (Rage, déflagration de l'Orizuru, Dynamo) (§4).
 > v0.7.14 : **minions et invocations** dans le moteur : les minions de départ tirent leur place dans l'initiative comme les héros ; plusieurs invocations jouent dans leur ordre d'arrivée, juste après leur invocateur ; précisions par défaut (Rage des minions, déflagration de l'Orizuru, Dynamo) (§4).
 > v0.7.13 : **Percée** devient une ATTAQUE (corps à corps) : ses dégâts reçoivent la Rage de l'épée ; le Renégat peut libérer son épée Coincée en défaussant une ATTAQUE (§4).
@@ -973,8 +974,8 @@ Mis de côté pour le moment.
 
 | Phase | Contenu |
 |---|---|
-| 1 | Moteur de combat **sans plateau** (1 à 5 héros vs 1 boss, console/logs) : PV, PA, pioche/défausse, cartes, états, dégâts, réactions |
-| 2 | Plateau, déplacement, pathfinding, ligne de tir, zones, poussée/collision |
+| 1 | Moteur de combat **sans plateau** (1 à 5 héros vs 1 boss, console/logs) : PV, PA, pioche/défausse, cartes, états, dégâts, réactions **(terminée)** |
+| 2 | Plateau, déplacement, pathfinding, ligne de tir, zones, poussée/collision **(terminée)** |
 | 3 | Interface visuelle minimale (placeholders) |
 | 4 | IA du boss et des minions, puis IA des héros |
 | 5 | Équipements et tatouages |

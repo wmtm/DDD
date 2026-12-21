@@ -1,0 +1,23 @@
+// Le Premier Colisée (10 x 10). Salle dessinée dans l'Éditeur de salles.
+// Une arène prévue pour l'affrontement., style pierre taillée craquelée, bois, traces de luttes.
+**→HH.H←**
+*__VHHV__*
+._......_.
+...P..P...
+....ZT....
+.m..TZ..m.
+...P..P...
+._m.mm.m_.
+*__V..V__*
+**→BBBB←**
+[hauteurs]
+3210000122
+2000000002
+1000000001
+0000000000
+0000000000
+0000000000
+0000000000
+1000000000
+2000000000
+2210000000

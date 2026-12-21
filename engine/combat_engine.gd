@@ -1879,7 +1879,7 @@ func summon_minion(summoner: Combatant, cell: Vector2i, type := "") -> Combatant
 	turn_order.insert(at, m)
 	if at <= _turn_index:
 		_turn_index += 1
-	_emit("summoned", {"actor": m.id, "summoner": summoner.id, "cell": cell, "order_index": at})
+	_emit("summoned", {"actor": m.id, "name": m.display_name, "summoner": summoner.id, "cell": cell, "order_index": at})
 	return m
 
 

@@ -3,11 +3,12 @@ extends RefCounted
 ## Render Layer minimal : transforme les événements du moteur en lignes de texte.
 ## Il ne modifie jamais l'état du combat.
 
-const STATUS_NAMES := {"poison": "Poison", "brulure": "Brûlure", "rage": "Rage", "desarme": "Désarmé"}
+const STATUS_NAMES := {"poison": "Poison", "brulure": "Brûlure", "rage": "Rage", "desarme": "Désarmé", "coince": "Coincé"}
 const ELEMENT_NAMES := {"tenebres": "ténèbres"}
 
 var _names: Dictionary = {}
 var _card_names: Dictionary = {}
+var _tile_names: Dictionary = {}
 
 
 static func new_for(data: GameData, heroes: Array[Combatant], boss: Combatant) -> TextLog:
@@ -17,7 +18,14 @@ static func new_for(data: GameData, heroes: Array[Combatant], boss: Combatant) -
 	view._names[boss.id] = boss.display_name
 	for id in data.cards:
 		view._card_names[id] = data.cards[id].display_name
+	for id in data.tile_effects:
+		view._tile_names[id] = data.tile_effects[id].get("nom", id)
 	return view
+
+
+## Ajoute le nom d'un personnage (autres corps du boss, minions).
+func add(c: Combatant) -> void:
+	_names[c.id] = c.display_name
 
 
 func describe(ev: Dictionary) -> String:
@@ -61,6 +69,42 @@ func describe(ev: Dictionary) -> String:
 			return "  %s revient avec %d PV" % [_n(ev.actor), ev.hp]
 		"warning":
 			return "  (à venir) %s : %s" % [_n(ev.actor), ev.message]
+		"moved":
+			return "    %s avance en %s" % [_n(ev.actor), _p(ev.to)]
+		"forced_moved":
+			return "    %s est déplacé en %s" % [_n(ev.actor), _p(ev.to)]
+		"collision":
+			return "    %s heurte un obstacle (%s)" % [_n(ev.actor), ev.reason]
+		"fell":
+			return "    %s tombe dans un trou" % _n(ev.actor)
+		"reappeared":
+			return "    %s réapparaît en %s" % [_n(ev.actor), _p(ev.at)]
+		"teleported":
+			return "    %s se téléporte en %s" % [_n(ev.actor), _p(ev.to)]
+		"immediate_move":
+			return "    %s passe sur une flèche" % _n(ev.actor)
+		"tile_triggered":
+			return "    %s est sur : %s" % [_n(ev.actor), _tile_names.get(ev.tile, ev.tile)]
+		"treasure_found":
+			return "    %s trouve un Trésor" % _n(ev.actor)
+		"stuck":
+			return "    %s est Coincé par %s" % [_n(ev.actor), _n(ev.source)]
+		"stuck_ended":
+			return "    %s n'est plus Coincé" % _n(ev.actor)
+		"summoned":
+			_names[ev.actor] = ev.name
+			return "    %s apparaît en %s" % [ev.name, _p(ev.cell)]
+		"minion_attacked":
+			var on := " sur %s" % _n(ev.target) if ev.target != "" else " sur un obstacle"
+			return "  %s attaque%s" % [_n(ev.actor), on]
+		"minion_action":
+			return "  %s encourage ses alliés" % _n(ev.actor)
+		"obstacle_destroyed":
+			return "    un obstacle est détruit en %s" % _p(ev.at)
+		"gold_changed":
+			return "    %s : %d or" % [_n(ev.actor), ev.value]
+		"disappeared":
+			return "  %s disparaît" % _n(ev.actor)
 		"combat_ended":
 			return "\n=== Fin du combat : %s" % ev.result.to_upper()
 	return ""
@@ -68,6 +112,10 @@ func describe(ev: Dictionary) -> String:
 
 func _n(id: String) -> String:
 	return _names.get(id, id)
+
+
+func _p(p: Vector2i) -> String:
+	return "(%d, %d)" % [p.x, p.y]
 
 
 func _c(id: String) -> String:
