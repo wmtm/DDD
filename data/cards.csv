@@ -56,7 +56,7 @@ balayage,Balayage,ATTAQUE,2,0,1,false,case,ARME+3,ARME,,false,false,false,0,boss
 javelot_givre,Javelot de Givre,ATTAQUE,2,0,1-10,true,case,ARME,ARME,poussee:3,false,false,false,0,boss:armure_possedee,,,,Inflige les dégâts de l'arme et pousse la cible de 3 cases.,,,,,AUCUNE,1,distance
 permafrost,Permafrost,COMPETENCE,2,0,SOI,false,soi,,,gain_block_glace:10,false,false,false,0,boss:armure_possedee,block,,,Gagnez 10 block de glace.,,,,,,,
 cri_guerre,Cri de Guerre,COMPETENCE,2,0,SOI,false,soi,,,etat_tous_champions:rage:2,false,false,false,0,boss:champions_ombres,,,,Tous les Champions en vie (vous compris) gagnent 2 Rage.,,,,,,,
-harpon,Harpon,ATTAQUE,1,0,1-6,true,case,6,,attraction:5;etat:coince,false,false,false,0,boss:champions_ombres,,,,"Inflige 6 dégâts, attire la cible de 5 cases vers vous et la rend Coincée.",,,,,AUCUNE,1,distance
+harpon,Harpon,ATTAQUE,1,0,1-6,true,case,6,,attraction:5;etat:coince;cible_survole_trous,false,false,false,0,boss:champions_ombres,,,,"Inflige 6 dégâts, attire la cible de 5 cases vers vous et la rend Coincée.",,,,,AUCUNE,1,distance
 cri_courage,Cri de Courage,COMPETENCE,2,0,SOI,false,soi,,,soin_pv_partages:5,false,false,false,0,boss:champions_ombres,,,,La réserve commune des Champions gagne 5 PV (sans dépasser son maximum).,,,,,,,
 coup_bouclier,Coup de Bouclier,ATTAQUE,1,0,1,false,case,3,,gain_block:3,false,false,false,0,boss:champions_ombres,,,,Gagnez 3 block et infligez 3 dégâts.,,,,,AUCUNE,1,cac
 tango,Tango,ATTAQUE,0,2,SOI,false,trajet,ARME,ARME,deplacement_traversant_exact:4;degats_a_chaque_passage,false,false,false,0,boss:danseur_foudre,,,,Déplacez-vous d'exactement 4 cases en traversant les personnages. Chaque entité traversée subit les dégâts de votre arme.,,,,,,,cac

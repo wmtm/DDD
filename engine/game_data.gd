@@ -95,6 +95,58 @@ func make_boss(boss_id: String) -> Combatant:
 	return b
 
 
+## Tous les corps d'un boss (GDD §4) : le corps principal en premier (celui dont la mort gagne le combat,
+## ou le premier Champion), puis les autres. Champions des ombres (« champions:N ») : N corps, un seul
+## deck (sur le premier) et une réserve de PV commune. Le Renégat (« personnage_lie:epee_volante ») :
+## le Renégat et l'épée volante.
+func make_boss_party(boss_id: String) -> Array[Combatant]:
+	var main := make_boss(boss_id)
+	var party: Array[Combatant] = [main]
+	var passive: String = bosses[boss_id]["passif"]
+	for part in passive.split(";", false):
+		var p := part.split(":")
+		match p[0]:
+			"pioche_par_tour":
+				main.draw_per_turn = int(p[1])
+			"pm_par_tour":
+				if p.size() > 1 and p[1] == "pm_restants_epee_volante":
+					main.pm_from_linked = true
+	for part in passive.split(";", false):
+		var p := part.split(":")
+		if p[0] == "champions":
+			var pool := SharedHp.new()
+			pool.hp_max = main.hp_max
+			pool.hp = main.hp
+			main.id = boss_id + "_1"
+			main.display_name = "Champion 1"
+			main.shared_hp = pool
+			pool.members.append(main)
+			for i in range(2, int(p[1]) + 1):
+				var c := make_boss(boss_id)
+				c.id = "%s_%d" % [boss_id, i]
+				c.display_name = "Champion %d" % i
+				c.deck.clear()  # un seul deck, sur le premier Champion
+				c.draw_per_turn = main.draw_per_turn
+				c.shared_hp = pool
+				pool.members.append(c)
+				party.append(c)
+		elif p[0] == "personnage_lie" and p.size() > 1 and p[1] == "epee_volante":
+			var sword := Combatant.new()
+			sword.id = "epee_volante"
+			sword.display_name = "Épée volante"
+			sword.team = Combatant.TEAM_BOSS
+			sword.invulnerable = true
+			sword.hp = 1
+			sword.hp_max = 1
+			sword.pa_per_turn = setting("epee_volante_pa")
+			sword.pm_per_turn = setting("epee_volante_pm")
+			sword.draw_per_turn = 0
+			sword.linked = main
+			main.linked = sword
+			party.append(sword)
+	return party
+
+
 ## Charge une salle de data/salles/ (sans l'extension). `errors` reçoit les problèmes trouvés.
 func load_room(room_id: String, errors: Array[String] = [], dir: String = "res://data/salles") -> Board:
 	var b := Board.load_room("%s/%s.txt" % [dir, room_id], room_legend, errors)

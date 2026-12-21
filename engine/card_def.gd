@@ -17,6 +17,8 @@ const BOARD_EFFECT_PREFIXES := [
 	"poussee:", "poussee_personnages_touches:", "attraction:", "ignore_ligne_de_tir", "cible_survole_trous",
 	"etat_case_ciblee:", "teleportation", "deplacement_traversant:", "deplacement_traversant_exact:",
 	"degats_a_chaque_passage", "deplacement_ligne_droite:", "degats_case_devant", "exclut_lanceur",
+	"depuis_epee_volante", "deplace_epee_volante_traversant_exact:", "deplace_epee_volante_exact:",
+	"fin_tour_si_epee_adjacente:", "etat_tous_champions:", "soin_pv_partages:",
 ]
 ## Débuts d'effets gérés en Phase 1. Tout autre effet rend la carte injouable pour l'instant.
 const PHASE1_EFFECT_PREFIXES := [
@@ -25,6 +27,7 @@ const PHASE1_EFFECT_PREFIXES := [
 	"fin_carte:etat:", "fin_carte:pioche:", "si_touche_personnage:gain_or:", "vol_or_cible:",
 	"ce_tour:etat_par_coup_attaques:poison:", "ce_tour:bonus_par_coup_attaques:", "degats_soi:",
 	"annule_coup", "recul_porteur:", "degats_attaquant:", "renvoie_degats_attaquant:",
+	"etat_tous_champions:", "soin_pv_partages:",
 ]
 
 var id: String
@@ -120,6 +123,11 @@ func is_attack() -> bool:
 
 func is_reaction() -> bool:
 	return type == TYPE_REACTION
+
+
+## Carte jouée « depuis l'épée volante » ou qui la déplace (le Renégat, GDD §4).
+func uses_flying_sword() -> bool:
+	return has_effect("depuis_epee_volante") or has_effect("deplace_epee_volante")
 
 
 func has_effect(prefix: String) -> bool:

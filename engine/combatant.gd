@@ -42,6 +42,21 @@ var statuses: Dictionary = {}
 var disarmed_pending := false
 var disarmed_active := false
 
+## Boss à plusieurs corps (GDD §4).
+## Réserve de PV commune (Champions des ombres) ; null : PV propres.
+var shared_hp: SharedHp = null
+## Ne subit jamais de dégâts et ne peut pas mourir (épée volante).
+var invulnerable := false
+## Personnage lié : l'épée volante pour le Renégat, le Renégat pour l'épée.
+var linked: Combatant = null
+## Reçoit à chaque tour les PM qu'il reste à son personnage lié (le Renégat).
+var pm_from_linked := false
+var pending_linked_pm := 0
+## Cartes piochées au début du tour (-1 : le réglage général).
+var draw_per_turn := -1
+## Effets de fin de tour posés par une carte (Protège !) : [{kind, value}].
+var turn_end_effects: Array[Dictionary] = []
+
 ## Coincé (GDD §10) : l'ennemi adjacent qui le tient (null : pas Coincé). `stuck_ends_this_turn` :
 ## l'état finit à la fin du tour en cours du porteur (faux s'il l'a reçu hors de son tour).
 var stuck_source: Combatant = null
@@ -67,6 +82,7 @@ func passive(name: String) -> int:
 
 ## Remise à zéro des compteurs « ce tour ».
 func clear_turn_counters() -> void:
+	turn_end_effects.clear()
 	turn_venom = 0
 	turn_bonus_damage.clear()
 	turn_weapon_attack_cards = 0

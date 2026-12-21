@@ -16,11 +16,20 @@ static func setup(hero_count: int = 1, boss_id: String = "liche", weapon_id: Str
 	var heroes: Array[Combatant] = []
 	for i in hero_count:
 		heroes.append(d.make_hero("h%d" % (i + 1), "Héros %d" % (i + 1), weapon_id))
-	var boss := d.make_boss(boss_id)
+	var party := d.make_boss_party(boss_id)
+	var boss: Combatant = party[0]
+	var extras: Array[Combatant] = party.slice(1)
 	var engine := CombatEngine.new(d, seed_value)
+	# Ordre : les héros, puis les corps du boss (l'épée volante juste avant le Renégat).
 	var order: Array[Combatant] = heroes.duplicate()
+	for c in extras:
+		if c.invulnerable:
+			order.append(c)
 	order.append(boss)
-	engine.start_combat(heroes, boss, order)
+	for c in extras:
+		if not c.invulnerable:
+			order.append(c)
+	engine.start_combat(heroes, boss, order, extras)
 	return engine
 
 

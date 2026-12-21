@@ -14,3 +14,5 @@ hauteur_chute_base,3,Dégâts de chute de hauteur pour la première descente qui
 hauteur_cac_ecart_max,2,Écart de hauteur maximal entre l'attaquant et la cible d'une attaque au corps à corps (GDD §3)
 hauteur_portee_seuil,3,Attaque à distance : une case plus haute (ou plus basse) que l'attaquant de plus que ce nombre de niveaux demande +1 PO (ou −1 PO) par niveau au-delà ; une case adjacente au-delà de ce seuil vers le haut bloque la ligne de tir (GDD §3)
 chute_trou_degats,10,Dégâts d'une chute dans un trou (GDD §9)
+epee_volante_pa,0,PA de l'épée volante du Renégat à chaque tour (GDD §4)
+epee_volante_pm,4,PM de l'épée volante du Renégat à chaque tour (GDD §4)

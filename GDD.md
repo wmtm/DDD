@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.11, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.12, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.12 : Harpon : la cible survole les trous ; **boss à plusieurs corps** dans le moteur, précisions par défaut sur l'épée volante (§4).
 > v0.7.11 : **cartes jouées sur le plateau** (§9) et leurs règles par défaut ; recul d'Esquive !, Bâton des tempêtes, Martache, arme du Danseur.
 > v0.7.10 : **déplacements spéciaux** (téléportation, trajets qui traversent, Charge, §9) ; phase **Graphismes et animations** ajoutée au plan (§13), le multijoueur devient la Phase 9.
 > v0.7.9 : bord du plateau et obstacle détruit (même hauteur) confirmés ; réapparition sur la case libre la plus proche, choisie par le jeu (§9) ; cases spéciales de début de tour dans le moteur.
@@ -273,6 +274,7 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 - **PV partagés** : une réserve commune de 30 PV (+15 par héros au-delà de 2). Les dégâts subis par n'importe quel Champion la diminuent. Une zone qui touche plusieurs Champions retire les dégâts **une fois par Champion touché**.
 - Si la réserve est **inférieure au nombre de Champions en vie**, le **dernier Champion à avoir subi des dégâts** meurt (règle revérifiée après chaque mort).
 - Un Champion tué autrement (ex. Rune de Ténèbres) meurt seul : la réserve ne change pas.
+- Le combat est gagné quand **tous** les Champions sont morts.
 - Deck : 4 Slash, 4 Défense, Pousser, Cri de Guerre, Harpon, Cri de Courage, Coup de Bouclier, Sprint ×2.
 - **Cri de Guerre** (COMPÉTENCE, 2 PA, soi) : tous les Champions en vie, lanceur compris, gagnent 2 Rage.
 - **Harpon** (ATTAQUE, 1 PA, portée 1-6 en ligne droite) : 6 physique ; attire la cible de 5 cases vers le lanceur ; la cible est Coincée **si elle arrive adjacente** au lanceur (règle normale de Coincé, §10).
@@ -310,6 +312,7 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
   - Le combat est gagné quand le Renégat meurt ; l'épée disparaît avec lui.
 - **PM du Renégat** : à chaque tour, il reçoit **les PM qu'il reste à l'épée** à la fin du tour de celle-ci.
 - **IA** : le Renégat reste à distance des héros.
+- Précisions **(défaut)** : l'épée volante ne **fouille** pas (case Fouiller : seuls les héros et le boss) ; **Coincée**, elle ne peut pas être déplacée par Percée ni Viens ! ; le trajet de **Viens !** suit les règles d'une marche (hauteurs, sens uniques). Les dégâts de **Percée** sont ceux d'une COMPÉTENCE : sans Rage.
 - Deck : 3 Slash, 3 Défense, Fendoir ×2, Tranche ×2, Estoc, Percée, Protège !, Viens !, Sprint.
 - **Fendoir** (ATTAQUE, 2 PA) : l'épée volante inflige 6 dégâts, corps à corps, portée 1 depuis l'épée, en ligne ; case ciblée + 2 cases derrière (comme la Foudre du Grand Mage).
 - **Tranche** (ATTAQUE, 1 PA) : l'épée volante inflige 4 dégâts, corps à corps, portée 1 depuis l'épée ; zone en balayage.
@@ -724,10 +727,10 @@ Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre
 
 ### Cartes jouées sur le plateau (moteur)
 - Une carte vise une **case** (portée de la carte ou de l'arme, ligne droite, portée en carré, ligne de tir, hauteurs : §3). « Soi » : le lanceur ; « trajet » : le joueur trace le trajet ; Charge : le joueur choisit la direction.
-- Un **obstacle destructible** touché par une carte subit la valeur du jet (Rage comprise sur une attaque), sans block ni multiplicateur **(défaut)**.
-- Une **COMPÉTENCE** compte comme « à distance » pour les règles de hauteur si sa portée max dépasse 1 case **(défaut)**.
-- **Harpon** : contrairement au Grappin, la cible ne survole pas les trous ; elle chute si le trajet passe sur un trou **(défaut)**.
-- **Recul d'Esquive !** : comme un pas de marche (pas sur un trou, ni sur une case trop haute ou en sens interdit, dégâts en descendant, une flèche agit) **(défaut)**.
+- Un **obstacle destructible** touché par une carte subit la valeur du jet (Rage comprise sur une attaque), sans block ni multiplicateur.
+- Une **COMPÉTENCE** compte comme « à distance » pour les règles de hauteur si sa portée max dépasse 1 case.
+- **Harpon** : comme le Grappin, la cible **survole les trous** pendant l'attraction ; elle ne chute que si elle termine sur un trou.
+- **Recul d'Esquive !** : comme un pas de marche (pas sur un trou, ni sur une case trop haute ou en sens interdit, dégâts en descendant, une flèche agit).
 
 ### Déplacement forcé
 Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, case occupée, sens interdit, case 2 niveaux plus haute).

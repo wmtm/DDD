@@ -202,9 +202,9 @@ func test_dodge_moves_the_bearer_away() -> void:
 
 func test_unsupported_card_is_refused_with_reason() -> void:
 	var e := _engine("...", "baton_style", Vector2i(0, 0), Vector2i(1, 0))
-	var r := _play(e, "fendoir", Vector2i(1, 0))
+	var r := _play(e, "intervention_divine", Vector2i(0, 0))
 	assert_false(r.ok)
-	assert_string_contains(r.reason, "depuis_epee_volante")
+	assert_string_contains(r.reason, "gain_tatouage_aleatoire")
 
 
 func test_melee_height_gap_refused() -> void:

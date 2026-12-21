@@ -28,6 +28,8 @@ var rng: SeededRng
 var state: State = State.NOT_STARTED
 var heroes: Array[Combatant] = []
 var boss: Combatant
+## Tous les corps du boss (GDD §4) : le boss, les autres Champions, l'épée volante.
+var boss_bodies: Array[Combatant] = []
 var turn_order: Array[Combatant] = []
 var round_number := 0
 var event_log: Array[Dictionary] = []
@@ -57,25 +59,52 @@ func _init(p_data: GameData, seed_value: int) -> void:
 # ---------------------------------------------------------------------------
 
 ## Démarre le combat. fixed_order sert aux tests ; sinon l'initiative décide (GDD §4).
-func start_combat(hero_list: Array[Combatant], the_boss: Combatant, fixed_order: Array[Combatant] = []) -> void:
+## `extra_bodies` : les autres corps du boss (GameData.make_boss_party : Champions, épée volante).
+func start_combat(hero_list: Array[Combatant], the_boss: Combatant, fixed_order: Array[Combatant] = [],
+		extra_bodies: Array[Combatant] = []) -> void:
 	assert(hero_list.size() >= 1 and hero_list.size() <= 5, "1 à 5 héros")
 	heroes = hero_list.duplicate()
 	boss = the_boss
+	boss_bodies = [the_boss] as Array[Combatant]
+	boss_bodies.append_array(extra_bodies)
 	state = State.RUNNING
 	round_number = 0
 	_turn_index = -1
 
-	# Scaling du boss : +X PV (et PV max) par héros au-delà de 2 (GDD §4).
+	# Scaling du boss : +X PV (et PV max) par héros au-delà de 2 (GDD §4). Réserve commune : une fois.
 	var extra := maxi(0, heroes.size() - 2) * boss.hp_per_extra_hero
-	boss.hp_max += extra
-	boss.hp += extra
+	if boss.shared_hp != null:
+		boss.shared_hp.hp_max += extra
+		boss.shared_hp.hp += extra
+		for m in boss.shared_hp.members:
+			m.hp_max = boss.shared_hp.hp_max
+			m.hp = boss.shared_hp.hp
+	else:
+		boss.hp_max += extra
+		boss.hp += extra
 
 	var everyone: Array[Combatant] = heroes.duplicate()
-	everyone.append(boss)
+	everyone.append_array(boss_bodies)
 	for c in everyone:
 		_reset_for_combat(c)
+	# Champions : une seule pioche et une seule défausse (celles du premier), une main chacun.
+	if boss.shared_hp != null:
+		for m in boss.shared_hp.members:
+			if m != boss:
+				m.draw_pile = boss.draw_pile
+				m.discard_pile = boss.discard_pile
+				m.exhausted_pile = boss.exhausted_pile
 
-	turn_order = fixed_order.duplicate() if not fixed_order.is_empty() else _roll_initiative(everyone)
+	if not fixed_order.is_empty():
+		turn_order = fixed_order.duplicate()
+	else:
+		# L'épée volante n'a pas d'initiative : elle joue juste avant le Renégat.
+		var rolled: Array[Combatant] = everyone.filter(func(c: Combatant) -> bool:
+			return not (c.invulnerable and c.linked != null)) as Array[Combatant]
+		turn_order = _roll_initiative(rolled)
+		for c in everyone:
+			if c.invulnerable and c.linked != null:
+				turn_order.insert(turn_order.find(c.linked), c)
 	_emit("combat_started", {
 		"order": turn_order.map(func(c): return c.id),
 		"boss_hp": boss.hp,
@@ -132,7 +161,7 @@ func _end_combat(result: State) -> void:
 		return
 	state = result
 	var everyone: Array[Combatant] = heroes.duplicate()
-	everyone.append(boss)
+	everyone.append_array(boss_bodies)
 	for c in everyone:
 		# Réactions armées retirées ; toutes les cartes non Perdues reviennent dans le deck (GDD §5).
 		c.armed_reaction = null
@@ -230,9 +259,10 @@ func _start_turn(c: Combatant) -> bool:
 		_emit("status_changed", {"actor": c.id, "status": "desarme", "value": 1})
 	# 6 et 7. PA et PM (ils s'ajoutent à ceux reçus hors tour).
 	_set_pa(c, c.pa + c.pa_per_turn)
-	_set_pm(c, c.pm + c.pm_per_turn)
+	_set_pm(c, c.pm + c.pm_per_turn + c.pending_linked_pm)
+	c.pending_linked_pm = 0
 	# 8. Pioche.
-	draw_cards(c, data.setting("pioche_par_tour"))
+	draw_cards(c, c.draw_per_turn if c.draw_per_turn >= 0 else data.setting("pioche_par_tour"))
 	# 9. Effet de case de début de tour.
 	_apply_tile(c, "debut_tour")
 	if not c.alive:
@@ -253,7 +283,7 @@ func _apply_tile(c: Combatant, moment: String) -> void:
 	if def.get("moment", "") != moment:
 		return
 	var effects := String(def.get("effets", "")).split(";", false)
-	if effects.has("heros_et_boss") and not (c in heroes or c == boss):
+	if effects.has("heros_et_boss") and not (c in heroes or (c in boss_bodies and not c.invulnerable)):
 		return
 	_emit("tile_triggered", {"actor": c.id, "at": p, "tile": cell.tile_effect})
 	for effect in effects:
@@ -280,11 +310,12 @@ func _apply_tile(c: Combatant, moment: String) -> void:
 			"soin":
 				heal(c, n)
 			"mort":
-				_emit("killed_by_tile", {"actor": c.id, "at": p})
-				lose_hp(c, c.hp)
+				if not c.invulnerable:
+					_emit("killed_by_tile", {"actor": c.id, "at": p})
+				kill(c)
 			"tresor":
 				for i in n:
-					found_treasures.append({"actor": c.id, "boss_sans_armes": c == boss and effects.has("boss_sans_armes")})
+					found_treasures.append({"actor": c.id, "boss_sans_armes": c in boss_bodies and effects.has("boss_sans_armes")})
 				_emit("treasure_found", {"actor": c.id, "count": n})
 			"desactivee_apres_usage":
 				cell.tile_disabled = true
@@ -313,6 +344,15 @@ func _finish_turn(c: Combatant) -> void:
 		var bits := c.weapon.passive.split(":")
 		resolve_hit(c, c, [{"element": bits[bits.size() - 1], "value": rapiere, "no_rage": true}],
 			ORIGIN_WEAPON, false, {"no_reaction": true})
+	# Protège ! : block si le personnage lié (l'épée) est adjacent à la fin du tour.
+	for eff in c.turn_end_effects:
+		if eff.kind == "block_si_lie_adjacent" and c.alive and c.linked != null and board != null \
+				and board.is_on_board(c) and board.is_on_board(c.linked) \
+				and Board.distance(board.position_of(c), board.position_of(c.linked)) == 1:
+			gain_block(c, eff.value, false)
+	# Épée volante : ses PM restants iront au Renégat.
+	if c.linked != null and c.linked.pm_from_linked:
+		c.linked.pending_linked_pm = c.pm
 	_set_pa(c, 0)
 	_set_pm(c, 0)
 	# Coincé : finit à la fin du tour du porteur (reçu hors tour : à la fin de son prochain tour).
@@ -340,7 +380,8 @@ func draw_cards(c: Combatant, n: int) -> void:
 			if c.discard_pile.is_empty():
 				_emit("draw_failed", {"actor": c.id})
 				return
-			c.draw_pile = c.discard_pile.duplicate()
+			# Sur place : la pioche commune des Champions reste partagée.
+			c.draw_pile.append_array(c.discard_pile)
 			c.discard_pile.clear()
 			rng.shuffle(c.draw_pile)
 			_emit("deck_shuffled", {"actor": c.id, "count": c.draw_pile.size()})
@@ -471,7 +512,11 @@ func can_play_at(actor: Combatant, card: CardInstance, cell: Vector2i, options: 
 		return def.board_unsupported_reason
 	if not board.is_on_board(actor):
 		return "le lanceur n'est pas sur le plateau"
-	var pos := board.position_of(actor)
+	# Cartes de l'épée volante : portée, direction et trajet comptés depuis l'épée.
+	var source := _card_source(actor, def)
+	if source == null:
+		return "pas d'épée volante sur le plateau"
+	var pos := board.position_of(source)
 	match def.target:
 		"soi":
 			if def.has_effect("deplacement_ligne_droite:"):
@@ -484,12 +529,14 @@ func can_play_at(actor: Combatant, card: CardInstance, cell: Vector2i, options: 
 		"trajet":
 			var path: Array[Vector2i] = []
 			path.assign(options.get("path", []))
+			if def.uses_flying_sword():
+				return _sword_path_problem(source, def, path)
 			var n := _effect_int(def, "deplacement_traversant_exact:")
 			var exact := n > 0
 			if not exact:
 				n = _effect_int(def, "deplacement_traversant:")
 			return traversal_problem(actor, path, n, exact)
-	var r := card_range(actor, def)
+	var r := card_range(source, def)
 	var problem := board.targeting_problem(pos, cell, r.min, r.max, r.ranged, r.straight, r.square,
 		r.ignore_sight, 0)
 	if problem != "":
@@ -520,7 +567,8 @@ func play_card_at(actor: Combatant, card_uid: int, cell: Vector2i, confirmed := 
 	if reason != "":
 		return _fail(reason)
 	var def := card.def
-	var pos := board.position_of(actor)
+	var source := _card_source(actor, def)
+	var pos := board.position_of(source)
 	if def.target == "soi" or def.target == "trajet":
 		cell = pos
 	var primary := board.occupant_at(cell)
@@ -538,7 +586,7 @@ func play_card_at(actor: Combatant, card_uid: int, cell: Vector2i, confirmed := 
 	if def.is_reaction():
 		_arm_reaction(actor, card)
 	else:
-		_resolve_on_board(actor, def, cell, primary, options)
+		_resolve_on_board(source, def, cell, primary, options)
 		_put_away_card(actor, card, "jouee")
 		_open_bonus_slash(actor, def)
 	_end_turn_if_dead(actor)
@@ -558,6 +606,24 @@ func _resolve_on_board(actor: Combatant, def: CardDef, cell: Vector2i, primary: 
 		var front: Vector2i = r.front
 		_resolve_hits(actor, def, func() -> Array[Combatant]: return b.entities_in([front] as Array[Vector2i]),
 			func() -> Array[Vector2i]: return b.obstacles_in([front] as Array[Vector2i]), null, false)
+		return
+
+	# Percée, Viens ! : l'épée volante (ici `actor`) fait le trajet.
+	if def.has_effect("deplace_epee_volante"):
+		var path: Array[Vector2i] = []
+		path.assign(options.get("path", []))
+		var dmg := 0
+		for e in def.effects:
+			if e.begins_with("degats_a_chaque_passage:"):
+				dmg = int(e.split(":")[1])
+		var on_pass := func(p: Vector2i, who: Combatant, is_obstacle: bool) -> void:
+			if state != State.RUNNING or dmg <= 0:
+				return
+			if who != null:
+				resolve_hit(actor, who, [{"element": "physique", "value": dmg, "roll": -1}], ORIGIN_CARD_EFFECT, true)
+			elif is_obstacle:
+				damage_obstacle(p, dmg)
+		traverse(actor, path, path.size(), true, false, on_pass)
 		return
 
 	# Trajet qui traverse : un coup (un jet) à chaque passage sur une entité.
@@ -650,6 +716,35 @@ func optional_push(actor: Combatant, accept: bool) -> Dictionary:
 	if accept and target.alive and board.is_on_board(target):
 		push(actor, target, actor.passive("poussee_optionnelle:"))
 	return {"ok": true}
+
+
+## Qui joue la carte sur le plateau : le lanceur, ou son épée volante pour les cartes de l'épée.
+## null si la carte demande l'épée et qu'elle n'est pas sur le plateau.
+func _card_source(actor: Combatant, def: CardDef) -> Combatant:
+	if not def.uses_flying_sword():
+		return actor
+	var sword := actor.linked
+	if sword == null or not sword.alive or board == null or not board.is_on_board(sword):
+		return null
+	return sword
+
+
+## Trajet de l'épée volante : Percée traverse les entités (exactement N cases) ; Viens ! demande un
+## chemin libre (exactement N cases). Coincée, l'épée ne bouge pas.
+func _sword_path_problem(sword: Combatant, def: CardDef, path: Array[Vector2i]) -> String:
+	var n := _effect_int(def, "deplace_epee_volante_traversant_exact:")
+	if n > 0:
+		return traversal_problem(sword, path, n, true)
+	n = _effect_int(def, "deplace_epee_volante_exact:")
+	var problem := traversal_problem(sword, path, n, true)
+	if problem != "":
+		return problem
+	var prev := board.position_of(sword)
+	for p in path:
+		if not board.can_step(prev, p):
+			return "case %s : le chemin doit être libre" % p
+		prev = p
+	return ""
 
 
 ## Valeur d'un effet « N » ou « N+FOR » : N plus le scaling de la carte (Pousser, Grappin : FOR ×1).
@@ -1399,6 +1494,19 @@ func _resolve_hits(actor: Combatant, def: CardDef, targets_fn: Callable, obstacl
 					if t.gold > 0:
 						t.gold = maxi(0, t.gold - int(bits[1]))
 						_emit("gold_changed", {"actor": t.id, "value": t.gold})
+			"etat_tous_champions":
+				# Cri de Guerre : tous les Champions en vie, lanceur compris.
+				var group: Array[Combatant] = actor.shared_hp.alive_members() if actor.shared_hp != null else [actor] as Array[Combatant]
+				for m in group:
+					apply_status(m, bits[1], int(bits[2]))
+			"soin_pv_partages":
+				# Cri de Courage : la réserve commune, sans dépasser son maximum.
+				if actor.shared_hp != null:
+					heal_shared(actor.shared_hp, int(bits[1]))
+			"fin_tour_si_epee_adjacente":
+				# Protège ! : à la fin du tour, si l'épée est adjacente.
+				if bits[1] == "gain_block":
+					actor.turn_end_effects.append({"kind": "block_si_lie_adjacent", "value": int(bits[2])})
 			"ce_tour":
 				if bits[1] == "etat_par_coup_attaques" and bits[2] == "poison":
 					actor.turn_venom += int(bits[3])
@@ -1508,6 +1616,11 @@ func resolve_hit(source: Combatant, target: Combatant, instances: Array, origin:
 	var result := {"cancelled": false, "total": 0, "blocked": 0, "hp_lost": 0, "killed": false, "lines": []}
 	if not target.alive:
 		return result
+	# Épée volante : ne subit jamais de dégâts (une attaque peut la viser, la pousser, la Coincer).
+	if target.invulnerable:
+		_emit("hit_resolved", {"source": _id(source), "target": target.id, "origin": origin, "cancelled": false,
+			"lines": [], "total": 0, "blocked": 0, "hp_lost": 0, "immune": true})
+		return result
 	var rage := source.status("rage") if source != null and origin == ORIGIN_ATTACK else 0
 	var total := 0
 	var ice_before_mult := 0
@@ -1564,7 +1677,10 @@ func resolve_hit(source: Combatant, target: Combatant, instances: Array, origin:
 
 ## Perte directe de PV : ni block, ni multiplicateur, ni réaction (GDD §6).
 func lose_hp(c: Combatant, amount: int) -> void:
-	if amount <= 0 or not c.alive:
+	if amount <= 0 or not c.alive or c.invulnerable:
+		return
+	if c.shared_hp != null:
+		_lose_shared_hp(c, amount)
 		return
 	c.hp = maxi(0, c.hp - amount)
 	_hp_lost_this_turn = true
@@ -1574,13 +1690,80 @@ func lose_hp(c: Combatant, amount: int) -> void:
 
 
 func heal(c: Combatant, amount: int) -> void:
-	if amount <= 0 or not c.alive:
+	if amount <= 0 or not c.alive or c.invulnerable:
+		return
+	if c.shared_hp != null:
+		heal_shared(c.shared_hp, amount)
 		return
 	var new_hp := mini(c.hp_max, c.hp + amount)
 	if new_hp != c.hp:
 		var delta := new_hp - c.hp
 		c.hp = new_hp
 		_emit("hp_changed", {"actor": c.id, "value": c.hp, "delta": delta})
+
+
+# --- Boss à plusieurs corps (GDD §4) ---
+
+## Perte de PV sur la réserve commune ; puis, tant que la réserve est sous le nombre de Champions en vie,
+## le dernier Champion à avoir subi des dégâts meurt.
+func _lose_shared_hp(c: Combatant, amount: int) -> void:
+	var pool := c.shared_hp
+	pool.hp = maxi(0, pool.hp - amount)
+	pool.note_damage(c)
+	_hp_lost_this_turn = true
+	_sync_shared_hp(pool)
+	_emit("hp_changed", {"actor": c.id, "value": pool.hp, "delta": -amount, "shared": true})
+	_check_shared_deaths(pool)
+
+
+func heal_shared(pool: SharedHp, amount: int) -> void:
+	var new_hp := mini(pool.hp_max, pool.hp + amount)
+	if new_hp == pool.hp:
+		return
+	var delta := new_hp - pool.hp
+	pool.hp = new_hp
+	_sync_shared_hp(pool)
+	_emit("hp_changed", {"actor": pool.members[0].id, "value": pool.hp, "delta": delta, "shared": true})
+
+
+func _sync_shared_hp(pool: SharedHp) -> void:
+	for m in pool.members:
+		if m.alive:
+			m.hp = pool.hp
+
+
+func _check_shared_deaths(pool: SharedHp) -> void:
+	var guard := 0
+	while state == State.RUNNING and pool.hp < pool.alive_members().size() and guard < 20:
+		guard += 1
+		var victim: Combatant = null
+		for i in range(pool.damage_order.size() - 1, -1, -1):
+			if pool.damage_order[i].alive:
+				victim = pool.damage_order[i]
+				break
+		if victim == null:
+			victim = pool.alive_members()[0]
+		_emit("shared_hp_death", {"actor": victim.id, "pool": pool.hp})
+		victim.hp = 0
+		_on_death(victim)
+
+
+## Mort directe (Rune de Ténèbres) : sans toucher à une réserve commune ; rien sur l'épée volante.
+func kill(c: Combatant) -> void:
+	if not c.alive or c.invulnerable:
+		return
+	c.hp = 0
+	_emit("hp_changed", {"actor": c.id, "value": 0, "delta": 0})
+	_on_death(c)
+	if c.shared_hp != null:
+		_check_shared_deaths(c.shared_hp)
+
+
+## Le boss est vaincu : le corps principal est mort, ou, avec une réserve commune, tous les Champions.
+func _boss_defeated() -> bool:
+	if boss.shared_hp != null:
+		return boss.shared_hp.alive_members().is_empty()
+	return not boss.alive
 
 
 ## Gain de block. Le block de glace baisse la Brûlure au moment où il est gagné (GDD §10).
@@ -1596,6 +1779,9 @@ func gain_block(c: Combatant, amount: int, ice: bool) -> void:
 func apply_status(c: Combatant, status_name: String, amount: int) -> void:
 	if not c.alive:
 		return
+	# Épée volante : seulement la Rage (rien qui ferait perdre des PV).
+	if c.invulnerable and status_name != "rage":
+		return
 	if status_name == "desarme":
 		if not c.disarmed_pending:
 			c.disarmed_pending = true
@@ -1605,13 +1791,22 @@ func apply_status(c: Combatant, status_name: String, amount: int) -> void:
 
 
 func _on_death(c: Combatant) -> void:
+	if c.invulnerable or not c.alive:
+		return
 	c.alive = false
 	c.armed_reaction = null
 	if board != null:
 		board.remove(c)
 	_refresh_stuck()
 	_emit("died", {"actor": c.id})
-	if c == boss:
+	# Le Renégat mort : l'épée volante disparaît avec lui.
+	if c.linked != null and c.linked.invulnerable and c.linked.alive:
+		var sword := c.linked
+		sword.alive = false
+		if board != null:
+			board.remove(sword)
+		_emit("disappeared", {"actor": sword.id})
+	if c in boss_bodies and _boss_defeated():
 		_end_combat(State.VICTORY)
 	elif heroes.all(func(h): return not h.alive):
 		_end_combat(State.DEFEAT)
@@ -1715,7 +1910,7 @@ func _recoil_cell(bearer: Combatant, attacker: Combatant, pick := true) -> Vecto
 # ---------------------------------------------------------------------------
 
 func _in_combat(c: Combatant) -> bool:
-	return c == boss or c in heroes
+	return c in boss_bodies or c in heroes
 
 
 func _set_pa(c: Combatant, value: int) -> void:
