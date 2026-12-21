@@ -185,6 +185,9 @@ func _begin_next_turn() -> void:
 func _start_turn(c: Combatant) -> bool:
 	_hp_lost_this_turn = false
 	_emit("turn_started", {"actor": c.id, "round": round_number})
+	# Coincé reçu hors de son tour : il finira à la fin de ce tour-ci.
+	if is_stuck(c):
+		c.stuck_ends_this_turn = true
 	# 0. Un personnage tombé dans un trou réapparaît.
 	if _fallen.has(c):
 		_reappear(c)
@@ -309,6 +312,9 @@ func _finish_turn(c: Combatant) -> void:
 			ORIGIN_WEAPON, false, {"no_reaction": true})
 	_set_pa(c, 0)
 	_set_pm(c, 0)
+	# Coincé : finit à la fin du tour du porteur (reçu hors tour : à la fin de son prochain tour).
+	if is_stuck(c) and c.stuck_ends_this_turn:
+		_clear_stuck(c, "fin_de_tour")
 	# Rage : disparaît à la fin du tour du porteur (reçue hors tour : fin de son prochain tour).
 	if c.status("rage") > 0:
 		_set_status(c, "rage", 0)
@@ -436,6 +442,8 @@ func move(actor: Combatant, target: Vector2i) -> Dictionary:
 		return _fail("ce n'est pas le tour de ce personnage")
 	if board == null or not board.is_on_board(actor):
 		return _fail("pas sur le plateau")
+	if is_stuck(actor):
+		return _fail("coincé : défaussez une carte ATTAQUE pour bouger (free_from_stuck)")
 	var start := board.position_of(actor)
 	var plan := board.find_path(start, target, actor.pm)
 	if plan.is_empty():
@@ -447,6 +455,7 @@ func move(actor: Combatant, target: Vector2i) -> Dictionary:
 		_set_pm(actor, actor.pm - 1)
 		board.place(actor, step)
 		_emit("moved", {"actor": actor.id, "from": from, "to": step})
+		_refresh_stuck()
 		var fall := board.height_fall_damage(from, step)
 		if fall > 0:
 			resolve_hit(null, actor, [{"element": "physique", "value": fall}], ORIGIN_HEIGHT_FALL, false, {"no_reaction": true})
@@ -500,7 +509,7 @@ func forced_move(c: Combatant, dir: Vector2i, distance: int, options: Dictionary
 	if board == null or not board.is_on_board(c) or not c.alive or distance <= 0:
 		return result
 	var bonus: int = options.get("bonus_damage", 0)
-	if c.status("coince") > 0:
+	if is_stuck(c):
 		_emit("forced_move_blocked", {"actor": c.id, "reason": "coince"})
 		_collide(c, null, Vector2i(-1, -1), distance, bonus)
 		result.collision = true
@@ -537,6 +546,7 @@ func forced_move(c: Combatant, dir: Vector2i, distance: int, options: Dictionary
 			break
 		var from := pos
 		board.place(c, next)
+		_refresh_stuck()
 		pos = next
 		flying_pos = next
 		over_hole = false
@@ -620,6 +630,7 @@ func damage_obstacle(p: Vector2i, amount: int) -> void:
 func _fall_into_hole(c: Combatant, last_cell: Vector2i, hole: Vector2i) -> void:
 	_emit("fell", {"actor": c.id, "at": hole})
 	board.remove(c)
+	_refresh_stuck()
 	resolve_hit(null, c, [{"element": "physique", "value": data.setting("chute_trou_degats")}], ORIGIN_FALL, false, {"no_reaction": true})
 	if c.alive:
 		_fallen[c] = last_cell
@@ -640,6 +651,212 @@ func _reappear(c: Combatant) -> void:
 		return
 	board.place(c, spot)
 	_emit("reappeared", {"actor": c.id, "at": spot})
+
+
+# --- Coincé (GDD §10) ---
+
+func is_stuck(c: Combatant) -> bool:
+	return c.stuck_source != null
+
+
+## Pose Coincé sur `target`, tenu par `source` : seulement si la source est un ennemi adjacent
+## (4 directions). Remplace un Coincé précédent. Renvoie false si rien n'est posé.
+func apply_stuck(target: Combatant, source: Combatant) -> bool:
+	if board == null or source == null or not target.alive or not source.alive:
+		return false
+	if source.team == target.team or not board.is_on_board(target) or not board.is_on_board(source):
+		return false
+	if Board.distance(board.position_of(target), board.position_of(source)) != 1:
+		return false
+	target.stuck_source = source
+	target.stuck_ends_this_turn = target == current_actor()
+	_set_status(target, "coince", 1)
+	_emit("stuck", {"actor": target.id, "source": source.id})
+	return true
+
+
+## Pour bouger quand on est Coincé : défausser une carte ATTAQUE de sa main (gratuit). L'Input Layer
+## l'appelle après la demande de choix (« Retour » : ne rien appeler).
+func free_from_stuck(actor: Combatant, card_uid: int) -> Dictionary:
+	if not is_stuck(actor):
+		return _fail("pas coincé")
+	var card := find_in_hand(actor, card_uid)
+	if card == null or not card.def.is_attack():
+		return _fail("il faut défausser une carte ATTAQUE de sa main")
+	actor.hand.erase(card)
+	actor.discard_pile.append(card)
+	_emit("card_discarded", {"actor": actor.id, "card": card.def.id, "reason": "coince"})
+	_clear_stuck(actor, "defausse_attaque")
+	return {"ok": true}
+
+
+func _clear_stuck(c: Combatant, reason: String) -> void:
+	if c.stuck_source == null:
+		return
+	c.stuck_source = null
+	c.stuck_ends_this_turn = false
+	_set_status(c, "coince", 0)
+	_emit("stuck_ended", {"actor": c.id, "reason": reason})
+
+
+## Coincé disparaît dès que la source n'est plus adjacente : elle bouge, meurt ou chute (GDD §10).
+func _refresh_stuck() -> void:
+	if board == null:
+		return
+	var everyone: Array[Combatant] = turn_order.duplicate()
+	for c in board._positions.keys():
+		if not everyone.has(c):
+			everyone.append(c)
+	for c in everyone:
+		var src := c.stuck_source
+		if src == null:
+			continue
+		if not src.alive or not c.alive or not board.is_on_board(src) or not board.is_on_board(c) \
+				or Board.distance(board.position_of(src), board.position_of(c)) != 1:
+			_clear_stuck(c, "source_plus_adjacente")
+
+
+# --- Déplacements spéciaux (GDD §6, §9) ---
+
+## Téléportation (Pirouette, Grand Allegro) : la case doit être libre ; la hauteur est ignorée.
+## C'est un déplacement volontaire : Coincé l'empêche. Une flèche d'arrivée agit (en_entrant).
+func teleport(c: Combatant, to: Vector2i) -> Dictionary:
+	if board == null or not board.is_on_board(c):
+		return _fail("pas sur le plateau")
+	if is_stuck(c):
+		return _fail("coincé")
+	if not board.is_free(to):
+		return _fail("case d'arrivée pas libre")
+	var from := board.position_of(c)
+	board.place(c, to)
+	_emit("teleported", {"actor": c.id, "from": from, "to": to})
+	_refresh_stuck()
+	if board.is_immediate_move(to):
+		_apply_arrow(c, {})
+	return {"ok": true}
+
+
+## Grand Allegro : les cases de la zone entre `from` et l'arrivée `to` (dessin pour un saut vers le haut,
+## décalages relatifs à l'arrivée). Le lanceur n'est pas touché. À calculer avant le saut.
+func jump_zone(from: Vector2i, to: Vector2i, offsets: Array[Vector2i], melee := true) -> Array[Vector2i]:
+	if board == null:
+		return []
+	return board.zone_cells(from, to, offsets, false, melee, true)
+
+
+## Charge : avance jusqu'à `max_steps` cases en ligne droite dans `dir`, en s'arrêtant devant un obstacle,
+## un personnage, un trou, une paroi trop haute ou un sens interdit (descendre fait les dégâts habituels ;
+## une flèche arrête la charge et la déplace). Déplacement volontaire (Coincé l'empêche).
+## Renvoie {ok, moved, front} : `front` = la case juste devant à l'arrivée (celle qui subit les dégâts).
+func charge(c: Combatant, dir: Vector2i, max_steps: int) -> Dictionary:
+	if board == null or not board.is_on_board(c):
+		return _fail("pas sur le plateau")
+	if is_stuck(c):
+		return _fail("coincé")
+	if absi(dir.x) + absi(dir.y) != 1:
+		return _fail("direction invalide")
+	var moved := 0
+	var pos := board.position_of(c)
+	while moved < max_steps:
+		var next := pos + dir
+		if not board.can_step(pos, next):
+			break
+		board.place(c, next)
+		_emit("moved", {"actor": c.id, "from": pos, "to": next})
+		_refresh_stuck()
+		var fall := board.height_fall_damage(pos, next)
+		pos = next
+		moved += 1
+		if fall > 0:
+			resolve_hit(null, c, [{"element": "physique", "value": fall}], ORIGIN_HEIGHT_FALL, false, {"no_reaction": true})
+			if not c.alive:
+				break
+		if board.is_immediate_move(pos):
+			_apply_arrow(c, {})
+			break
+	var front := (board.position_of(c) + dir) if board.is_on_board(c) else Vector2i(-1, -1)
+	return {"ok": true, "moved": moved, "front": front}
+
+
+## Trajet qui traverse (Récit des Tempêtes, Sprint Électrique, Tango) : `path` = les cases après le départ,
+## en 4 directions, tracées par le joueur. On traverse les personnages et les obstacles destructibles,
+## jamais un mur, un obstacle indestructible ni un trou (sauf `fly_over_holes`, Ailes de Vampire) ;
+## la dernière case doit être libre. Hauteurs et sens uniques comme une marche. `exact` : longueur imposée.
+## Renvoie "" si le trajet est valable, sinon la raison.
+func traversal_problem(c: Combatant, path: Array[Vector2i], max_len: int, exact := false, fly_over_holes := false) -> String:
+	if board == null or not board.is_on_board(c):
+		return "pas sur le plateau"
+	if is_stuck(c):
+		return "coincé"
+	if path.is_empty():
+		return "trajet vide"
+	if path.size() > max_len or (exact and path.size() != max_len):
+		return "trajet de %d cases au lieu de %s%d" % [path.size(), "" if exact else "au plus ", max_len]
+	var pos := board.position_of(c)
+	for i in path.size():
+		var next := path[i]
+		var cell := board.cell(next)
+		if Board.distance(pos, next) != 1 or cell == null:
+			return "case %s : pas voisine" % next
+		if cell.kind == BoardCell.WALL:
+			return "case %s : mur" % next
+		if cell.is_hole() and not (fly_over_holes and i < path.size() - 1):
+			return "case %s : trou" % next
+		if not cell.allows_entry(next - pos):
+			return "case %s : sens interdit" % next
+		if board.is_height_wall(pos, next):
+			return "case %s : trop haute" % next
+		pos = next
+	if not board.is_free(path[-1]) and board.occupant_at(path[-1]) != c:
+		return "la case d'arrivée doit être libre"
+	return ""
+
+
+## Fait le trajet qui traverse. `on_pass` (facultatif) est appelé à chaque passage sur une case occupée
+## par une entité, avec (case, personnage ou null, obstacle : bool) : c'est là que la carte frappe,
+## un jet par passage. Une flèche sur le trajet l'arrête et déplace le personnage (comme une marche).
+func traverse(c: Combatant, path: Array[Vector2i], max_len: int, exact := false, fly_over_holes := false,
+		on_pass: Callable = Callable()) -> Dictionary:
+	var problem := traversal_problem(c, path, max_len, exact, fly_over_holes)
+	if problem != "":
+		return _fail(problem)
+	var start := board.position_of(c)
+	board.remove(c)
+	var pos := start
+	var stopped_on_arrow := false
+	var last := start
+	for i in path.size():
+		var next := path[i]
+		var occupant := board.occupant_at(next)
+		var cell := board.cell(next)
+		_emit("moved", {"actor": c.id, "from": pos, "to": next, "traversal": true})
+		var fall := 0 if cell.is_hole() else board.height_fall_damage(last, next)
+		if not cell.is_hole():
+			last = next
+		pos = next
+		if fall > 0:
+			resolve_hit(null, c, [{"element": "physique", "value": fall}], ORIGIN_HEIGHT_FALL, false, {"no_reaction": true})
+			if not c.alive:
+				return {"ok": true, "stopped_on_arrow": false}
+		if on_pass.is_valid() and (occupant != null or cell.is_destructible()):
+			on_pass.call(next, occupant, occupant == null)
+		if board.is_immediate_move(next) and occupant == null and board.is_free(next):
+			stopped_on_arrow = i < path.size() - 1
+			board.place(c, next)
+			_refresh_stuck()
+			_apply_arrow(c, {})
+			return {"ok": true, "stopped_on_arrow": stopped_on_arrow}
+	board.place(c, path[-1])
+	_refresh_stuck()
+	return {"ok": true, "stopped_on_arrow": false}
+
+
+## Harpon : attire la cible de `distance` cases, puis Coincé si elle arrive adjacente au lanceur.
+func harpoon(source: Combatant, target: Combatant, distance: int) -> Dictionary:
+	var r := pull(source, target, distance)
+	if target.alive and board.is_on_board(target) and board.is_on_board(source):
+		r["stuck"] = apply_stuck(target, source)
+	return r
 
 
 ## L'attaque de `def` est-elle au corps à corps ? (type de la carte, ou celui de l'arme pour « ARME »)
@@ -1084,6 +1301,7 @@ func _on_death(c: Combatant) -> void:
 	c.armed_reaction = null
 	if board != null:
 		board.remove(c)
+	_refresh_stuck()
 	_emit("died", {"actor": c.id})
 	if c == boss:
 		_end_combat(State.VICTORY)

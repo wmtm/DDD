@@ -154,11 +154,12 @@ func test_arrow_chain_loop_and_blocked_arrow() -> void:
 
 
 func test_stuck_character_does_not_move() -> void:
-	var e := _setup("..._", Vector2i(0, 0), Vector2i(1, 0))
-	e.boss.statuses["coince"] = 1
+	var e := _setup(".._.", Vector2i(0, 0), Vector2i(1, 0))
+	assert_true(e.apply_stuck(e.boss, e.heroes[0]), "le héros adjacent le tient")
 	var hp := e.boss.hp
 	var r := e.push(e.heroes[0], e.boss, 2)
 	assert_eq(e.board.position_of(e.boss), Vector2i(1, 0), "Coincé : ne bouge pas, ne chute pas")
+	assert_true(e.is_stuck(e.boss), "la collision ne retire pas Coincé")
 	assert_true(r.collision)
 	assert_eq(hp - e.boss.hp, 4, "collision normale : 3 + (2 - 1)")
 

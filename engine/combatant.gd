@@ -42,6 +42,11 @@ var statuses: Dictionary = {}
 var disarmed_pending := false
 var disarmed_active := false
 
+## Coincé (GDD §10) : l'ennemi adjacent qui le tient (null : pas Coincé). `stuck_ends_this_turn` :
+## l'état finit à la fin du tour en cours du porteur (faux s'il l'a reçu hors de son tour).
+var stuck_source: Combatant = null
+var stuck_ends_this_turn := false
+
 ## Multiplicateurs par élément (GDD §8). Ex. Liche : {"feu": 2.0} subi.
 var damage_taken_mult: Dictionary = {}
 var damage_dealt_mult: Dictionary = {}

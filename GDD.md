@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.9, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.10, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.10 : **déplacements spéciaux** (téléportation, trajets qui traversent, Charge) et leurs règles par défaut (§9).
 > v0.7.9 : bord du plateau et obstacle détruit (même hauteur) confirmés ; réapparition sur la case libre la plus proche, choisie par le jeu (§9) ; cases spéciales de début de tour dans le moteur.
 > v0.7.8 : **zones** autour de soi et sens latéral (§3) ; **flèche pendant une poussée** : agit tout de suite (§3) ; chute dans un trou : 10 dégâts quelle que soit la hauteur ; bord du plateau, obstacle détruit, réapparition (§9).
 > v0.7.7 : case **Fouiller** ; **hauteurs** des cases (0 à 20) et leurs règles (monter, descendre, CaC, portée des attaques à distance, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
@@ -714,6 +715,11 @@ Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre
 - Traverser **n'inflige pas de dégâts par défaut**. Seuls certains effets (ex. attaques) en infligent. Champs indépendants : `peut_traverser` et `dégâts_de_traversée`.
 - Même en traversant, la **destination doit être libre**.
 - Poussée et traversée sont deux mécaniques **distinctes**.
+
+### Déplacements spéciaux
+- **Téléportation** (Pirouette, Grand Allegro) : case d'arrivée libre, hauteur ignorée, pas de ligne de tir. Déplacement volontaire (Coincé l'empêche). Arriver sur une flèche la déclenche.
+- **Trajets qui traversent** (Récit des Tempêtes, Sprint Électrique, Tango) : le joueur trace le trajet case par case. **Tango** traverse comme Récit des Tempêtes : personnages **et** obstacles destructibles **(défaut)**. Hauteurs (monter d'1 niveau au plus, dégâts en descendant) et sens uniques comme une marche **(défaut)**. Une flèche sur le trajet l'arrête et déplace le personnage, comme une marche **(défaut)**.
+- **Charge** : s'arrête aussi devant une case trop haute ou un sens interdit ; une descente fait les dégâts habituels ; une flèche arrête la charge et déplace le personnage **(défaut)**.
 
 ### Déplacement forcé
 Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, case occupée, sens interdit, case 2 niveaux plus haute).
