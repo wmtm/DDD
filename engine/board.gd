@@ -237,3 +237,10 @@ func ranged_range_needed(attacker: Vector2i, target: Vector2i, square := false) 
 ## de tir comme un obstacle et une zone ne la touche pas (GDD §3). Aucune autre hauteur ne bloque.
 func height_blocks_sight(attacker: Vector2i, p: Vector2i) -> bool:
 	return distance(attacker, p) == 1 and z_at(p) - z_at(attacker) > range_height_step
+
+
+## Une attaque à distance de portée `range_min`-`range_max` atteint `target` depuis `attacker` (GDD §3) :
+## la portée max se compare à la portée nécessaire (hauteur comprise), la portée min à la distance réelle.
+func ranged_in_range(attacker: Vector2i, target: Vector2i, range_min: int, range_max: int, square := false) -> bool:
+	var d := distance_square(attacker, target) if square else distance(attacker, target)
+	return d >= range_min and ranged_range_needed(attacker, target, square) <= range_max

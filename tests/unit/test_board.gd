@@ -207,3 +207,13 @@ func test_height_blocks_sight_only_when_adjacent() -> void:
 	assert_true(b.height_blocks_sight(Vector2i(0, 0), Vector2i(1, 0)), "adjacente et +4 : bloque")
 	assert_false(b.height_blocks_sight(Vector2i(2, 0), Vector2i(4, 0)), "+4 mais à 2 cases : ne bloque pas")
 	assert_false(b.height_blocks_sight(Vector2i(1, 0), Vector2i(0, 0)), "adjacente mais plus basse : ne bloque pas")
+
+
+func test_ranged_min_range_ignores_height() -> void:
+	# GDD §3 : la portée min se vérifie sur la distance réelle ; la max avec la hauteur.
+	var b := Board.from_text("......\n[hauteurs]\n500005", H.data().room_legend)
+	b.range_height_step = H.data().setting("hauteur_portee_seuil")
+	assert_true(b.ranged_in_range(Vector2i(0, 0), Vector2i(2, 0), 2, 4), "Arc 2-4, 2 cases, 5 plus bas : pas trop près")
+	assert_false(b.ranged_in_range(Vector2i(0, 0), Vector2i(1, 0), 2, 4), "1 case : trop près, hauteur ou pas")
+	assert_true(b.ranged_in_range(Vector2i(1, 0), Vector2i(5, 0), 2, 6), "4 cases, 5 plus haut : 6 PO, Arc à 6 max : oui")
+	assert_false(b.ranged_in_range(Vector2i(1, 0), Vector2i(5, 0), 2, 5), "6 PO demandés, 5 max : non")
