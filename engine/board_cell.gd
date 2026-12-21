@@ -15,6 +15,8 @@ var obstacle_hp := 0           # PV d'un obstacle destructible
 var entries: Array[Vector2i] = []
 ## Effet de case (id de data/cases.csv), "" si aucun.
 var tile_effect := ""
+## Case désactivée pour le reste du combat (Fouiller après usage).
+var tile_disabled := false
 
 
 func _init(p: Vector2i = Vector2i.ZERO, k: String = FLOOR) -> void:

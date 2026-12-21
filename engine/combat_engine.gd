@@ -19,8 +19,9 @@ const ORIGIN_WEAPON := "arme"
 const ORIGIN_HEIGHT_FALL := "chute_hauteur"
 const ORIGIN_COLLISION := "collision"
 const ORIGIN_FALL := "chute"
+const ORIGIN_TILE := "case"
 ## Origines qui ne déclenchent jamais de réaction (GDD §3, §7, §9, §11).
-const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute", "chute_hauteur"]
+const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute", "chute_hauteur", "case"]
 
 var data: GameData
 var rng: SeededRng
@@ -39,6 +40,9 @@ var _hp_lost_this_turn := false
 var _bonus_slash_actor: Combatant = null
 ## Personnages tombés dans un trou -> la dernière case où ils se trouvaient (GDD §9).
 var _fallen: Dictionary = {}
+## Trésors trouvés sur une case Fouiller pendant ce combat : {actor, boss_sans_armes} (GDD §3).
+## Le tirage du Trésor lui-même arrivera avec les récompenses (Phase 6).
+var found_treasures: Array[Dictionary] = []
 
 
 func _init(p_data: GameData, seed_value: int) -> void:
@@ -189,6 +193,11 @@ func _start_turn(c: Combatant) -> bool:
 		var r := c.armed_reaction
 		c.armed_reaction = null
 		_put_away_card(c, r, "reaction_expiree")
+	# 1 bis. Piège : avant que le block disparaisse.
+	_apply_tile(c, "debut_tour_avant_block")
+	if not c.alive:
+		_emit("turn_skipped", {"actor": c.id, "reason": "mort_par_case"})
+		return false
 	# 2. Le block disparaît.
 	_set_block(c, 0)
 	# 3. Défausse de la main, sauf cartes Retenues.
@@ -219,7 +228,66 @@ func _start_turn(c: Combatant) -> bool:
 	_set_pm(c, c.pm + c.pm_per_turn)
 	# 8. Pioche.
 	draw_cards(c, data.setting("pioche_par_tour"))
+	# 9. Effet de case de début de tour.
+	_apply_tile(c, "debut_tour")
+	if not c.alive:
+		_emit("turn_skipped", {"actor": c.id, "reason": "mort_par_case"})
+		return false
 	return true
+
+
+## Effets de la case spéciale sous `c` pour le moment `moment` (data/cases.csv, GDD §3).
+func _apply_tile(c: Combatant, moment: String) -> void:
+	if board == null or not board.is_on_board(c):
+		return
+	var p := board.position_of(c)
+	var cell := board.cell(p)
+	if cell == null or cell.tile_effect == "" or cell.tile_disabled or not board.tile_defs.has(cell.tile_effect):
+		return
+	var def: Dictionary = board.tile_defs[cell.tile_effect]
+	if def.get("moment", "") != moment:
+		return
+	var effects := String(def.get("effets", "")).split(";", false)
+	if effects.has("heros_et_boss") and not (c in heroes or c == boss):
+		return
+	_emit("tile_triggered", {"actor": c.id, "at": p, "tile": cell.tile_effect})
+	for effect in effects:
+		if not c.alive:
+			return
+		var bits := effect.split(":")
+		var n := int(bits[1]) if bits.size() > 1 and bits[1].is_valid_int() else 0
+		match bits[0]:
+			"degats":
+				var element := bits[2] if bits.size() > 2 else "physique"
+				resolve_hit(null, c, [{"element": element, "value": n}], ORIGIN_TILE, false, {"no_reaction": true})
+			"etat":
+				apply_status(c, bits[1], int(bits[2]))
+			"perte_pm":
+				_set_pm(c, maxi(0, c.pm - n))
+			"gain_pm":
+				_set_pm(c, c.pm + n)
+			"gain_pa":
+				_set_pa(c, c.pa + n)
+			"gain_block_glace":
+				gain_block(c, n, true)
+			"pioche":
+				draw_cards(c, n)
+			"soin":
+				heal(c, n)
+			"mort":
+				_emit("killed_by_tile", {"actor": c.id, "at": p})
+				lose_hp(c, c.hp)
+			"tresor":
+				for i in n:
+					found_treasures.append({"actor": c.id, "boss_sans_armes": c == boss and effects.has("boss_sans_armes")})
+				_emit("treasure_found", {"actor": c.id, "count": n})
+			"desactivee_apres_usage":
+				cell.tile_disabled = true
+				_emit("tile_disabled", {"at": p})
+			"heros_et_boss", "boss_sans_armes":
+				pass
+			_:
+				push_warning("Effet de case inconnu : " + effect)
 
 
 ## Fin du tour du personnage actif (action de l'Input Layer).
@@ -563,8 +631,7 @@ func is_fallen(c: Combatant) -> bool:
 	return _fallen.has(c)
 
 
-## Réapparition (GDD §9) : sur sa dernière case ; occupée : une case adjacente libre (défaut : la
-## première dans l'ordre droite, gauche, bas, haut, en attendant le choix du joueur) ; sinon la plus proche.
+## Réapparition (GDD §9) : sur sa dernière case ; occupée : la case libre la plus proche, choisie par le jeu.
 func _reappear(c: Combatant) -> void:
 	var p: Vector2i = _fallen[c]
 	_fallen.erase(c)
