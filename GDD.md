@@ -361,8 +361,8 @@ Stat à **0 pour tout le monde**. Modifiable par équipement/arme. Égalité : t
 - Chaque salle a **5 cases de départ de héros** (`H`), **4 de boss** (`B`) et des cases de départ de minions (`m`).
 - **Héros** : chaque héros **choisit** sa case parmi les cases `H` libres. Avec moins de 5 héros, des cases restent vides.
 - **Boss** : le boss (son IA) **choisit** parmi les cases `B`. Un boss en plusieurs corps prend une case par corps : les **4 Champions des ombres** en occupent une chacun, **le Renégat et son épée volante** en choisissent deux.
-- **Minions** : chaque minion apparaît sur une case `m` **libre tirée au hasard** (RNG seedé). Plus de minions que de cases `m` libres : les minions en trop apparaissent sur la case libre et marchable la plus proche d'une case `m` **(défaut)**.
-- Ordre **(défaut)** : le boss se place d'abord, puis ses minions, puis les héros, qui voient donc où sont les ennemis avant de choisir.
+- **Minions** : chaque minion apparaît sur une case `m` **libre tirée au hasard** (RNG seedé). Plus de minions que de cases `m` libres : les minions en trop apparaissent sur la case libre et marchable la plus proche d'une case `m`.
+- Ordre : le boss se place d'abord, puis ses minions, puis les héros, qui voient donc où sont les ennemis avant de choisir.
 
 Les effets de début de combat s'appliquent (ex. la Lance ajoute la carte **Lancer** à la main). Premier tour avec la Lance : 5 cartes piochées + Lancer déjà en main.
 
