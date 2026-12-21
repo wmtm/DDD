@@ -236,16 +236,21 @@ func nearest_free_cell(p: Vector2i) -> Vector2i:
 	return best
 
 
+# Marche en cours : survole les trous (find_path).
+var _fly := false
+
+
 ## Chemin d'une marche de `start` à `target` en `max_steps` pas au plus (GDD §9) : le chemin sans effet
 ## négatif d'abord (dégâts de chute de hauteur, puis flèches de Déplacement immédiat), puis le plus court ;
 ## à égalité, on part à l'horizontale. Si le chemin passe par une flèche, il s'arrête sur elle : la marche
 ## y est interrompue par le déplacement forcé.
 ## Renvoie {"path": cases après le départ, "damage": dégâts de chute prévus, "stopped_on_arrow": bool},
 ## ou {} si impossible.
-func find_path(start: Vector2i, target: Vector2i, max_steps: int) -> Dictionary:
+func find_path(start: Vector2i, target: Vector2i, max_steps: int, fly_over_holes := false) -> Dictionary:
 	if start == target or not is_free(target):
 		return {}
 	var memo := {}
+	_fly = fly_over_holes
 	if _best_from(start, max_steps, target, memo) >= _PATH_INF:
 		return {}
 	var path: Array[Vector2i] = []
@@ -272,14 +277,14 @@ func find_path(start: Vector2i, target: Vector2i, max_steps: int) -> Dictionary:
 
 
 ## Toutes les cases qu'une marche de `max_steps` pas au plus peut atteindre : case -> dégâts minimum.
-func reachable_cells(start: Vector2i, max_steps: int) -> Dictionary:
+func reachable_cells(start: Vector2i, max_steps: int, fly_over_holes := false) -> Dictionary:
 	var out := {}
 	var keys := cells.keys()
 	keys.sort()
 	for p: Vector2i in keys:
 		if p == start or distance(start, p) > max_steps:
 			continue
-		var r := find_path(start, p, max_steps)
+		var r := find_path(start, p, max_steps, fly_over_holes)
 		if not r.is_empty() and not r.stopped_on_arrow:
 			out[p] = r.damage
 	return out
@@ -290,9 +295,17 @@ func _walk_options(p: Vector2i, target: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for d in DIRS_4:
 		var n := p + d
-		if can_step(p, n):
+		if can_step(p, n) or (_fly and n != target and can_fly_over(p, n)):
 			out.append(n)
 	return out
+
+
+## Survol (Orizuru) : passer au-dessus d'un trou libre ; on ne s'y arrête pas.
+func can_fly_over(from: Vector2i, to: Vector2i) -> bool:
+	var c := cell(to)
+	if distance(from, to) != 1 or c == null or not c.is_hole() or is_occupied(to):
+		return false
+	return c.allows_entry(to - from)
 
 
 func _step_cost(from: Vector2i, to: Vector2i, target: Vector2i) -> int:

@@ -205,8 +205,9 @@ function newGame(sd){
   S.u.push(unit({id:"c1",nm:"Caisse",side:"obj",x:2,y:6,max:4}),unit({id:"c2",nm:"Caisse",side:"obj",x:7,y:6,max:4}));
   let k=0,tries=0;
   while(k<+B.minions_depart&&tries<400){tries++;const x=R(0,N-1),y=R(0,N-1),d=md(x,y,lb.x,lb.y);if(d>=1&&d<=4&&spawnable(x,y)){spawn(x,y,B.minion);k++}}
-  S.order=shuf([h1,h2,lb]).map(u=>u.id);
-  log(`Graine ${seed}. Ordre : ${S.order.map(i=>get(i).nm).join(", ")} ; les squelettes jouent juste après le Liche.`,"k");
+  // GDD §4 : les squelettes de départ tirent leur place dans l'ordre comme les héros.
+  S.order=shuf([h1,h2,lb,...S.u.filter(v=>v.side==="minion")]).map(u=>u.id);
+  log(`Graine ${seed}. Ordre : ${S.order.map(i=>get(i).nm).join(", ")}. Un squelette invoqué joue juste après le Liche.`,"k");
   $("ovE").classList.remove("on");$("ovQ").classList.remove("on");
   startTurn();
 }
@@ -338,7 +339,10 @@ function play(u,i,x,y){
     else if(b[0]==="gain_pa")setPA(u,u.pa+ +b[1]);
     else if(b[0]==="soin"){const g=heal(u,+b[1]);log(`${u.nm} récupère ${g} PV.`,tone(u))}
     else if(b[0]==="etat"&&isChar(t))addState(t,b[1],+b[2]);
-    else if(b[0]==="invoque_minion"){const m=spawn(x,y,DATA.boss.liche.minion);log(`${m.nm} apparaît.`,"b")}}
+    else if(b[0]==="invoque_minion"){const m=spawn(x,y,DATA.boss.liche.minion);m.by=u.id;
+      // Joue juste après son invocateur et ses invocations précédentes (ordre d'arrivée).
+      let at=S.order.indexOf(u.id)+1;while(at<S.order.length&&get(S.order[at]).by===u.id)at++;
+      S.order.splice(at,0,m.id);if(at<=S.oi)S.oi++;log(`${m.nm} apparaît.`,"b")}}
 }
 function addState(t,st,n){t.st[st]=(t.st[st]||0)+n;const nm={rage:"Rage",poison:"Poison",brulure:"Brûlure"}[st]||st;log(`${t.nm} : ${nm} ${t.st[st]}.`,tone(t));fx(t,nm+" +"+n,st==="rage"?"var(--ember)":st==="poison"?"var(--tox)":"var(--ember)")}
 function moveTo(u,x,y,cost){u.x=x;u.y=y;setPM(u,u.pm-cost);refreshCo()}
@@ -363,11 +367,8 @@ async function startTurn(){
   if(!alive(u))return nextTurn();
   if(u.side==="hero"){S.busy=false;S.sel=null;S.inspect=null;refresh();return}
   S.busy=true;render();
-  await aiBoss(u,g);if(S!==g||S.over)return;
-  endOf(u);
-  for(const m of S.u.filter(v=>v.side==="minion"&&!v.dead)){
-    beginOf(m);render();if(S!==g||S.over)return;
-    if(alive(m)){await aiMinion(m,g);if(S!==g||S.over)return;endOf(m)}}
+  if(u.side==="minion")await aiMinion(u,g);else await aiBoss(u,g);if(S!==g||S.over)return;
+  if(alive(u))endOf(u);
   nextTurn();
 }
 function beginOf(u){

@@ -8,6 +8,7 @@ var bosses: Dictionary = {}    # id -> ligne de boss.csv
 var settings: Dictionary = {}  # cle -> int
 var tile_effects: Dictionary = {}  # id -> ligne de cases.csv (cases spéciales)
 var room_legend: Dictionary = {}   # symbole -> ligne de legende_salles.csv
+var minions: Dictionary = {}       # id -> ligne de minions.csv
 var _next_uid := 1
 
 
@@ -27,6 +28,8 @@ static func load_from(dir: String = "res://data") -> GameData:
 		d.tile_effects[row["id"]] = row
 	for row in DataUtil.read_csv(dir + "/legende_salles.csv"):
 		d.room_legend[row["symbole"]] = row
+	for row in DataUtil.read_csv(dir + "/minions.csv"):
+		d.minions[row["id"]] = row
 	return d
 
 
@@ -81,6 +84,7 @@ func make_boss(boss_id: String) -> Combatant:
 	b.pm_per_turn = DataUtil.to_int(row["pm"])
 	b.hp_per_extra_hero = DataUtil.to_int(row["pv_par_heros_au_dela_de_2"])
 	b.weapon = weapons[row["arme"]]
+	b.summon_type = row.get("minion", "")
 	var deck_spec: String = row["deck"]
 	for part in deck_spec.split(";", false):
 		var bits := part.split(":")
@@ -145,6 +149,50 @@ func make_boss_party(boss_id: String) -> Array[Combatant]:
 			main.linked = sword
 			party.append(sword)
 	return party
+
+
+## Un minion d'après data/minions.csv (GDD §4). `number` le distingue des autres du même type.
+func make_minion(minion_id: String, number: int = 1) -> Combatant:
+	assert(minions.has(minion_id), "Minion inconnu : " + minion_id)
+	var row: Dictionary = minions[minion_id]
+	var m := Combatant.new()
+	m.id = "%s_%d" % [minion_id, number]
+	m.display_name = "%s %d" % [row["nom"], number]
+	m.team = Combatant.TEAM_BOSS
+	m.is_minion = true
+	m.minion_type = minion_id
+	m.hp_max = DataUtil.to_int(row["pv"])
+	m.hp = m.hp_max
+	m.pa_per_turn = DataUtil.to_int(row["pa"])
+	m.pm_per_turn = DataUtil.to_int(row["pm"])
+	m.draw_per_turn = 0
+	# Dégâts : « 1 » (physique) ou « 1:feu ».
+	var dmg := str(row["attaque_degats"]).split(":")
+	m.attack_damage = DataUtil.to_int(dmg[0])
+	if dmg.size() > 1:
+		m.attack_element = dmg[1]
+	# Portée : « 1 », « 1-3 » ou « 0 ».
+	var rng_bits := str(row["attaque_portee"]).split("-")
+	m.attack_range_min = DataUtil.to_int(rng_bits[0])
+	m.attack_range_max = DataUtil.to_int(rng_bits[-1])
+	m.attack_type = row.get("attaque_type", "cac")
+	for g in str(row["gimmick"]).split(";", false):
+		m.gimmicks.append(g)
+	m.fly_over_holes = m.gimmicks.has("survole_trous")
+	m.ai = row["ia"]
+	return m
+
+
+## Les minions de départ d'un boss (colonne `minions_depart` de boss.csv), numérotés à partir de 1.
+func make_starting_minions(boss_id: String) -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	var row: Dictionary = bosses[boss_id]
+	var type: String = row.get("minion", "")
+	if type == "":
+		return out
+	for i in DataUtil.to_int(row["minions_depart"]):
+		out.append(make_minion(type, i + 1))
+	return out
 
 
 ## Charge une salle de data/salles/ (sans l'extension). `errors` reçoit les problèmes trouvés.

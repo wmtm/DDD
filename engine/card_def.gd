@@ -18,7 +18,7 @@ const BOARD_EFFECT_PREFIXES := [
 	"etat_case_ciblee:", "teleportation", "deplacement_traversant:", "deplacement_traversant_exact:",
 	"degats_a_chaque_passage", "deplacement_ligne_droite:", "degats_case_devant", "exclut_lanceur",
 	"depuis_epee_volante", "deplace_epee_volante_traversant_exact:", "deplace_epee_volante_exact:",
-	"fin_tour_si_epee_adjacente:", "etat_tous_champions:", "soin_pv_partages:",
+	"fin_tour_si_epee_adjacente:", "etat_tous_champions:", "soin_pv_partages:", "invoque_minion:",
 ]
 ## Débuts d'effets gérés en Phase 1. Tout autre effet rend la carte injouable pour l'instant.
 const PHASE1_EFFECT_PREFIXES := [

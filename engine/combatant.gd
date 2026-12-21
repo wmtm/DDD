@@ -1,6 +1,6 @@
 class_name Combatant
 extends RefCounted
-## Un personnage du combat : héros ou boss (GDD §4). Les minions arrivent avec le plateau.
+## Un personnage du combat : héros, boss ou minion (GDD §4).
 
 const TEAM_HEROES := "heros"
 const TEAM_BOSS := "boss"
@@ -57,6 +57,24 @@ var draw_per_turn := -1
 ## Effets de fin de tour posés par une carte (Protège !) : [{kind, value}].
 var turn_end_effects: Array[Dictionary] = []
 
+## Minions (GDD §4) : pas de deck, une attaque fixe (1 PA), un gimmick, une IA. Données : minions.csv.
+var is_minion := false
+var minion_type := ""
+## Invocation : son invocateur (elle joue juste après lui). null pour un minion de départ.
+var summoner: Combatant = null
+var attack_damage := 0
+var attack_element := "physique"
+var attack_range_min := 1
+var attack_range_max := 1
+## "cac", "distance" ou "aucun" (Dynamo Musicale : une action sans dégâts).
+var attack_type := "cac"
+var gimmicks: Array[String] = []
+var ai := ""
+## Survole les trous en marchant (Orizuru) : passe au-dessus, ne s'y arrête pas.
+var fly_over_holes := false
+## Boss : le minion que ses cartes Invocation / Origami font apparaître (colonne `minion` de boss.csv).
+var summon_type := ""
+
 ## Coincé (GDD §10) : l'ennemi adjacent qui le tient (null : pas Coincé). `stuck_ends_this_turn` :
 ## l'état finit à la fin du tour en cours du porteur (faux s'il l'a reçu hors de son tour).
 var stuck_source: Combatant = null
@@ -87,6 +105,15 @@ func clear_turn_counters() -> void:
 	turn_bonus_damage.clear()
 	turn_weapon_attack_cards = 0
 	turn_attack_cards_on.clear()
+
+
+## Gimmicks d'un minion qui commencent par `prefix` (le préfixe retiré).
+func gimmicks_with(prefix: String) -> Array[String]:
+	var out: Array[String] = []
+	for g in gimmicks:
+		if g.begins_with(prefix):
+			out.append(g.substr(prefix.length()))
+	return out
 
 
 func stat(stat_name: String) -> int:

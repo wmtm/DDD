@@ -20,8 +20,10 @@ const ORIGIN_HEIGHT_FALL := "chute_hauteur"
 const ORIGIN_COLLISION := "collision"
 const ORIGIN_FALL := "chute"
 const ORIGIN_TILE := "case"
+## Effet de mort d'un minion (Orizuru : 1 feu aux entités adjacentes).
+const ORIGIN_DEATH := "mort"
 ## Origines qui ne déclenchent jamais de réaction (GDD §3, §7, §9, §11).
-const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute", "chute_hauteur", "case"]
+const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute", "chute_hauteur", "case", "mort"]
 
 var data: GameData
 var rng: SeededRng
@@ -30,6 +32,8 @@ var heroes: Array[Combatant] = []
 var boss: Combatant
 ## Tous les corps du boss (GDD §4) : le boss, les autres Champions, l'épée volante.
 var boss_bodies: Array[Combatant] = []
+## Minions de départ et invocations (GDD §4), morts compris.
+var minions: Array[Combatant] = []
 var turn_order: Array[Combatant] = []
 var round_number := 0
 var event_log: Array[Dictionary] = []
@@ -60,13 +64,16 @@ func _init(p_data: GameData, seed_value: int) -> void:
 
 ## Démarre le combat. fixed_order sert aux tests ; sinon l'initiative décide (GDD §4).
 ## `extra_bodies` : les autres corps du boss (GameData.make_boss_party : Champions, épée volante).
+## `minion_list` : les minions de départ (GameData.make_starting_minions) ; ils tirent leur place dans
+## l'initiative comme les héros.
 func start_combat(hero_list: Array[Combatant], the_boss: Combatant, fixed_order: Array[Combatant] = [],
-		extra_bodies: Array[Combatant] = []) -> void:
+		extra_bodies: Array[Combatant] = [], minion_list: Array[Combatant] = []) -> void:
 	assert(hero_list.size() >= 1 and hero_list.size() <= 5, "1 à 5 héros")
 	heroes = hero_list.duplicate()
 	boss = the_boss
 	boss_bodies = [the_boss] as Array[Combatant]
 	boss_bodies.append_array(extra_bodies)
+	minions = minion_list.duplicate()
 	state = State.RUNNING
 	round_number = 0
 	_turn_index = -1
@@ -85,6 +92,7 @@ func start_combat(hero_list: Array[Combatant], the_boss: Combatant, fixed_order:
 
 	var everyone: Array[Combatant] = heroes.duplicate()
 	everyone.append_array(boss_bodies)
+	everyone.append_array(minions)
 	for c in everyone:
 		_reset_for_combat(c)
 	# Champions : une seule pioche et une seule défausse (celles du premier), une main chacun.
@@ -162,6 +170,15 @@ func _end_combat(result: State) -> void:
 	state = result
 	var everyone: Array[Combatant] = heroes.duplicate()
 	everyone.append_array(boss_bodies)
+	everyone.append_array(minions)
+	# Victoire : les minions restants disparaissent (GDD §5).
+	if result == State.VICTORY:
+		for m in minions:
+			if m.alive:
+				m.alive = false
+				if board != null:
+					board.remove(m)
+				_emit("disappeared", {"actor": m.id})
 	for c in everyone:
 		# Réactions armées retirées ; toutes les cartes non Perdues reviennent dans le deck (GDD §5).
 		c.armed_reaction = null
@@ -552,6 +569,8 @@ func can_play_at(actor: Combatant, card: CardInstance, cell: Vector2i, options: 
 		"case_libre":
 			if not board.is_free(cell):
 				return "la case doit être libre"
+			if def.has_effect("invoque_minion:") and not data.minions.has(actor.summon_type):
+				return "aucun minion à invoquer"
 			if def.has_effect("teleportation") and is_stuck(actor):
 				return "coincé"
 	return ""
@@ -597,6 +616,10 @@ func _resolve_on_board(actor: Combatant, def: CardDef, cell: Vector2i, primary: 
 	var b := board
 	var pos := b.position_of(actor)
 	var no_obstacles := func() -> Array[Vector2i]: return [] as Array[Vector2i]
+	# Invocation, Origami : un minion apparaît sur la case libre visée.
+	if def.has_effect("invoque_minion:"):
+		summon_minion(actor, cell)
+		return
 
 	# Charge : avance, puis frappe la case juste devant.
 	if def.has_effect("deplacement_ligne_droite:"):
@@ -784,7 +807,7 @@ func move(actor: Combatant, target: Vector2i) -> Dictionary:
 	if is_stuck(actor):
 		return _fail("coincé : défaussez une carte ATTAQUE pour bouger (free_from_stuck)")
 	var start := board.position_of(actor)
-	var plan := board.find_path(start, target, actor.pm)
+	var plan := board.find_path(start, target, actor.pm, actor.fly_over_holes)
 	if plan.is_empty():
 		return _fail("case inaccessible")
 	var path: Array[Vector2i] = plan.path
@@ -1808,10 +1831,15 @@ func _on_death(c: Combatant) -> void:
 		return
 	c.alive = false
 	c.armed_reaction = null
+	var death_pos := Vector2i(-1, -1)
 	if board != null:
+		if board.is_on_board(c):
+			death_pos = board.position_of(c)
 		board.remove(c)
 	_refresh_stuck()
 	_emit("died", {"actor": c.id})
+	if c.is_minion:
+		_minion_death_effects(c, death_pos)
 	# Le Renégat mort : l'épée volante disparaît avec lui.
 	if c.linked != null and c.linked.invulnerable and c.linked.alive:
 		var sword := c.linked
@@ -1823,6 +1851,150 @@ func _on_death(c: Combatant) -> void:
 		_end_combat(State.VICTORY)
 	elif heroes.all(func(h): return not h.alive):
 		_end_combat(State.DEFEAT)
+
+
+# ---------------------------------------------------------------------------
+# Minions et invocations (GDD §4)
+# ---------------------------------------------------------------------------
+
+## Fait apparaître un minion de `type` (par défaut celui de l'invocateur) sur `cell`. Il joue juste après
+## son invocateur et ses invocations précédentes, dans leur ordre d'arrivée. Renvoie null si impossible.
+func summon_minion(summoner: Combatant, cell: Vector2i, type := "") -> Combatant:
+	if type == "":
+		type = summoner.summon_type
+	if board == null or not board.is_free(cell) or not data.minions.has(type):
+		return null
+	var number := 1
+	for other in minions:
+		if other.minion_type == type:
+			number += 1
+	var m := data.make_minion(type, number)
+	m.team = summoner.team
+	m.summoner = summoner
+	minions.append(m)
+	board.place(m, cell)
+	var at := turn_order.find(summoner) + 1
+	while at < turn_order.size() and turn_order[at].summoner == summoner:
+		at += 1
+	turn_order.insert(at, m)
+	if at <= _turn_index:
+		_turn_index += 1
+	_emit("summoned", {"actor": m.id, "summoner": summoner.id, "cell": cell, "order_index": at})
+	return m
+
+
+## Pourquoi le minion `m` ne peut pas attaquer la case `cell` ("" : il peut). Dynamo Musicale (attaque
+## de type « aucun ») : son action n'a pas de cible, la case est ignorée.
+func minion_attack_problem(m: Combatant, cell: Vector2i) -> String:
+	if state != State.RUNNING:
+		return "le combat n'est pas en cours"
+	if m != current_actor():
+		return "ce n'est pas le tour de ce personnage"
+	if not m.is_minion:
+		return "pas un minion"
+	if board == null or not board.is_on_board(m):
+		return "pas sur le plateau"
+	if m.pa < 1:
+		return "pas assez de PA"
+	if m.attack_type == "aucun":
+		return ""
+	var problem := board.targeting_problem(board.position_of(m), cell, m.attack_range_min, m.attack_range_max,
+		m.attack_type == "distance")
+	if problem != "":
+		return problem
+	if board.occupant_at(cell) == null and not board.cell(cell).is_destructible():
+		return "il faut viser une entité"
+	return ""
+
+
+## L'attaque fixe d'un minion (1 PA) : dégâts fixes + sa Rage, puis son gimmick.
+func minion_attack(m: Combatant, cell: Vector2i) -> Dictionary:
+	var problem := minion_attack_problem(m, cell)
+	if problem != "":
+		return _fail(problem)
+	_bonus_slash_actor = null
+	_optional_push = {}
+	_set_pa(m, m.pa - 1)
+	if m.attack_type == "aucun":
+		_emit("minion_action", {"actor": m.id})
+		_minion_action(m)
+		return {"ok": true}
+	var target := board.occupant_at(cell)
+	_emit("minion_attacked", {"actor": m.id, "cell": cell, "target": _id(target)})
+	if target == null:
+		damage_obstacle(cell, m.attack_damage + m.status("rage"))
+	else:
+		var res := resolve_hit(m, target, [{"element": m.attack_element, "value": m.attack_damage, "roll": -1}],
+			ORIGIN_ATTACK, false)
+		if not res.cancelled and state == State.RUNNING:
+			_minion_on_hit(m, target, res)
+	_end_turn_if_dead(m)
+	return {"ok": true}
+
+
+# Gimmicks au moment où l'attaque touche (Squelette, Kabris, Gredin).
+func _minion_on_hit(m: Combatant, target: Combatant, res: Dictionary) -> void:
+	# Dégâts non bloqués : Coincé (Squelette).
+	for g in m.gimmicks_with("degats_non_bloques:"):
+		if g == "etat:coince" and res.hp_lost > 0 and target.alive:
+			apply_stuck(target, m)
+	# Dégâts subis, bloqués compris : poussée (Kabris), perte d'or (Gredin).
+	for g in m.gimmicks_with("inflige_degats:"):
+		if res.total <= 0:
+			continue
+		var p := g.split(":")
+		match p[0]:
+			"pousse":
+				if target.alive and board.is_on_board(target) and m.alive and board.is_on_board(m):
+					push(m, target, int(p[1]))
+			"perte_or_cible":
+				if target.gold > 0:
+					target.gold = maxi(0, target.gold - int(p[1]))
+					_emit("gold_changed", {"actor": target.id, "value": target.gold})
+
+
+# Action sans dégâts (Dynamo Musicale) : effets sur tous ses alliés du plateau, elle comprise.
+func _minion_action(m: Combatant) -> void:
+	var all_allies := "tous_allies_du_plateau:"
+	for g in m.gimmicks:
+		var text := g.trim_prefix("action:")
+		if not text.begins_with(all_allies):
+			continue
+		var p := text.substr(all_allies.length()).split(":")
+		for ally in turn_order:
+			if not ally.alive or ally.team != m.team or not board.is_on_board(ally):
+				continue
+			match p[0]:
+				"gain_pm":
+					_set_pm(ally, ally.pm + int(p[1]))
+				"etat":
+					apply_status(ally, p[1], int(p[2]))
+
+
+# Effets de mort d'un minion : soin du boss (Squelette), déflagration (Orizuru, réaction en chaîne).
+func _minion_death_effects(c: Combatant, death_pos: Vector2i) -> void:
+	for g in c.gimmicks_with("a_la_mort:"):
+		if state != State.RUNNING:
+			return
+		var p := g.split(":")
+		match p[0]:
+			"soin_boss":
+				if c.team == Combatant.TEAM_BOSS:
+					heal(boss, int(p[1]))
+			"degats_adjacents":
+				if board == null or death_pos == Vector2i(-1, -1):
+					continue
+				var value := int(p[1])
+				var element: String = p[2] if p.size() > 2 else "physique"
+				for d in Board.DIRS_4:
+					if state != State.RUNNING:
+						return
+					var q := death_pos + d
+					var who := board.occupant_at(q)
+					if who != null:
+						resolve_hit(c, who, [{"element": element, "value": value, "roll": -1}], ORIGIN_DEATH, false)
+					elif board.has_cell(q) and board.cell(q).is_destructible():
+						damage_obstacle(q, value)
 
 
 # ---------------------------------------------------------------------------
@@ -1923,7 +2095,7 @@ func _recoil_cell(bearer: Combatant, attacker: Combatant, pick := true) -> Vecto
 # ---------------------------------------------------------------------------
 
 func _in_combat(c: Combatant) -> bool:
-	return c in boss_bodies or c in heroes
+	return c in boss_bodies or c in heroes or c in minions
 
 
 func _set_pa(c: Combatant, value: int) -> void:
