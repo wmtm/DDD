@@ -196,6 +196,95 @@ func remove(c: Combatant) -> void:
 		_positions.erase(c)
 
 
+# --- Marche (GDD §9) ---
+
+const _PATH_INF := 1 << 40
+const _DAMAGE_WEIGHT := 1 << 20  # éviter les dégâts passe avant la longueur du chemin
+
+
+## Case de Déplacement immédiat : une marche s'y arrête, on ne la traverse donc jamais en chemin.
+func is_immediate_move(p: Vector2i) -> bool:
+	var c := cell(p)
+	return c != null and c.tile_effect.begins_with("deplacement_")
+
+
+## Chemin d'une marche de `start` à `target` en `max_steps` pas au plus (GDD §9) : le chemin sans effet
+## négatif d'abord (dégâts de chute de hauteur), puis le plus court ; à égalité, on part à l'horizontale.
+## Renvoie {"path": cases après le départ, "damage": dégâts de chute prévus}, ou {} si impossible.
+func find_path(start: Vector2i, target: Vector2i, max_steps: int) -> Dictionary:
+	if start == target or not is_free(target):
+		return {}
+	var memo := {}
+	if _best_from(start, max_steps, target, memo) >= _PATH_INF:
+		return {}
+	var path: Array[Vector2i] = []
+	var damage := 0
+	var p := start
+	var k := max_steps
+	while p != target:
+		var best := _PATH_INF
+		var next := p
+		for n in _walk_options(p, target):
+			var cost := _step_cost(p, n) + _best_from(n, k - 1, target, memo)
+			if cost < best:
+				best = cost
+				next = n
+		damage += height_fall_damage(p, next)
+		path.append(next)
+		p = next
+		k -= 1
+	return {"path": path, "damage": damage}
+
+
+## Toutes les cases qu'une marche de `max_steps` pas au plus peut atteindre : case -> dégâts minimum.
+func reachable_cells(start: Vector2i, max_steps: int) -> Dictionary:
+	var out := {}
+	var keys := cells.keys()
+	keys.sort()
+	for p: Vector2i in keys:
+		if p == start or distance(start, p) > max_steps:
+			continue
+		var r := find_path(start, p, max_steps)
+		if not r.is_empty():
+			out[p] = r.damage
+	return out
+
+
+# Voisins utilisables pendant une marche, dans l'ordre de préférence : horizontale d'abord.
+func _walk_options(p: Vector2i, target: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for d in DIRS_4:
+		var n := p + d
+		if not can_step(p, n):
+			continue
+		if n != target and is_immediate_move(n):
+			continue
+		out.append(n)
+	return out
+
+
+func _step_cost(from: Vector2i, to: Vector2i) -> int:
+	return 1 + height_fall_damage(from, to) * _DAMAGE_WEIGHT
+
+
+func _best_from(p: Vector2i, k: int, target: Vector2i, memo: Dictionary) -> int:
+	if p == target:
+		return 0
+	if k <= 0 or distance(p, target) > k:
+		return _PATH_INF
+	var key := Vector3i(p.x, p.y, k)
+	if memo.has(key):
+		return memo[key]
+	memo[key] = _PATH_INF  # garde-fou contre les boucles
+	var best := _PATH_INF
+	for n in _walk_options(p, target):
+		var rest := _best_from(n, k - 1, target, memo)
+		if rest < _PATH_INF:
+			best = mini(best, _step_cost(p, n) + rest)
+	memo[key] = best
+	return best
+
+
 # --- Placement de début de combat (GDD §5) ---
 
 ## Cases de départ encore libres parmi `starts`.

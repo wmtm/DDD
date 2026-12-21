@@ -695,6 +695,13 @@ JET (fixe, ou tirage dans la fourchette, RNG seedé, une fois par instance et pa
 
 ### Déplacement volontaire
 Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre de 2 niveaux ou plus fait des dégâts (§3, Hauteurs). On ne s'arrête jamais sur une case occupée. Chaque case doit être franchissable dans ce sens (sens uniques).
+- Le joueur **clique sur la case d'arrivée** ; son personnage y va **case par case** (sauf téléportation), 1 PM par case. Le chemin est choisi automatiquement, dans cet ordre :
+  1. le chemin **sans effet négatif** (dégâts de chute de hauteur) ;
+  2. le chemin **le plus court** ;
+  3. à égalité parfaite, il **commence à l'horizontale**.
+- Si le seul chemin possible avec ses PM fait des dégâts, il est pris quand même, après une **demande de confirmation** (« Ce déplacement vous infligera X dégâts de chute ») **(défaut)**.
+- On ne traverse jamais un personnage (allié compris) ni une case de Déplacement immédiat en chemin (elle arrêterait la marche) ; on peut s'arrêter sur cette dernière.
+- On peut se déplacer, jouer des cartes, puis se redéplacer, autant de fois que les PA et PM le permettent (§5).
 
 ### Traversée
 - Traverser un personnage est **interdit** sauf effet. Certains équipements permettent de traverser avec des PM normaux.

@@ -1,6 +1,6 @@
 class_name CombatEngine
 extends RefCounted
-## Moteur de combat, Phase 1 : sans plateau, en logique pure (GDD §13).
+## Moteur de combat, en logique pure (GDD §13). Phase 1 : sans plateau. Phase 2 : plateau optionnel (`board`).
 ## Il ne connaît ni l'affichage, ni le réseau, ni qui pilote les personnages (GDD §2).
 ## Chaque changement d'état émet un événement (signal event_emitted), aussi gardé dans event_log.
 ##
@@ -16,8 +16,9 @@ const ORIGIN_CARD_EFFECT := "effet_de_carte"
 const ORIGIN_STATUS := "etat"
 const ORIGIN_REACTION := "reaction"
 const ORIGIN_WEAPON := "arme"
-## Origines qui ne déclenchent jamais de réaction (GDD §7, §9, §11).
-const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute"]
+const ORIGIN_HEIGHT_FALL := "chute_hauteur"
+## Origines qui ne déclenchent jamais de réaction (GDD §3, §7, §9, §11).
+const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute", "chute_hauteur"]
 
 var data: GameData
 var rng: SeededRng
@@ -27,6 +28,8 @@ var boss: Combatant
 var turn_order: Array[Combatant] = []
 var round_number := 0
 var event_log: Array[Dictionary] = []
+## Plateau du combat (Phase 2). null : combat sans plateau, comme en Phase 1.
+var board: Board = null
 var _turn_index := -1
 ## Rapière Maudite : un personnage a-t-il perdu des PV pendant le tour en cours ?
 var _hp_lost_this_turn := false
@@ -340,6 +343,48 @@ func play_card(actor: Combatant, card_uid: int, target: Combatant = null, confir
 		_open_bonus_slash(actor, def)
 	_end_turn_if_dead(actor)
 	return {"ok": true}
+
+
+# ---------------------------------------------------------------------------
+# Déplacement (GDD §9)
+# ---------------------------------------------------------------------------
+
+## Marche du personnage jusqu'à `target`, case par case, en dépensant 1 PM par case. Le chemin est choisi
+## tout seul (Board.find_path) : sans dégâts si possible, puis le plus court, à égalité par l'horizontale.
+## Un chemin qui fait des dégâts de chute de hauteur demande d'abord une confirmation.
+## Se déplacer, jouer des cartes, puis se redéplacer : autant de fois que les PA et PM le permettent.
+func move(actor: Combatant, target: Vector2i, confirmed: bool = false) -> Dictionary:
+	if state != State.RUNNING:
+		return _fail("le combat n'est pas en cours")
+	if actor != current_actor():
+		return _fail("ce n'est pas le tour de ce personnage")
+	if board == null or not board.is_on_board(actor):
+		return _fail("pas sur le plateau")
+	var start := board.position_of(actor)
+	var plan := board.find_path(start, target, actor.pm)
+	if plan.is_empty():
+		return _fail("case inaccessible")
+	var path: Array[Vector2i] = plan.path
+	if plan.damage > 0 and not confirmed:
+		var choice := {"kind": "deplacement_degats", "actor": actor.id, "timeout": 0,
+			"message": "Ce déplacement vous infligera %d dégâts de chute." % plan.damage,
+			"options": ["Y aller quand même", "Retour"]}
+		_emit("choice_requested", choice)
+		return {"ok": false, "reason": choice.message, "choice": choice}
+	_bonus_slash_actor = null
+	var from := start
+	for step in path:
+		_set_pm(actor, actor.pm - 1)
+		board.place(actor, step)
+		_emit("moved", {"actor": actor.id, "from": from, "to": step})
+		var fall := board.height_fall_damage(from, step)
+		if fall > 0:
+			resolve_hit(null, actor, [{"element": "physique", "value": fall}], ORIGIN_HEIGHT_FALL, false, {"no_reaction": true})
+			if not actor.alive:
+				break
+		from = step
+	_end_turn_if_dead(actor)
+	return {"ok": true, "path": path}
 
 
 func _end_turn_if_dead(actor: Combatant) -> void:
@@ -752,6 +797,8 @@ func apply_status(c: Combatant, status_name: String, amount: int) -> void:
 func _on_death(c: Combatant) -> void:
 	c.alive = false
 	c.armed_reaction = null
+	if board != null:
+		board.remove(c)
 	_emit("died", {"actor": c.id})
 	if c == boss:
 		_end_combat(State.VICTORY)
