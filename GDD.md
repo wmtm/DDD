@@ -113,9 +113,9 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 ### Hauteurs
 Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans_degats`, `hauteur_chute_base`, `hauteur_cac_ecart_max`, `hauteur_portee_seuil`).
 - **Monter** : on peut monter d'**1 niveau** au maximum d'une case à sa voisine. Plus haut, c'est une paroi : on ne passe pas.
-- **Descendre** : autant de niveaux qu'on veut. **1 niveau** : rien. **2 niveaux ou plus** : **dégâts de chute de hauteur** = `3` + 1 par niveau au-delà de 2 (2 niveaux : 3 ; 3 niveaux : 4 ; du niveau 4 au niveau 0 : 5). Dégâts **physiques**, origine **chute de hauteur** ; le **block** les absorbe ; ils ne déclenchent pas de réaction **(défaut)**.
+- **Descendre** : autant de niveaux qu'on veut. **1 niveau** : rien. **2 niveaux ou plus** : **dégâts de chute de hauteur** = `3` + 1 par niveau au-delà de 2 (2 niveaux : 3 ; 3 niveaux : 4 ; du niveau 4 au niveau 0 : 5). Dégâts **physiques**, origine **chute de hauteur** ; le **block** les absorbe ; ils ne déclenchent pas de réaction.
 - **Coût** : monter ou descendre ne coûte **aucun PM** en plus.
-- **Corps à corps** : une attaque **CaC** ne touche que les cibles dont la hauteur diffère de **2 niveaux au plus** de celle de l'attaquant (attaquant au niveau 0 : une cible au niveau 2 est touchée, au niveau 3 non). L'écart compte dans les deux sens (vers le haut ou vers le bas) **(défaut)**. Pour une attaque CaC à zone, chaque case touchée est vérifiée de la même façon **(défaut)**.
+- **Corps à corps** : une attaque **CaC** ne touche que les cibles dont la hauteur diffère de **2 niveaux au plus** de celle de l'attaquant (attaquant au niveau 0 : une cible au niveau 2 est touchée, au niveau 3 non). L'écart compte dans les deux sens (vers le haut ou vers le bas). Pour une attaque CaC à zone, chaque case touchée est vérifiée de la même façon.
 - **Distance et hauteur** (réglage `hauteur_portee_seuil` = 3) : pour une attaque **à distance**, la hauteur change la **portée nécessaire** (en PO) pour atteindre une case :
   - case **4 niveaux ou plus au-dessus** de l'attaquant : **+1 PO**, puis **+1 par niveau en plus** (cible à 3 cases et 5 niveaux plus haut : 3 + 2 = **5 PO**) ;
   - case **4 niveaux ou plus en dessous** : **−1 PO**, puis **−1 par niveau en plus** (cible à 5 cases et 5 niveaux plus bas : 5 − 2 = **3 PO**) ;
@@ -151,8 +151,8 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
 | Déplacement immédiat (→ ← ↑ ↓) | Le personnage qui **entre** sur la case est aussitôt **déplacé d'1 case** dans le sens de la flèche, **même hors de son tour** (en marchant, poussé, attiré…) |
 
 - **Déplacement immédiat** (moment `en_entrant`) : c'est un **déplacement forcé** (§9), gratuit en PM.
-  - Si la case suivante est bloquée (obstacle, personnage, sens interdit), le personnage reste sur la case et subit une **collision** comme une poussée d'1 case (§9 : `3` dégâts, origine collision ; un obstacle destructible ou un personnage qui bloque les subit aussi **(défaut)**). Cette collision n'a lieu **qu'une fois**, au moment où il entre sur la case : rester coincé dessus ne la répète pas.
-  - S'il arrive sur une **autre** case de Déplacement immédiat, il est **déplacé à nouveau** (tapis roulant). Si la chaîne le ramène sur une case déjà traversée pendant ce même déplacement, il s'arrête là **(défaut)**, pour éviter une boucle sans fin.
+  - Si la case suivante est bloquée (obstacle, personnage, sens interdit), le personnage reste sur la case et subit une **collision** comme une poussée d'1 case (§9 : `3` dégâts, origine collision ; un obstacle destructible ou un personnage qui bloque les subit aussi). Cette collision n'a lieu **qu'une fois**, au moment où il entre sur la case : rester coincé dessus ne la répète pas.
+  - S'il arrive sur une **autre** case de Déplacement immédiat, il est **déplacé à nouveau** (tapis roulant). Si la chaîne le ramène sur une case déjà traversée pendant ce même déplacement, il s'arrête là, pour éviter une boucle sans fin.
   - S'il arrive sur un **trou**, il **chute**.
   - Pendant une **marche**, le déplacement **arrête la marche** sur la case d'arrivée ; il garde ses PM non utilisés et peut repartir.
 - **Fouiller** (moment `debut_tour`, étape 9) : pour un **héros** ou le **boss** (les minions et les invocations ne fouillent pas). Le Trésor est tiré au hasard dans la même réserve que les récompenses de boss. La case est ensuite **désactivée** pour le reste du combat.
@@ -313,7 +313,7 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 
 ### Minions
 - Contrôlés par l'**IA**, avec des stats, une attaque, un gimmick et un comportement **propres à leur boss**. Pas de deck : chaque minion a **une attaque fixe** (1 PA). PA et PM regagnés à chaque tour, comme un héros.
-- **Placement de départ** : au hasard (RNG seedé) sur des cases libres et marchables à **1-4 cases** du boss.
+- **Placement de départ** : sur les cases de départ de minions de la salle, au hasard (§5, Début du combat).
 - Données : `data/minions.csv`.
 
 | Boss | Minion | PV | PA | PM | Attaque | Gimmick | Comportement IA |
