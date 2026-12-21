@@ -103,6 +103,7 @@ textarea{font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:
 <button class="btn" id="undo" title="Ctrl+Z">Annuler</button>
 <button class="btn" id="redo" title="Ctrl+Y">Rétablir</button>
 <button class="btn" id="fill">Tout en sol</button>
+<button class="btn" id="empty-all">Tout en vide</button>
 <button class="btn warn" id="del">Supprimer la salle</button>
 </div>
 <div id="gridwrap"><div id="grid" role="grid" aria-label="Cases de la salle"></div></div>
@@ -237,7 +238,7 @@ function renderPalette(){const p=$("pal");let h="";
   p.innerHTML=top+h+`<div id="cur"></div>`;bindMode();
   p.querySelectorAll(".t").forEach(b=>b.onclick=()=>{tool=b.dataset.s;p.querySelectorAll(".t").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===tool));showTool()});
   showTool()}
-function bindMode(){$("fill").textContent=mode==="hauteurs"?"Tout à 0":"Tout en sol";$("pal").querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;renderPalette();renderGrid()})}
+function bindMode(){$("fill").textContent=mode==="hauteurs"?"Tout à 0":"Tout en sol";$("empty-all").hidden=mode==="hauteurs";$("pal").querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;renderPalette();renderGrid()})}
 function showTool(){if(mode==="hauteurs"){$("cur").innerHTML=`Outil : <b>hauteur ${ztool}</b>. 0 = niveau du sol. Les murs et les cases spéciales gardent leur effet, seule leur hauteur change.`;return}
   const r=BYSYM[tool];if(!r)return;let t=`Outil : <b>${esc(r.symbole)}</b> ${esc(r.description)}`;
   if(r.type==="case"&&CASES[r.valeur])t=`Outil : <b>${esc(r.symbole)} ${esc(CASES[r.valeur].nom)}</b> : ${esc(CASES[r.valeur].description)}`;
@@ -251,7 +252,7 @@ function drawCell(d,m,x,y){const s=at(m,x,y),z=zAt(m,x,y);cellStyle(d,s);
   if(mode==="hauteurs"&&s!=="-"){d.style.background=zColor(z);d.style.color="#fff";d.textContent=z;d.style.opacity=s==="_"?.45:1}
   else{d.style.opacity=1;if(z>0&&s!=="-"){const b=document.createElement("span");b.className="z";b.textContent=z;d.append(b)}}
   d.title=`(${x}, ${y}) ${d.dataset.t}, hauteur ${z}`}
-function renderFields(){const m=current();const dis=!m;["name","desc","w","h","fill","del","dup","undo","redo","copy","dl","apply","txt"].forEach(i=>$(i).disabled=dis);
+function renderFields(){const m=current();const dis=!m;["name","desc","w","h","fill","empty-all","del","dup","undo","redo","copy","dl","apply","txt"].forEach(i=>$(i).disabled=dis);
   if(!m){$("name").value=$("desc").value=$("txt").value="";return}
   if(document.activeElement!==$("name"))$("name").value=m.nom;if(document.activeElement!==$("desc"))$("desc").value=m.description;
   $("w").value=W(m);$("h").value=Hh(m);const hs=hist[m.id];$("undo").disabled=!hs||!hs.u.length;$("redo").disabled=!hs||!hs.r.length}
@@ -307,6 +308,7 @@ function resize(nw,nh){const m=current();if(!m)return;nw=Math.max(1,Math.min(40,
   m.lignes=out;m.hauteurs=nh2;persist(m);renderAll()}
 $("w").onchange=()=>resize(+$("w").value,Hh(current()));
 $("h").onchange=()=>resize(W(current()),+$("h").value);
+$("empty-all").onclick=()=>{const m=current();if(!m)return;snapshot(m);m.lignes=m.lignes.map(l=>"-".repeat([...l].length));persist(m);renderAll()};
 $("fill").onclick=()=>{const m=current();if(!m)return;snapshot(m);if(mode==="hauteurs")m.hauteurs=ensureH(m).map(l=>"0".repeat(l.length));else m.lignes=m.lignes.map(l=>".".repeat([...l].length));persist(m);renderAll()};
 function undoRedo(dir){const m=current();const hs=m&&hist[m.id];if(!hs)return;const from=dir<0?hs.u:hs.r,to=dir<0?hs.r:hs.u;if(!from.length)return;
   to.push(state(m));restore(m,from.pop());persist(m);renderAll()}
