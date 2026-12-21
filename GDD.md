@@ -5,7 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
-> v0.7.7 : case **Fouiller** ; **hauteurs** (la hauteur change la portée nécessaire des attaques à distance) des cases (0 à 9) et leurs règles (monter, descendre, CaC, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
+> v0.7.7 : case **Fouiller** ; **hauteurs** des cases (0 à 20) et leurs règles (monter, descendre, CaC, portée des attaques à distance, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
 > v0.7.6 : Percée et Viens ! déplacent l'épée d'exactement 6 et 4 cases ; la Rune de Ténèbres n'a aucun effet sur l'épée volante (§4).
 > v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
 > v0.7.4 : les **équipements et armes** sont aussi des Trésors (§4, §12) ; Rouleau des Profondeurs en **Ténèbres** (§6) ; Attirer devient **Grappin** ; 5 cartes Trésor (Acupuncture, Vieux Poignard Rouillé, Vieille Flasque Inconnue, Souffle Putride, Double Salto) ; boss **Le Renégat** et son épée volante, avec les Gredins (§4).
@@ -97,7 +97,7 @@ Les héros traversent un donjon procédural (map par map), tuent le boss de chaq
 Chaque case est une donnée, l'affichage est généré à partir d'elle :
 `x, y, z (hauteur), type_sol, marchable, obstacle {destructible, PV}, entrées_autorisées, effet_de_case`
 
-- **Hauteur** : champ `z`, niveau **0 à 9** (0 = niveau du sol), réglé case par case dans la salle. Coordonnées de jeu en **(x, y, z)**. Règles de dénivelé : voir **Hauteurs** ci-dessous.
+- **Hauteur** : champ `z`, niveau **0 à 20** (0 = niveau du sol), réglé case par case dans la salle. Coordonnées de jeu en **(x, y, z)**. Règles de dénivelé : voir **Hauteurs** ci-dessous.
 - **Sens unique** : une case peut n'être franchissable que depuis certaines directions. Le pathfinding utilise un graphe orienté (glissade, rebord).
 - **Mouvement forcé de case** possible (la glissade peut emporter le personnage plus loin).
 - Pathfinding (A*) en **4 directions**. Mêmes règles pour joueurs et IA.
@@ -107,7 +107,7 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - Une salle = un fichier texte dans `data/salles/` (ex. `salle_essai.txt`). **Une ligne = une rangée** de cases (de haut en bas), **un caractère = une case**. Les lignes qui commencent par `//` sont des commentaires.
 - La légende des caractères est dans `data/legende_salles.csv` : `.` sol, `#` mur (indestructible), `o` obstacle destructible, `_` trou, `-` pas de case (salles non rectangulaires), `> < v ^` sens unique (on n'y entre qu'en allant dans ce sens), une lettre par case spéciale (`?` Fouiller, `→ ← ↑ ↓` Déplacement immédiat, `P` Piège, `E` Piège empoisonné, `F` `G` `Z` `V` `S` `T` `N` runes de Feu, Glace, Foudre, Vent, Sang, Temps, Ténèbres, `*` Endroit Perché), `H` départ d'un héros, `B` départ du boss, `m` départ d'un minion.
 - Coordonnées : `x` = colonne (vers la droite), `y` = rangée (vers le bas), en partant de 0 en haut à gauche.
-- **Hauteurs** (optionnel) : après une ligne `[hauteurs]`, une seconde grille de même forme donne la hauteur de chaque case par un chiffre de `0` à `9`. Sans cette grille, tout est à 0.
+- **Hauteurs** (optionnel) : après une ligne `[hauteurs]`, une seconde grille de même forme donne la hauteur de chaque case par un caractère : `0` à `9`, puis `A` (10) à `K` (20). Sans cette grille, tout est à 0.
 - Obstacle destructible : **10 PV** **(défaut)**, réglable dans la légende (colonne `valeur`). On pourra ajouter d'autres symboles pour des obstacles plus ou moins solides.
 
 ### Hauteurs

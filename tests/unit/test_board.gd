@@ -217,3 +217,17 @@ func test_ranged_min_range_ignores_height() -> void:
 	assert_false(b.ranged_in_range(Vector2i(0, 0), Vector2i(1, 0), 2, 4), "1 case : trop près, hauteur ou pas")
 	assert_true(b.ranged_in_range(Vector2i(1, 0), Vector2i(5, 0), 2, 6), "4 cases, 5 plus haut : 6 PO, Arc à 6 max : oui")
 	assert_false(b.ranged_in_range(Vector2i(1, 0), Vector2i(5, 0), 2, 5), "6 PO demandés, 5 max : non")
+
+
+func test_heights_up_to_twenty() -> void:
+	# GDD §3 : 0-9 puis A (10) à K (20).
+	var errors: Array[String] = []
+	var b := Board.from_text("....\n[hauteurs]\n9AaK", H.data().room_legend, "t", errors)
+	assert_eq(errors, [] as Array[String])
+	assert_eq(b.cell(Vector2i(0, 0)).z, 9)
+	assert_eq(b.cell(Vector2i(1, 0)).z, 10)
+	assert_eq(b.cell(Vector2i(2, 0)).z, 10, "minuscule acceptée")
+	assert_eq(b.cell(Vector2i(3, 0)).z, 20)
+	var bad: Array[String] = []
+	Board.from_text(".\n[hauteurs]\nL", H.data().room_legend, "t", bad)
+	assert_eq(bad.size(), 1, "L (21) refusé")

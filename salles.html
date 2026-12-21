@@ -167,11 +167,16 @@ function parseCSV(text){const rows=[];let row=[],f="",q=false;
 
 // --- Texte <-> salle ---
 function toText(m){const out=[`// ${m.nom||"Sans nom"}`];if(m.description)out.push(`// ${m.description}`);
-  let t=out.concat(m.lignes).join("\n")+"\n";const hs=ensureH(m);if(hs.some(l=>/[1-9]/.test(l)))t+="[hauteurs]\n"+hs.join("\n")+"\n";return t}
+  let t=out.concat(m.lignes).join("\n")+"\n";const hs=ensureH(m);if(hs.some(l=>/[1-9A-K]/.test(l)))t+="[hauteurs]\n"+hs.join("\n")+"\n";return t}
 // Hauteurs : une chaîne de chiffres par rangée, de la même taille que la salle (0 par défaut).
 function ensureH(m){const w=W(m);const src=Array.isArray(m.hauteurs)?m.hauteurs:[];
-  m.hauteurs=m.lignes.map((_,y)=>{const a=[...(src[y]||"")].map(c=>/[0-9]/.test(c)?c:"0").slice(0,w);while(a.length<w)a.push("0");return a.join("")});return m.hauteurs}
-const zAt=(m,x,y)=>+(ensureH(m)[y][x]);
+  m.hauteurs=m.lignes.map((_,y)=>{const a=[...(src[y]||"")].map(c=>/^[0-9A-Ka-k]$/.test(c)?c.toUpperCase():"0").slice(0,w);while(a.length<w)a.push("0");return a.join("")});return m.hauteurs}
+// Hauteur 0 à 20 : un caractère par case, 0-9 puis A (10) à K (20).
+const Z_MAX=20;
+const zOf=c=>{const n=parseInt(c,36);return isNaN(n)?0:Math.min(n,Z_MAX)};
+const zChar=z=>z.toString(36).toUpperCase();
+const zAt=(m,x,y)=>zOf(ensureH(m)[y][x]);
+const zList=m=>ensureH(m).join("").split("").map(zOf);
 function fromText(text){const comments=[],lignes=[],hts=[];let inH=false;
   for(const raw of text.split("\n")){const l=raw.replace(/\s+$/,"");if(!l.trim())continue;if(l.trim().startsWith("//")){comments.push(l.trim().slice(2).trim());continue}
     if(l.trim().toLowerCase()==="[hauteurs]"){inH=true;continue}(inH?hts:lignes).push(l)}
@@ -224,11 +229,11 @@ function renderList(){const ul=$("maps");ul.innerHTML="";
     b.setAttribute("aria-current",m.id===cur);const s=document.createElement("span");s.textContent=m.nom||"Sans nom";
     const sm=document.createElement("small");sm.textContent=`${W(m)}×${Hh(m)}`;b.append(s,sm);
     b.onclick=()=>{cur=m.id;renderAll()};li.append(b);ul.append(li)}}
-const zColor=z=>`hsl(${45-z*4} ${z?70:0}% ${18+z*6}%)`;
+const zColor=z=>`hsl(${45-z*2} ${z?70:0}% ${18+z*3}%)`;
 function renderPalette(){const p=$("pal");let h="";
   const top=`<h2>Palette</h2><div id="mode" role="group" aria-label="Que peindre"><button data-m="cases" aria-pressed="${mode==="cases"}">Cases</button><button data-m="hauteurs" aria-pressed="${mode==="hauteurs"}">Hauteurs</button></div>`;
   if(mode==="hauteurs"){h+=`<h3>Niveau de hauteur</h3><div class="tiles">`;
-    for(let z=0;z<=9;z++)h+=`<button class="t" data-z="${z}" aria-pressed="${z===ztool}" title="Hauteur ${z}" style="background:${zColor(z)};color:#fff">${z}</button>`;
+    for(let z=0;z<=Z_MAX;z++)h+=`<button class="t" data-z="${z}" aria-pressed="${z===ztool}" title="Hauteur ${z}" style="background:${zColor(z)};color:#fff">${z}</button>`;
     h+=`</div>`;p.innerHTML=top+h+`<div id="cur"></div>`;
     p.querySelectorAll(".t").forEach(b=>b.onclick=()=>{ztool=+b.dataset.z;p.querySelectorAll(".t").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.z===ztool));showTool()});
     bindMode();showTool();return}
@@ -239,7 +244,7 @@ function renderPalette(){const p=$("pal");let h="";
   p.querySelectorAll(".t").forEach(b=>b.onclick=()=>{tool=b.dataset.s;p.querySelectorAll(".t").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===tool));showTool()});
   showTool()}
 function bindMode(){$("fill").textContent=mode==="hauteurs"?"Tout à 0":"Tout en sol";$("empty-all").hidden=mode==="hauteurs";$("pal").querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;renderPalette();renderGrid()})}
-function showTool(){if(mode==="hauteurs"){$("cur").innerHTML=`Outil : <b>hauteur ${ztool}</b>. 0 = niveau du sol. Les murs et les cases spéciales gardent leur effet, seule leur hauteur change.`;return}
+function showTool(){if(mode==="hauteurs"){$("cur").innerHTML=`Outil : <b>hauteur ${ztool}</b>. 0 = niveau du sol, 20 au plus. Dans le fichier texte, 10 à 20 s'écrivent A à K. Les murs et les cases spéciales gardent leur effet, seule leur hauteur change.`;return}
   const r=BYSYM[tool];if(!r)return;let t=`Outil : <b>${esc(r.symbole)}</b> ${esc(r.description)}`;
   if(r.type==="case"&&CASES[r.valeur])t=`Outil : <b>${esc(r.symbole)} ${esc(CASES[r.valeur].nom)}</b> : ${esc(CASES[r.valeur].description)}`;
   $("cur").innerHTML=t}
@@ -263,25 +268,25 @@ function renderChecks(){const m=current(),ul=$("checks");ul.innerHTML="";if(!m)r
     [`${n.H} départ${n.H>1?"s":""} de héros`+(n.H<5?" (jusqu'à 5 héros possibles)":""),n.H===0?"bad":n.H>=5?"good":""],
     [n.B===1?"1 départ de boss":`${n.B} départ de boss (il en faut 1)`,n.B===1?"good":"bad"],
     [`${n.m} départ${n.m>1?"s":""} de minion (le nombre dépend du boss)`,""]];
-  const zs=ensureH(m).join("").split("").map(Number);const zmax=Math.max(...zs);
+  const zs=zList(m);const zmax=Math.max(...zs);
   items.push([zmax?`Hauteurs : de ${Math.min(...zs)} à ${zmax}`:"Tout est au niveau 0",""]);
   if(n.bad)items.push([`${n.bad} case(s) avec un symbole inconnu`,"bad"]);
   for(const[t,c]of items){const li=document.createElement("li");li.textContent=t;if(c)li.className=c;ul.append(li)}}
 function renderIso(){const m=current(),svg=$("iso");if(!m){svg.innerHTML="";return}
-  const w=W(m),h=Hh(m),TW=32,TH=16,D=12;let minX=1e9,maxX=-1e9,maxY=-1e9;const zmax=Math.max(0,...ensureH(m).join("").split("").map(Number));
+  const w=W(m),h=Hh(m),TW=32,TH=16,D=12;let minX=1e9,maxX=-1e9,maxY=-1e9;const zmax=Math.max(0,...zList(m));
   const pt=(x,y)=>[(x-y)*TW/2,(x+y)*TH/2];
   for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){const[px,py]=pt(x,y);minX=Math.min(minX,px);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py)}
   let s="";
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=at(m,x,y);if(c==="-"||c===undefined)continue;
     const[cx,cy]=pt(x,y);const top=[[cx,cy],[cx+TW/2,cy+TH/2],[cx,cy+TH],[cx-TW/2,cy+TH/2]];
-    const[bg,gl,fg]=look(c);const z=zAt(m,x,y);const raise=z*7+((c==="#")?14:(c==="o")?8:0);const hole=c==="_";
+    const[bg,gl,fg]=look(c);const z=zAt(m,x,y);const raise=z*5+((c==="#")?14:(c==="o")?8:0);const hole=c==="_";
     const T=top.map(([a,b])=>[a,b-raise]);const P=a=>a.map(p=>p.join(",")).join(" ");
     if(!hole){s+=`<polygon points="${P([T[3],T[2],[T[2][0],T[2][1]+D+raise],[T[3][0],T[3][1]+D+raise]])}" fill="#16262d"/>`;
       s+=`<polygon points="${P([T[1],T[2],[T[2][0],T[2][1]+D+raise],[T[1][0],T[1][1]+D+raise]])}" fill="#0f1c22"/>`}
     const fill=c==="#"?"#6b8590":c==="."||"><v^".includes(c)?((x+y)%2?"#3a5865":"#35515d"):hole?"#020507":bg;
     s+=`<polygon points="${P(T)}" fill="${fill}" stroke="#0b1418" stroke-width=".6"/>`;
     if(gl&&c!=="#"&&c!=="o")s+=`<text x="${cx}" y="${cy+TH/2+4-raise}" font-size="10" font-weight="800" text-anchor="middle" fill="${fg||"#fff"}">${esc(gl)}</text>`}
-  const pad=4;svg.setAttribute("viewBox",`${minX-pad} ${-20-zmax*7-pad} ${maxX-minX+pad*2} ${maxY+20+zmax*7+D+pad*2}`);svg.innerHTML=s}
+  const pad=4;svg.setAttribute("viewBox",`${minX-pad} ${-20-zmax*5-pad} ${maxX-minX+pad*2} ${maxY+20+zmax*5+D+pad*2}`);svg.innerHTML=s}
 function renderAll(){renderList();renderFields();renderGrid();renderText();renderChecks();renderIso()}
 function refreshMap(){renderFields();renderText();renderChecks();renderIso()}
 
@@ -293,7 +298,7 @@ function setCell(m,x,y,s){const a=[...m.lignes[y]];if(a[x]===s)return false;a[x]
 let painting=null,changed=false;
 $("grid").addEventListener("contextmenu",e=>e.preventDefault());
 $("grid").addEventListener("pointerdown",e=>{const d=e.target.closest(".c");const m=current();if(!d||!m)return;e.preventDefault();
-  painting=mode==="hauteurs"?(e.button===2?"0":String(ztool)):(e.button===2?".":tool);snapshot(m);changed=false;paint(d);$("grid").setPointerCapture?.(e.pointerId)});
+  painting=mode==="hauteurs"?(e.button===2?"0":zChar(ztool)):(e.button===2?".":tool);snapshot(m);changed=false;paint(d);$("grid").setPointerCapture?.(e.pointerId)});
 $("grid").addEventListener("pointermove",e=>{if(painting===null)return;const d=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".c");if(d)paint(d)});
 addEventListener("pointerup",()=>{if(painting===null)return;painting=null;const m=current();
   if(m){if(changed){persist(m);refreshMap()}else hist[m.id].u.pop()}});

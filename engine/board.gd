@@ -5,6 +5,7 @@ extends RefCounted
 
 const DIRS_4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const HEIGHTS_MARKER := "[hauteurs]"
+const MAX_HEIGHT := 20
 const DIR_NAMES := {"droite": Vector2i(1, 0), "gauche": Vector2i(-1, 0), "bas": Vector2i(0, 1), "haut": Vector2i(0, -1)}
 
 var name := ""
@@ -82,19 +83,20 @@ static func from_text(text: String, legend: Dictionary, room_name: String = "", 
 				_:
 					errors.append("Légende : type inconnu « %s » pour « %s »" % [kind, symbol])
 			b.cells[p] = c
-	# Hauteurs (optionnel) : une grille de chiffres 0 à 9 de la même forme, après la ligne [hauteurs].
+	# Hauteurs (optionnel) : une grille de la même forme, après la ligne [hauteurs] (0-9 puis A = 10 à K = 20).
 	for y in heights.size():
 		var line: String = heights[y]
 		for x in line.length():
 			var ch := line[x]
 			if ch == "-" or ch == ".":
 				continue
-			if not ch.is_valid_int():
-				errors.append("Salle %s, hauteurs, ligne %d, colonne %d : « %s » n'est pas un chiffre" % [room_name, y + 1, x + 1, ch])
+			var z := height_from_char(ch)
+			if z < 0:
+				errors.append("Salle %s, hauteurs, ligne %d, colonne %d : « %s » n'est pas une hauteur (0-9 ou A-K)" % [room_name, y + 1, x + 1, ch])
 				continue
 			var p := Vector2i(x, y)
 			if b.cells.has(p):
-				b.cells[p].z = int(ch)
+				b.cells[p].z = z
 	return b
 
 
@@ -105,6 +107,16 @@ static func load_room(path: String, legend: Dictionary, errors: Array[String] = 
 		errors.append("Impossible d'ouvrir %s" % path)
 		return Board.new()
 	return from_text(file.get_as_text(), legend, path.get_file().get_basename(), errors)
+
+
+## Hauteur d'un caractère de la grille [hauteurs] : 0-9, puis A (10) à K (20). -1 si invalide.
+static func height_from_char(ch: String) -> int:
+	if ch.is_valid_int():
+		return int(ch)
+	var code := ch.to_upper().unicode_at(0) - "A".unicode_at(0)
+	if ch.length() == 1 and code >= 0 and code <= MAX_HEIGHT - 10:
+		return 10 + code
+	return -1
 
 
 # --- Cases ---

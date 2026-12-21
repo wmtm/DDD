@@ -8,7 +8,7 @@ const OBSTACLE := "obstacle"
 const HOLE := "trou"
 
 var pos: Vector2i
-var z := 0                     # hauteur (niveau 0 à 9, GDD §3)
+var z := 0                     # hauteur (niveau 0 à 20, GDD §3)
 var kind := FLOOR              # sol, mur, obstacle, trou
 var obstacle_hp := 0           # PV d'un obstacle destructible
 ## Directions de déplacement autorisées pour ENTRER dans la case. Vide = toutes (GDD §3, sens unique).
