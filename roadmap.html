@@ -52,7 +52,7 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 <nav class="map" aria-label="Phases du projet" id="map"></nav>
 <div class="next">
 <strong>Prochaine étape</strong>
-<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 194 tests automatiques réussis. Le contenu (79 cartes, 8 boss) est prêt. En cours : la Phase 2, avec la grille, le déplacement, la portée (CaC ou Distance), la poussée et les cases spéciales (pièges, runes, Endroit Perché). Elle débloquera Coincé, le recul d'Esquive, l'Invocation, le Bâton des tempêtes et la Martache.</p>
+<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 194 tests automatiques réussis. Le contenu (79 cartes, 8 boss) est prêt. En cours : la fin de la Phase 2. Le plateau sait déjà gérer le déplacement, la portée, les zones, la poussée, les cases spéciales, Coincé et les déplacements spéciaux. Il reste à jouer les cartes sur le plateau, puis les boss à plusieurs corps.</p>
 </div>
 </div>
 </header>
@@ -133,8 +133,10 @@ const P=[
 {n:6,t:"Donjon et économie",s:"",l:"Règles en partie",pc:20,i:[
 ["y","Récompenses et Trésors"],["y","Prix du marchand"],["","Salles et génération du donjon"],["","Événements spéciaux"],["","Score de fin de partie"]]},
 {n:7,t:"Contenu",s:"",l:"Bien avancé",pc:50,i:[
-["y","Armes, cartes, équipements, tatouages"],["y","8 boss et leurs minions définis"],["","Héros différents les uns des autres"],["","Autres boss et cartes (plus tard), événements"],["","Sprites, sons (dont le Colon irritable)"]]},
-{n:8,t:"Multijoueur en ligne",s:"",l:"En dernier",pc:0,i:[
+["y","Armes, cartes, équipements, tatouages"],["y","8 boss et leurs minions définis"],["","Héros différents les uns des autres"],["","Autres boss et cartes (plus tard), événements"],["","Sons et musique (dont le Colon irritable)"]]},
+{n:8,t:"Graphismes et animations",s:"",l:"À faire (peut commencer en parallèle)",pc:0,i:[
+["","Direction artistique : style, palette, taille des cases isométriques"],["","Sprites des cases : sol, murs, obstacles (plusieurs variantes), trous, cases spéciales, hauteurs"],["","Sprites des héros (et de leurs armes)"],["","Sprites des boss, minions, invocations et de l'épée volante"],["","Animations : marche, attaque, coup reçu, mort, poussée, chute, téléportation"],["","Effets visuels : éléments (feu, glace, foudre…), états, zones"],["","Icônes et illustrations : cartes, équipements, tatouages, états"],["","Habillage de l'interface : cadres de cartes, boutons, polices"]]},
+{n:9,t:"Multijoueur en ligne",s:"",l:"En dernier",pc:0,i:[
 ["","Serveur réutilisant le moteur"],["","Chat (et le Serment de Pureté)"]]}
 ];
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

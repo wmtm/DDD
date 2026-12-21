@@ -5,7 +5,7 @@
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
-> v0.7.10 : **déplacements spéciaux** (téléportation, trajets qui traversent, Charge) et leurs règles par défaut (§9).
+> v0.7.10 : **déplacements spéciaux** (téléportation, trajets qui traversent, Charge, §9) ; phase **Graphismes et animations** ajoutée au plan (§13), le multijoueur devient la Phase 9.
 > v0.7.9 : bord du plateau et obstacle détruit (même hauteur) confirmés ; réapparition sur la case libre la plus proche, choisie par le jeu (§9) ; cases spéciales de début de tour dans le moteur.
 > v0.7.8 : **zones** autour de soi et sens latéral (§3) ; **flèche pendant une poussée** : agit tout de suite (§3) ; chute dans un trou : 10 dégâts quelle que soit la hauteur ; bord du plateau, obstacle détruit, réapparition (§9).
 > v0.7.7 : case **Fouiller** ; **hauteurs** des cases (0 à 20) et leurs règles (monter, descendre, CaC, portée des attaques à distance, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
@@ -718,8 +718,8 @@ Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre
 
 ### Déplacements spéciaux
 - **Téléportation** (Pirouette, Grand Allegro) : case d'arrivée libre, hauteur ignorée, pas de ligne de tir. Déplacement volontaire (Coincé l'empêche). Arriver sur une flèche la déclenche.
-- **Trajets qui traversent** (Récit des Tempêtes, Sprint Électrique, Tango) : le joueur trace le trajet case par case. **Tango** traverse comme Récit des Tempêtes : personnages **et** obstacles destructibles **(défaut)**. Hauteurs (monter d'1 niveau au plus, dégâts en descendant) et sens uniques comme une marche **(défaut)**. Une flèche sur le trajet l'arrête et déplace le personnage, comme une marche **(défaut)**.
-- **Charge** : s'arrête aussi devant une case trop haute ou un sens interdit ; une descente fait les dégâts habituels ; une flèche arrête la charge et déplace le personnage **(défaut)**.
+- **Trajets qui traversent** (Récit des Tempêtes, Sprint Électrique, Tango) : le joueur trace le trajet case par case. **Tango** traverse comme Récit des Tempêtes : personnages **et** obstacles destructibles. Hauteurs (monter d'1 niveau au plus, dégâts en descendant) et sens uniques comme une marche. Une flèche sur le trajet l'arrête et déplace le personnage, comme une marche.
+- **Charge** : s'arrête aussi devant une case trop haute ou un sens interdit ; une descente fait les dégâts habituels ; une flèche arrête la charge et déplace le personnage.
 
 ### Déplacement forcé
 Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, case occupée, sens interdit, case 2 niveaux plus haute).
@@ -964,8 +964,9 @@ Mis de côté pour le moment.
 | 4 | IA du boss et des minions, puis IA des héros |
 | 5 | Équipements et tatouages |
 | 6 | Donjon procédural, récompenses, shop |
-| 7 | Contenu (héros, boss, cartes, événements) |
-| 8 | Multijoueur réseau (en dernier) |
+| 7 | Contenu (héros, boss, cartes, événements, sons et musique) |
+| 8 | Graphismes et animations : direction artistique, sprites (cases, héros, boss, minions), animations, effets visuels, icônes, habillage de l'interface. Peut commencer en parallèle : le rendu lit les événements de l'Engine, les placeholders de la Phase 3 sont remplacés au fur et à mesure |
+| 9 | Multijoueur réseau (en dernier) |
 
 **Jalon visé : Phase 1 fonctionnelle**, avec des tests automatiques sur les dégâts, la collision, les réactions et les états. Les exemples chiffrés de ce document servent de cas de test.
 
