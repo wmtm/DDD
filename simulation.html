@@ -285,7 +285,7 @@ function tryReaction(src,tg,origin){
     if(tg.st.co)return false; // Coincé : les réactions de déplacement ne se déclenchent pas
     const dx=Math.sign(tg.x-src.x),dy=Math.sign(tg.y-src.y);
     let opts=[];
-    if(Math.abs(tg.x-src.x)>Math.abs(tg.y-src.y))opts=[[dx,0]];else if(Math.abs(tg.y-src.y)>Math.abs(tg.x-src.x))opts=[[0,dy]];else opts=shuf([[dx,0],[0,dy]]);
+    if(Math.abs(tg.x-src.x)>=Math.abs(tg.y-src.y))opts=[[dx,0]];else opts=[[0,dy]]; // plus grand écart ; diagonale parfaite : horizontale (GDD §3)
     const ok=opts.find(([a,b])=>(a||b)&&free(tg.x+a,tg.y+b));
     if(!ok){log(`${tg.nm} : Esquive ! impossible (case bloquée), elle reste armée.`,"c");return false}
     tg.dis.push(tg.armed);tg.armed=null;tg.x+=ok[0];tg.y+=ok[1];refreshCo();
