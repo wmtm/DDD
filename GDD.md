@@ -108,7 +108,7 @@ Chaque case est une donnée, l'affichage est généré à partir d'elle :
 - La légende des caractères est dans `data/legende_salles.csv` : `.` sol, `#` mur (indestructible), `o` obstacle destructible, `_` trou, `-` pas de case (salles non rectangulaires), `> < v ^` sens unique (on n'y entre qu'en allant dans ce sens), une lettre par case spéciale (`?` Fouiller, `→ ← ↑ ↓` Déplacement immédiat, `P` Piège, `E` Piège empoisonné, `F` `G` `Z` `V` `S` `T` `N` runes de Feu, Glace, Foudre, Vent, Sang, Temps, Ténèbres, `*` Endroit Perché), `H` départ d'un héros, `B` départ du boss, `m` départ d'un minion.
 - Coordonnées : `x` = colonne (vers la droite), `y` = rangée (vers le bas), en partant de 0 en haut à gauche.
 - **Hauteurs** (optionnel) : après une ligne `[hauteurs]`, une seconde grille de même forme donne la hauteur de chaque case par un caractère : `0` à `9`, puis `A` (10) à `K` (20). Sans cette grille, tout est à 0.
-- Obstacle destructible : **10 PV** **(défaut)**, réglable dans la légende (colonne `valeur`). On pourra ajouter d'autres symboles pour des obstacles plus ou moins solides.
+- Obstacle destructible : **10 PV**, réglable dans la légende (colonne `valeur`). Plusieurs sprites d'obstacles (cassables ou non) sont prévus : on pourra ajouter un symbole par sorte d'obstacle.
 
 ### Hauteurs
 Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans_degats`, `hauteur_chute_base`, `hauteur_cac_ecart_max`, `hauteur_portee_seuil`).
@@ -157,14 +157,14 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
   - Pendant une **marche**, le déplacement **arrête la marche** sur la case d'arrivée ; il garde ses PM non utilisés et peut repartir.
 - **Fouiller** (moment `debut_tour`, étape 9) : pour un **héros** ou le **boss** (les minions et les invocations ne fouillent pas). Le Trésor est tiré au hasard dans la même réserve que les récompenses de boss. La case est ensuite **désactivée** pour le reste du combat.
   - **Héros** : il reçoit aussitôt **1 Trésor** (§12 : carte de deck, équipement ou arme), qu'il peut **ajouter à son deck** (une carte va directement dans sa **main** et peut être jouée ce tour-ci ; un équipement est équipé tout de suite ; une arme remplace aussitôt la sienne, l'ancienne est perdue sans or, §12) ou **convertir en or** à sa valeur. Main pleine (10 cartes) : la carte va dans la défausse, toujours ajoutée au deck.
-  - **Boss** : son Trésor est tiré **sans les armes** (cartes de deck et équipements seulement). Il l'ajoute à son deck **pour ce combat** : une carte va dans sa **main** et il peut la jouer ce tour-ci ; un équipement est équipé tout de suite, pour ce combat **(défaut)**. Si le boss est **vaincu**, ce Trésor **s'ajoute aux Trésors de sa récompense** (§12) : il fait partie du choix proposé aux héros, en plus des Trésors habituels du boss.
+  - **Boss** : son Trésor est tiré **sans les armes** (cartes de deck et équipements seulement). Il l'ajoute à son deck **pour ce combat** : une carte va dans sa **main** et il peut la jouer ce tour-ci ; un équipement est équipé tout de suite, pour ce combat. Si le boss est **vaincu**, ce Trésor **s'ajoute aux Trésors de sa récompense** (§12) : il fait partie du choix proposé aux héros, en plus des Trésors habituels du boss.
 - Les dégâts du Piège sont **physiques**, origine **case** : block et multiplicateurs subis s'appliquent, pas de Rage ni de réaction (la réaction armée a été défaussée à l'étape 1).
 
 ### Portée et ligne de tir
 - **Distance** : Manhattan (`|dx| + |dy|`).
 - **Portée** : celle de l'**arme équipée** par défaut, sauf indication de la carte. Notation : `N` = de 1 à N ; `min-max` = de min à max (ex. Arc 2-4, Lancer 2-9). Défense et Sprint : soi uniquement.
 - **Portée en carré** : une arme marquée `diagonales` peut aussi viser les cases en diagonale (Morgenstern : les 8 cases autour du porteur). Ses distances se comptent alors en Chebyshev (`max(|dx|, |dy|)`) au lieu de Manhattan.
-- **Ligne de tir** : tracé de **Bresenham** de la case source à la case cible. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** sur ce tracé bloque l'attaque. Les **trous ne bloquent pas**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
+- **Ligne de tir** : tracé de **Bresenham** de la case source à la case cible. Quand le tracé passe **exactement par le coin** entre deux cases, il n'est bloqué que si **les deux** cases bloquent. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** sur ce tracé bloque l'attaque. Les **trous ne bloquent pas**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
 - **Corps à corps (CaC) ou Distance** : chaque attaque est l'un ou l'autre (colonne `type_portee` de `cards.csv` et `weapons.csv`, `attaque_type` de `minions.csv`). Une carte `ARME` prend le type de l'arme. Ce type est une **étiquette choisie à la main**, indépendante de la portée : une arme CaC peut frapper loin (ex. Lance 1-3) et une arme à distance peut frapper au contact (ex. Lyre 1-3). Il sert aux effets « attaques à distance » ou « au corps à corps » (Chasseur, Endroit Perché) et ne change **jamais** la portée. **(défaut)** Valeurs remplies au départ d'après la portée max (1 = CaC, 2 ou plus = Distance), à corriger carte par carte et arme par arme. Confirmés : **Lance** CaC (sa carte **Lancer** est Distance), **Conte du Blizzard** CaC, **Odyssée**, **Rouleau des Profondeurs** et **Foudre du Mage** Distance.
 - **Ligne droite stricte** (4 axes de la grille) pour les cartes ou armes qui l'indiquent (Lancer, Bâton des tempêtes).
 - On peut attaquer une **case vide**. On peut cibler un **allié**.
@@ -263,7 +263,7 @@ PV, PM, PA, deck, une **arme**, stats **FOR** et **DEX**, jusqu'à **5 équipeme
 **Champions des ombres** : un boss à **4 corps**, sans minion.
 - Chaque Champion joue **son propre tour** (2 PA, 3 PM) ; sa place dans l'ordre d'initiative est tirée au hasard, comme un héros.
 - **Un seul deck de 15 cartes** partagé : une pioche commune, une main par Champion. Chaque Champion pioche **3 cartes** au début de son tour (main max 10, comme tout le monde). États et block **individuels**.
-- **PV partagés** : une réserve commune de 30 PV (+15 par héros au-delà de 2). Les dégâts subis par n'importe quel Champion la diminuent.
+- **PV partagés** : une réserve commune de 30 PV (+15 par héros au-delà de 2). Les dégâts subis par n'importe quel Champion la diminuent. Une zone qui touche plusieurs Champions retire les dégâts **une fois par Champion touché**.
 - Si la réserve est **inférieure au nombre de Champions en vie**, le **dernier Champion à avoir subi des dégâts** meurt (règle revérifiée après chaque mort).
 - Un Champion tué autrement (ex. Rune de Ténèbres) meurt seul : la réserve ne change pas.
 - Deck : 4 Slash, 4 Défense, Pousser, Cri de Guerre, Harpon, Cri de Courage, Coup de Bouclier, Sprint ×2.
@@ -708,7 +708,7 @@ Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, ca
 ### Trous et chute
 - Un personnage **poussé dans un trou**, ou qui **termine un déplacement forcé sur un trou**, **chute** : il s'arrête dans le trou (le reste de la distance est perdu, pas de collision) et subit **10 dégâts physiques**, origine **chute**.
 - Exception : un effet peut autoriser à **survoler** les trous pendant un déplacement (Ailes de Vampire en déplacement volontaire, cible du Grappin). Seule la case d'arrivée compte alors.
-- Les dégâts de chute passent par le block. Ils ne déclenchent pas de réaction **(défaut)**. (Descendre d'une hauteur n'est pas une chute dans un trou : voir Hauteurs, §3.)
+- Les dégâts de chute passent par le block. Ils ne déclenchent pas de réaction. (Descendre d'une hauteur n'est pas une chute dans un trou : voir Hauteurs, §3.)
 - S'il survit, le personnage **quitte le plateau** : il ne peut être ni ciblé ni touché, et ne bloque rien. Il **réapparaît au début de son prochain tour** (étape 0, §5) sur la dernière case où il se trouvait avant de tomber.
 - Case occupée : sur une case adjacente libre et marchable, au choix du joueur (l'IA décide). Toutes occupées : sur la case libre et marchable **la plus proche**.
 - Un personnage Coincé ne bouge pas quand on le pousse : il subit la collision normale et ne chute pas.
