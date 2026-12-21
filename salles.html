@@ -323,7 +323,12 @@ $("new").onclick=()=>{let n=1;while(maps.some(m=>m.nom==="Salle "+n))n++;
 $("dup").onclick=()=>{const m=current();if(!m)return;addMap({id:newId(),nom:m.nom+" (copie)",description:m.description,lignes:[...m.lignes],hauteurs:[...ensureH(m)],maj:""})};
 $("example").onclick=async()=>{try{const r=await fetch("data/salles/salle_essai.txt");if(!r.ok)throw 0;const p=fromText(await r.text());
   addMap({id:newId(),nom:"Salle d'essai",description:"Exemple : toutes les sortes de cases",lignes:p.lignes,hauteurs:p.hauteurs,maj:""})}catch(e){msg("Impossible de charger l'exemple.",true)}};
-$("del").onclick=()=>{const m=current();if(!m)return;if(!confirm(`Supprimer « ${m.nom||"Sans nom"} » ? On ne pourra pas la récupérer.`))return;
+// Pas de fenêtre confirm() (bloquée dans l'artifact) : un second clic dans les 4 secondes confirme.
+let delArm=null;
+$("del").onclick=()=>{const m=current();if(!m)return;
+  if(delArm!==m.id){delArm=m.id;$("del").textContent=`Confirmer : supprimer « ${m.nom||"Sans nom"} » ?`;
+    setTimeout(()=>{if(delArm===m.id){delArm=null;$("del").textContent="Supprimer la salle"}},4000);return}
+  delArm=null;$("del").textContent="Supprimer la salle";
   maps=maps.filter(x=>x.id!==m.id);clearTimeout(pending[m.id]);delete pending[m.id];cur=maps[0]?.id||null;removeStored(m.id);renderAll()};
 
 // --- Texte et export ---
