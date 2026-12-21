@@ -61,9 +61,18 @@ func test_one_way_and_immediate_move_tiles() -> void:
 	assert_eq(r.path.size(), 4, "« < » ne s'entre pas vers la droite : on contourne")
 	var t := _board("...\n.→.\n...")
 	var r2 := t.find_path(Vector2i(0, 1), Vector2i(2, 1), 9)
-	assert_false(Vector2i(1, 1) in r2.path, "on ne traverse pas une flèche en chemin")
+	assert_false(Vector2i(1, 1) in r2.path, "assez de PM : on contourne la flèche")
+	assert_false(r2.stopped_on_arrow)
 	assert_eq(t.find_path(Vector2i(0, 1), Vector2i(1, 1), 9).path, [Vector2i(1, 1)] as Array[Vector2i],
-		"mais on peut s'y arrêter")
+		"on peut s'arrêter sur une flèche")
+
+
+func test_arrow_on_the_only_path_stops_the_walk() -> void:
+	# GDD §9 : seul chemin possible avec ses PM -> il passe sur la flèche et s'y arrête.
+	var t := _board("...\n.→.\n...")
+	var r := t.find_path(Vector2i(0, 1), Vector2i(2, 1), 2)
+	assert_eq(r.path, [Vector2i(1, 1)] as Array[Vector2i])
+	assert_true(r.stopped_on_arrow)
 
 
 func test_reachable_cells() -> void:
@@ -104,19 +113,26 @@ func test_engine_move_then_play_then_move_again() -> void:
 	assert_eq(h.pm, 1)
 
 
-func test_engine_height_fall_needs_confirmation_and_hits_block() -> void:
+func test_engine_height_fall_without_confirmation_hits_block() -> void:
+	# GDD §9 : pas de confirmation, même si le chemin fait des dégâts de chute.
 	var e := _engine_on("..\n[hauteurs]\n40", Vector2i(0, 0))
 	var h := e.current_actor()
 	h.block = 2
-	var r := e.move(h, Vector2i(1, 0))
-	assert_false(r.ok)
-	assert_eq(r.choice.kind, "deplacement_degats")
-	assert_eq(e.board.position_of(h), Vector2i(0, 0), "rien ne bouge avant la confirmation")
 	var hp := h.hp
-	assert_true(e.move(h, Vector2i(1, 0), true).ok)
+	assert_true(e.move(h, Vector2i(1, 0)).ok)
 	# 4 niveaux : 3 + 2 = 5 dégâts, 2 bloqués.
 	assert_eq(h.block, 0)
 	assert_eq(h.hp, hp - 3)
+
+
+func test_engine_walk_stops_on_arrow_and_keeps_pm() -> void:
+	var e := _engine_on("...\n.→.\n...", Vector2i(0, 1))
+	var h := e.current_actor()
+	var r := e.move(h, Vector2i(2, 1))
+	assert_true(r.ok)
+	assert_true(r.stopped_on_arrow)
+	assert_eq(e.board.position_of(h), Vector2i(1, 1))
+	assert_eq(h.pm, 1, "1 PM dépensé, 1 gardé")
 
 
 func test_engine_move_refused_when_not_your_turn() -> void:

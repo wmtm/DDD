@@ -95,3 +95,13 @@ func test_targeting_straight_line_sight_and_board() -> void:
 		"Grappin, Lyre : sans ligne de tir")
 	assert_eq(b.targeting_problem(Vector2i(2, 2), Vector2i(3, 1), 1, 1, false, false, true), "",
 		"arme « diagonales » : 1 en carré")
+
+
+func test_blockers_far_below_the_target_do_not_block() -> void:
+	# GDD §3 : mur, obstacle ou personnage 4 niveaux ou plus sous la cible : ne bloque pas.
+	var b := _board("..#.o..\n[hauteurs]\n4404044")
+	assert_true(b.has_line_of_sight(Vector2i(0, 0), Vector2i(6, 0)), "mur et obstacle au niveau 0, cible au niveau 4")
+	b.place(_someone(), Vector2i(3, 0))
+	assert_false(b.has_line_of_sight(Vector2i(0, 0), Vector2i(6, 0)), "personnage au niveau 4 : bloque")
+	var c := _board("..#..\n[hauteurs]\n33033")
+	assert_false(c.has_line_of_sight(Vector2i(0, 0), Vector2i(4, 0)), "3 niveaux sous la cible : bloque encore")

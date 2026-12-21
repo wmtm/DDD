@@ -199,18 +199,22 @@ func remove(c: Combatant) -> void:
 # --- Marche (GDD §9) ---
 
 const _PATH_INF := 1 << 40
-const _DAMAGE_WEIGHT := 1 << 20  # éviter les dégâts passe avant la longueur du chemin
+const _DAMAGE_WEIGHT := 1 << 20  # éviter les dégâts passe avant tout
+const _ARROW_WEIGHT := 1 << 12   # puis éviter les flèches, puis la longueur du chemin
 
 
-## Case de Déplacement immédiat : une marche s'y arrête, on ne la traverse donc jamais en chemin.
+## Case de Déplacement immédiat : une marche qui y entre s'y arrête (puis le déplacement forcé s'applique).
 func is_immediate_move(p: Vector2i) -> bool:
 	var c := cell(p)
 	return c != null and c.tile_effect.begins_with("deplacement_")
 
 
 ## Chemin d'une marche de `start` à `target` en `max_steps` pas au plus (GDD §9) : le chemin sans effet
-## négatif d'abord (dégâts de chute de hauteur), puis le plus court ; à égalité, on part à l'horizontale.
-## Renvoie {"path": cases après le départ, "damage": dégâts de chute prévus}, ou {} si impossible.
+## négatif d'abord (dégâts de chute de hauteur, puis flèches de Déplacement immédiat), puis le plus court ;
+## à égalité, on part à l'horizontale. Si le chemin passe par une flèche, il s'arrête sur elle : la marche
+## y est interrompue par le déplacement forcé.
+## Renvoie {"path": cases après le départ, "damage": dégâts de chute prévus, "stopped_on_arrow": bool},
+## ou {} si impossible.
 func find_path(start: Vector2i, target: Vector2i, max_steps: int) -> Dictionary:
 	if start == target or not is_free(target):
 		return {}
@@ -221,11 +225,12 @@ func find_path(start: Vector2i, target: Vector2i, max_steps: int) -> Dictionary:
 	var damage := 0
 	var p := start
 	var k := max_steps
+	var stopped := false
 	while p != target:
 		var best := _PATH_INF
 		var next := p
 		for n in _walk_options(p, target):
-			var cost := _step_cost(p, n) + _best_from(n, k - 1, target, memo)
+			var cost := _step_cost(p, n, target) + _best_from(n, k - 1, target, memo)
 			if cost < best:
 				best = cost
 				next = n
@@ -233,7 +238,10 @@ func find_path(start: Vector2i, target: Vector2i, max_steps: int) -> Dictionary:
 		path.append(next)
 		p = next
 		k -= 1
-	return {"path": path, "damage": damage}
+		if p != target and is_immediate_move(p):
+			stopped = true
+			break
+	return {"path": path, "damage": damage, "stopped_on_arrow": stopped}
 
 
 ## Toutes les cases qu'une marche de `max_steps` pas au plus peut atteindre : case -> dégâts minimum.
@@ -245,7 +253,7 @@ func reachable_cells(start: Vector2i, max_steps: int) -> Dictionary:
 		if p == start or distance(start, p) > max_steps:
 			continue
 		var r := find_path(start, p, max_steps)
-		if not r.is_empty():
+		if not r.is_empty() and not r.stopped_on_arrow:
 			out[p] = r.damage
 	return out
 
@@ -255,16 +263,14 @@ func _walk_options(p: Vector2i, target: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for d in DIRS_4:
 		var n := p + d
-		if not can_step(p, n):
-			continue
-		if n != target and is_immediate_move(n):
-			continue
-		out.append(n)
+		if can_step(p, n):
+			out.append(n)
 	return out
 
 
-func _step_cost(from: Vector2i, to: Vector2i) -> int:
-	return 1 + height_fall_damage(from, to) * _DAMAGE_WEIGHT
+func _step_cost(from: Vector2i, to: Vector2i, target: Vector2i) -> int:
+	var arrow := 1 if to != target and is_immediate_move(to) else 0
+	return 1 + height_fall_damage(from, to) * _DAMAGE_WEIGHT + arrow * _ARROW_WEIGHT
 
 
 func _best_from(p: Vector2i, k: int, target: Vector2i, memo: Dictionary) -> int:
@@ -280,7 +286,7 @@ func _best_from(p: Vector2i, k: int, target: Vector2i, memo: Dictionary) -> int:
 	for n in _walk_options(p, target):
 		var rest := _best_from(n, k - 1, target, memo)
 		if rest < _PATH_INF:
-			best = mini(best, _step_cost(p, n) + rest)
+			best = mini(best, _step_cost(p, n, target) + rest)
 	memo[key] = best
 	return best
 
@@ -435,15 +441,18 @@ static func line_steps(a: Vector2i, b: Vector2i) -> Array:
 	return steps
 
 
-## La case `p` arrête un tir venant de `attacker` : obstacle, personnage (allié compris),
-## ou case adjacente 4 niveaux plus haut. Les trous et les cases hors plateau ne bloquent pas.
-func blocks_shot(attacker: Vector2i, p: Vector2i) -> bool:
+## La case `p` arrête un tir de `attacker` vers `target` : obstacle, personnage (allié compris),
+## sauf s'il est 4 niveaux ou plus sous la cible ; ou case adjacente 4 niveaux plus haut que l'attaquant.
+## Les trous et les cases hors plateau ne bloquent pas.
+func blocks_shot(attacker: Vector2i, p: Vector2i, target: Vector2i) -> bool:
 	var c := cell(p)
 	if c == null:
 		return false
-	if c.blocks_line_of_sight() or is_occupied(p):
+	if height_blocks_sight(attacker, p):
 		return true
-	return height_blocks_sight(attacker, p)
+	if not (c.blocks_line_of_sight() or is_occupied(p)):
+		return false
+	return z_at(target) - z_at(p) <= range_height_step
 
 
 ## Ligne de tir de `a` vers la case `b` (GDD §3). Un coin exact n'est bloqué que si ses deux cases bloquent.
@@ -451,7 +460,7 @@ func has_line_of_sight(a: Vector2i, b: Vector2i) -> bool:
 	for step in line_steps(a, b):
 		var blocked := true
 		for p: Vector2i in step:
-			if not blocks_shot(a, p):
+			if not blocks_shot(a, p, b):
 				blocked = false
 		if blocked:
 			return false

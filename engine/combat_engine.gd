@@ -350,10 +350,11 @@ func play_card(actor: Combatant, card_uid: int, target: Combatant = null, confir
 # ---------------------------------------------------------------------------
 
 ## Marche du personnage jusqu'à `target`, case par case, en dépensant 1 PM par case. Le chemin est choisi
-## tout seul (Board.find_path) : sans dégâts si possible, puis le plus court, à égalité par l'horizontale.
-## Un chemin qui fait des dégâts de chute de hauteur demande d'abord une confirmation.
+## tout seul (Board.find_path) : sans dégâts si possible, puis sans flèche, puis le plus court, à égalité par
+## l'horizontale. Sans confirmation, même s'il fait des dégâts de chute (GDD §9).
+## Une marche qui entre sur une flèche de Déplacement immédiat s'y arrête ; le reste des PM est gardé.
 ## Se déplacer, jouer des cartes, puis se redéplacer : autant de fois que les PA et PM le permettent.
-func move(actor: Combatant, target: Vector2i, confirmed: bool = false) -> Dictionary:
+func move(actor: Combatant, target: Vector2i) -> Dictionary:
 	if state != State.RUNNING:
 		return _fail("le combat n'est pas en cours")
 	if actor != current_actor():
@@ -365,12 +366,6 @@ func move(actor: Combatant, target: Vector2i, confirmed: bool = false) -> Dictio
 	if plan.is_empty():
 		return _fail("case inaccessible")
 	var path: Array[Vector2i] = plan.path
-	if plan.damage > 0 and not confirmed:
-		var choice := {"kind": "deplacement_degats", "actor": actor.id, "timeout": 0,
-			"message": "Ce déplacement vous infligera %d dégâts de chute." % plan.damage,
-			"options": ["Y aller quand même", "Retour"]}
-		_emit("choice_requested", choice)
-		return {"ok": false, "reason": choice.message, "choice": choice}
 	_bonus_slash_actor = null
 	var from := start
 	for step in path:
@@ -383,8 +378,9 @@ func move(actor: Combatant, target: Vector2i, confirmed: bool = false) -> Dictio
 			if not actor.alive:
 				break
 		from = step
+	# TODO Phase 2 (poussée) : appliquer ici le déplacement forcé de la flèche (board.is_immediate_move).
 	_end_turn_if_dead(actor)
-	return {"ok": true, "path": path}
+	return {"ok": true, "path": path, "stopped_on_arrow": plan.stopped_on_arrow}
 
 
 func _end_turn_if_dead(actor: Combatant) -> void:
