@@ -218,3 +218,27 @@ func test_protege_gives_block_if_sword_adjacent() -> void:
 	assert_true(_boss_play(f, "protege", Vector2i(0, 0)).ok)
 	f.end_turn(f.boss)
 	assert_eq(f.boss.block, 0, "épée pas adjacente : rien")
+
+
+func test_percee_is_an_attack_with_the_sword_rage() -> void:
+	var e := _renegade_on_board("........\n........", Vector2i(0, 1), Vector2i(0, 0), Vector2i(2, 0))
+	e.apply_status(e.boss_bodies[1], "rage", 2)
+	var hp := e.heroes[0].hp
+	var six: Array[Vector2i] = [Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0)]
+	assert_true(_boss_play(e, "percee", Vector2i(0, 0), {"path": six}).ok)
+	assert_eq(hp - e.heroes[0].hp, 6, "4 + 2 Rage de l'épée")
+
+
+func test_renegade_frees_the_stuck_sword_with_an_attack() -> void:
+	var e := _renegade_on_board(".....", Vector2i(0, 0), Vector2i(3, 0), Vector2i(4, 0))
+	var sword := e.boss_bodies[1]
+	assert_true(e.apply_stuck(sword, e.heroes[0]))
+	assert_true(e.is_stuck(sword))
+	var skill := e.data.new_card("protege")
+	e.boss.hand.append(skill)
+	assert_false(e.free_from_stuck(e.boss, skill.uid, sword).ok, "il faut une ATTAQUE")
+	var attack := e.data.new_card("tranche")
+	e.boss.hand.append(attack)
+	assert_true(e.free_from_stuck(e.boss, attack.uid, sword).ok)
+	assert_false(e.is_stuck(sword))
+	assert_true(e.boss.discard_pile.has(attack))

@@ -616,13 +616,15 @@ func _resolve_on_board(actor: Combatant, def: CardDef, cell: Vector2i, primary: 
 		for e in def.effects:
 			if e.begins_with("degats_a_chaque_passage:"):
 				dmg = int(e.split(":")[1])
+		# Percée est une ATTAQUE : la Rage de l'épée s'ajoute à chaque passage.
+		var origin := ORIGIN_ATTACK if def.is_attack() else ORIGIN_CARD_EFFECT
 		var on_pass := func(p: Vector2i, who: Combatant, is_obstacle: bool) -> void:
 			if state != State.RUNNING or dmg <= 0:
 				return
 			if who != null:
-				resolve_hit(actor, who, [{"element": "physique", "value": dmg, "roll": -1}], ORIGIN_CARD_EFFECT, true)
+				resolve_hit(actor, who, [{"element": "physique", "value": dmg, "roll": -1}], origin, true)
 			elif is_obstacle:
-				damage_obstacle(p, dmg)
+				damage_obstacle(p, dmg + (actor.status("rage") if def.is_attack() else 0))
 		traverse(actor, path, path.size(), true, false, on_pass)
 		return
 
@@ -1015,16 +1017,27 @@ func apply_stuck(target: Combatant, source: Combatant) -> bool:
 
 ## Pour bouger quand on est Coincé : défausser une carte ATTAQUE de sa main (gratuit). L'Input Layer
 ## l'appelle après la demande de choix (« Retour » : ne rien appeler).
-func free_from_stuck(actor: Combatant, card_uid: int) -> Dictionary:
-	if not is_stuck(actor):
+## `who` : le personnage à libérer (par défaut `actor`). Le Renégat peut libérer son épée volante avec une
+## ATTAQUE de sa main, pendant son tour comme pendant celui de l'épée.
+func free_from_stuck(actor: Combatant, card_uid: int, who: Combatant = null) -> Dictionary:
+	if who == null:
+		who = actor
+	if who != actor and who != actor.linked:
+		return _fail("on ne peut libérer que soi-même (ou son épée volante)")
+	if not is_stuck(who):
 		return _fail("pas coincé")
+	# La carte vient de la main de `actor` ; l'épée volante (sans main) utilise celle du Renégat.
+	var holder := actor
 	var card := find_in_hand(actor, card_uid)
+	if card == null and actor.linked != null and actor.invulnerable:
+		holder = actor.linked
+		card = find_in_hand(holder, card_uid)
 	if card == null or not card.def.is_attack():
 		return _fail("il faut défausser une carte ATTAQUE de sa main")
-	actor.hand.erase(card)
-	actor.discard_pile.append(card)
-	_emit("card_discarded", {"actor": actor.id, "card": card.def.id, "reason": "coince"})
-	_clear_stuck(actor, "defausse_attaque")
+	holder.hand.erase(card)
+	holder.discard_pile.append(card)
+	_emit("card_discarded", {"actor": holder.id, "card": card.def.id, "reason": "coince"})
+	_clear_stuck(who, "defausse_attaque")
 	return {"ok": true}
 
 

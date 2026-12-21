@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.12, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.13, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.13 : **Percée** devient une ATTAQUE (corps à corps) : ses dégâts reçoivent la Rage de l'épée ; le Renégat peut libérer son épée Coincée en défaussant une ATTAQUE (§4).
 > v0.7.12 : Harpon : la cible survole les trous ; **boss à plusieurs corps** dans le moteur, précisions par défaut sur l'épée volante (§4).
 > v0.7.11 : **cartes jouées sur le plateau** (§9) et leurs règles par défaut ; recul d'Esquive !, Bâton des tempêtes, Martache, arme du Danseur.
 > v0.7.10 : **déplacements spéciaux** (téléportation, trajets qui traversent, Charge, §9) ; phase **Graphismes et animations** ajoutée au plan (§13), le multijoueur devient la Phase 9.
@@ -308,16 +309,16 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 - **Épée volante** : n'a pas de PV et ne subit jamais de dégâts. Joue **juste avant** le Renégat, avec 0 PA et 4 PM ; ne pioche pas. Elle peut recevoir de la Rage et des pertes de PM, mais aucun effet qui ferait perdre des PV.
   - Sur le plateau, elle **occupe une case**, **bloque** les déplacements et la ligne de tir, et peut être **ciblée, poussée et Coincée** (une attaque ne lui fait rien d'autre).
   - Les **cases spéciales** la touchent (ex. Rune de Vent : +2 PM ; Rune de Glace : −1 PM), sauf les effets qui feraient perdre des PV. Elle ne peut pas mourir : la Rune de Ténèbres ne lui fait rien.
-  - Les attaques **jouées depuis l'épée** (Fendoir, Tranche, Estoc) : portée et direction comptées **depuis l'épée** ; seule la **Rage de l'épée** s'y ajoute. La Rage du Renégat ne s'ajoute qu'à ses Slash.
+  - Les attaques **jouées depuis l'épée** (Fendoir, Tranche, Estoc, Percée) : portée et direction comptées **depuis l'épée** ; seule la **Rage de l'épée** s'y ajoute. La Rage du Renégat ne s'ajoute qu'à ses Slash.
   - Le combat est gagné quand le Renégat meurt ; l'épée disparaît avec lui.
 - **PM du Renégat** : à chaque tour, il reçoit **les PM qu'il reste à l'épée** à la fin du tour de celle-ci.
 - **IA** : le Renégat reste à distance des héros.
-- Précisions **(défaut)** : l'épée volante ne **fouille** pas (case Fouiller : seuls les héros et le boss) ; **Coincée**, elle ne peut pas être déplacée par Percée ni Viens ! ; le trajet de **Viens !** suit les règles d'une marche (hauteurs, sens uniques). Les dégâts de **Percée** sont ceux d'une COMPÉTENCE : sans Rage.
+- Précisions **(défaut)** : l'épée volante ne **fouille** pas (case Fouiller : seuls les héros et le boss) ; **Coincée**, elle ne peut pas être déplacée par Percée ni Viens !, sauf si le Renégat **défausse une ATTAQUE** de sa main (même règle que pour tout Personnage Coincé, §10) ; le trajet de **Viens !** suit les règles d'une marche (hauteurs, sens uniques).
 - Deck : 3 Slash, 3 Défense, Fendoir ×2, Tranche ×2, Estoc, Percée, Protège !, Viens !, Sprint.
 - **Fendoir** (ATTAQUE, 2 PA) : l'épée volante inflige 6 dégâts, corps à corps, portée 1 depuis l'épée, en ligne ; case ciblée + 2 cases derrière (comme la Foudre du Grand Mage).
 - **Tranche** (ATTAQUE, 1 PA) : l'épée volante inflige 4 dégâts, corps à corps, portée 1 depuis l'épée ; zone en balayage.
 - **Estoc** (ATTAQUE, 1 PA) : l'épée volante inflige 2 dégâts, corps à corps, portée 1 depuis l'épée, puis pousse la cible de 2 cases.
-- **Percée** (COMPÉTENCE, 3 PA) : déplace l'épée volante d'**exactement 6 cases** **en traversant les entités** ; chaque entité traversée subit 4 dégâts par passage.
+- **Percée** (ATTAQUE, 3 PA, corps à corps) : déplace l'épée volante d'**exactement 6 cases** **en traversant les entités** ; chaque entité traversée subit 4 dégâts par passage, **+ la Rage de l'épée** (comme toute attaque jouée depuis l'épée).
 - **Protège !** (COMPÉTENCE, 2 PA) : si l'épée est adjacente au Renégat à la fin du tour, le Renégat gagne 10 block.
 - **Viens !** (COMPÉTENCE, 2 PA) : déplace l'épée volante d'**exactement 4 cases** ; il lui faut un **chemin libre**.
 
