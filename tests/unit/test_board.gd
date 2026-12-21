@@ -231,3 +231,19 @@ func test_heights_up_to_twenty() -> void:
 	var bad: Array[String] = []
 	Board.from_text(".\n[hauteurs]\nL", H.data().room_legend, "t", bad)
 	assert_eq(bad.size(), 1, "L (21) refusé")
+
+
+func test_minions_appear_on_random_free_minion_starts() -> void:
+	# GDD §5 : chaque minion sur une case m libre au hasard ; en trop : la case libre la plus proche.
+	var b := Board.from_text("m.m\n...\n..m", H.data().room_legend)
+	var minions: Array[Combatant] = []
+	for i in 4:
+		var c := Combatant.new()
+		c.id = "m%d" % i
+		minions.append(c)
+	b.place(minions[0], Vector2i(2, 2))
+	var rest: Array[Combatant] = minions.slice(1)
+	assert_true(b.place_minions(rest, SeededRng.new(7)))
+	assert_true(b.is_occupied(Vector2i(0, 0)) and b.is_occupied(Vector2i(2, 0)), "les cases m libres sont prises")
+	assert_true(b.is_on_board(minions[3]), "le minion en trop est posé ailleurs")
+	assert_eq(Board.distance(b.position_of(minions[3]), Vector2i(0, 0)) == 1 or Board.distance(b.position_of(minions[3]), Vector2i(2, 0)) == 1 or Board.distance(b.position_of(minions[3]), Vector2i(2, 2)) == 1, true, "à côté d'une case m")

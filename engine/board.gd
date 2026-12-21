@@ -194,6 +194,45 @@ func remove(c: Combatant) -> void:
 		_positions.erase(c)
 
 
+# --- Placement de début de combat (GDD §5) ---
+
+## Cases de départ encore libres parmi `starts`.
+func free_starts(starts: Array[Vector2i]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for p in starts:
+		if is_free(p):
+			out.append(p)
+	return out
+
+
+## Pose chaque minion sur une case de départ de minion libre tirée au hasard. S'il n'y en a plus :
+## sur la case libre la plus proche d'une case de départ de minion. Renvoie false si un minion n'a pas pu être posé.
+func place_minions(minions: Array[Combatant], rng: SeededRng) -> bool:
+	var ok := true
+	for m in minions:
+		var options := free_starts(minion_starts)
+		if not options.is_empty():
+			place(m, options[rng.roll(0, options.size() - 1)])
+			continue
+		var best := Vector2i(-1, -1)
+		var best_d := 1 << 30
+		var keys := cells.keys()
+		keys.sort()
+		for p: Vector2i in keys:
+			if not is_free(p):
+				continue
+			for s in minion_starts:
+				var d := distance(p, s)
+				if d < best_d:
+					best_d = d
+					best = p
+		if best == Vector2i(-1, -1):
+			ok = false
+		else:
+			place(m, best)
+	return ok
+
+
 ## Pas d'une case vers une voisine : la case d'arrivée doit être libre, accepter ce sens (GDD §9)
 ## et ne pas être trop haute (GDD §3, Hauteurs).
 func can_step(from: Vector2i, to: Vector2i) -> bool:

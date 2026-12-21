@@ -265,8 +265,8 @@ function renderText(){const m=current();if(m&&document.activeElement!==$("txt"))
 function renderChecks(){const m=current(),ul=$("checks");ul.innerHTML="";if(!m)return;
   let n={H:0,B:0,m:0,cells:0,bad:0};for(const l of m.lignes)for(const s of l){if(s in n)n[s]++;if(s!=="-")n.cells++;if(!BYSYM[s])n.bad++}
   const items=[[`${n.cells} cases (${W(m)} × ${Hh(m)})`,""],
-    [`${n.H} départ${n.H>1?"s":""} de héros`+(n.H<5?" (jusqu'à 5 héros possibles)":""),n.H===0?"bad":n.H>=5?"good":""],
-    [n.B===1?"1 départ de boss":`${n.B} départ de boss (il en faut 1)`,n.B===1?"good":"bad"],
+    [n.H===5?"5 départs de héros":`${n.H} départ${n.H>1?"s":""} de héros (il en faut 5)`,n.H===5?"good":"bad"],
+    [n.B===4?"4 départs de boss":`${n.B} départ${n.B>1?"s":""} de boss (il en faut 4)`,n.B===4?"good":"bad"],
     [`${n.m} départ${n.m>1?"s":""} de minion (le nombre dépend du boss)`,""]];
   const zs=zList(m);const zmax=Math.max(...zs);
   items.push([zmax?`Hauteurs : de ${Math.min(...zs)} à ${zmax}`:"Tout est au niveau 0",""]);
