@@ -122,7 +122,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
   - jusqu'à 3 niveaux d'écart : rien ne change.
   - La portée nécessaire ne descend jamais **sous 1**. Elle n'est comparée qu'à la **portée max** : la **portée minimum** se vérifie toujours avec la distance réelle, sans la hauteur (Arc 2-4 : une cible à 2 cases mais 5 niveaux plus bas reste à portée, elle n'est pas « trop près »).
 - **Corps à corps** : la portée ne change pas avec la hauteur ; seule la règle des 2 niveaux d'écart ci-dessus s'applique.
-- **Ligne de tir et zones** : la hauteur ne les bloque **pas**, sauf une exception : une case **adjacente à l'attaquant** (4 directions) et **4 niveaux ou plus au-dessus** de lui **bloque la ligne de tir** comme un obstacle, et une zone **ne la touche pas** (les autres cases de la zone sont touchées normalement). Plus loin, les cases hautes ne bloquent rien. La hauteur ne donne aucun bonus de dégâts ; l'Endroit Perché reste à **+2 portée max**.
+- **Ligne de tir et zones** : la hauteur ne les bloque **pas**, sauf une exception : une case **adjacente à l'attaquant** (4 directions) et **4 niveaux ou plus au-dessus** de lui **bloque la ligne de tir** comme un obstacle, et une zone **ne la touche pas** (les autres cases de la zone sont touchées normalement). Plus loin, les cases hautes ne bloquent rien. Et un mur, un obstacle ou un personnage **4 niveaux ou plus sous la cible** ne bloque pas la ligne de tir. La hauteur ne donne aucun bonus de dégâts ; l'Endroit Perché reste à **+2 portée max**.
 - **Déplacement forcé** (poussée, Grappin, Déplacement immédiat), case par case :
   - case suivante **plus haute de 2 niveaux ou plus** que la case où se trouve le personnage : c'est une **collision**, comme contre un obstacle indestructible (§9). Le déplacement s'arrête **avant** cette case. Plus haute d'1 niveau : il passe normalement.
   - case suivante **plus basse de 2 niveaux ou plus** : le déplacement **continue**, mais il subit les **dégâts de chute de hauteur** (même formule) à chaque descente de ce genre.
@@ -164,7 +164,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
 - **Distance** : Manhattan (`|dx| + |dy|`).
 - **Portée** : celle de l'**arme équipée** par défaut, sauf indication de la carte. Notation : `N` = de 1 à N ; `min-max` = de min à max (ex. Arc 2-4, Lancer 2-9). Défense et Sprint : soi uniquement.
 - **Portée en carré** : une arme marquée `diagonales` peut aussi viser les cases en diagonale (Morgenstern : les 8 cases autour du porteur). Ses distances se comptent alors en Chebyshev (`max(|dx|, |dy|)`) au lieu de Manhattan.
-- **Ligne de tir** : tracé en ligne droite du **centre** de la case source au **centre** de la case cible (toutes les cases traversées comptent). Quand le tracé passe **exactement par le coin** entre deux cases, il n'est bloqué que si **les deux** cases bloquent. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** sur ce tracé bloque l'attaque. Les **trous ne bloquent pas**, ni les cases « pas de case » (`-`) **(défaut)**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
+- **Ligne de tir** : tracé en ligne droite du **centre** de la case source au **centre** de la case cible (toutes les cases traversées comptent). Quand le tracé passe **exactement par le coin** entre deux cases, il n'est bloqué que si **les deux** cases bloquent. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** (mur compris) sur ce tracé bloque l'attaque, sauf s'il se trouve **4 niveaux ou plus plus bas que la cible** (§3, Hauteurs). Les **trous ne bloquent pas**, ni les cases « pas de case » (`-`) **(défaut)**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
 - **Corps à corps (CaC) ou Distance** : chaque attaque est l'un ou l'autre (colonne `type_portee` de `cards.csv` et `weapons.csv`, `attaque_type` de `minions.csv`). Une carte `ARME` prend le type de l'arme. Ce type est une **étiquette choisie à la main**, indépendante de la portée : une arme CaC peut frapper loin (ex. Lance 1-3) et une arme à distance peut frapper au contact (ex. Lyre 1-3). Il sert aux effets « attaques à distance » ou « au corps à corps » (Chasseur, Endroit Perché) et ne change **jamais** la portée. **(défaut)** Valeurs remplies au départ d'après la portée max (1 = CaC, 2 ou plus = Distance), à corriger carte par carte et arme par arme. Confirmés : **Lance** CaC (sa carte **Lancer** est Distance), **Conte du Blizzard** CaC, **Odyssée**, **Rouleau des Profondeurs** et **Foudre du Mage** Distance.
 - **Ligne droite stricte** (4 axes de la grille) pour les cartes ou armes qui l'indiquent (Lancer, Bâton des tempêtes).
 - On peut attaquer une **case vide**. On peut cibler un **allié**.
@@ -696,11 +696,12 @@ JET (fixe, ou tirage dans la fourchette, RNG seedé, une fois par instance et pa
 ### Déplacement volontaire
 Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre de 2 niveaux ou plus fait des dégâts (§3, Hauteurs). On ne s'arrête jamais sur une case occupée. Chaque case doit être franchissable dans ce sens (sens uniques).
 - Le joueur **clique sur la case d'arrivée** ; son personnage y va **case par case** (sauf téléportation), 1 PM par case. Le chemin est choisi automatiquement, dans cet ordre :
-  1. le chemin **sans effet négatif** (dégâts de chute de hauteur) ;
+  1. le chemin **sans effet négatif** (dégâts de chute de hauteur d'abord, puis flèches) ;
   2. le chemin **le plus court** ;
   3. à égalité parfaite, il **commence à l'horizontale**.
-- Si le seul chemin possible avec ses PM fait des dégâts, il est pris quand même, après une **demande de confirmation** (« Ce déplacement vous infligera X dégâts de chute ») **(défaut)**.
-- On ne traverse jamais un personnage (allié compris) ni une case de Déplacement immédiat en chemin (elle arrêterait la marche) ; on peut s'arrêter sur cette dernière.
+- Les **flèches** (Déplacement immédiat) comptent comme un effet négatif : le chemin les évite (après les dégâts, avant la longueur). Si le seul chemin possible avec ses PM passe sur une flèche, il y passe : la marche **s'arrête** sur la flèche, le **déplacement forcé** s'applique, et il peut ensuite dépenser ses PM restants depuis sa case d'arrivée, même si la case visée était au-delà.
+- Si le seul chemin possible avec ses PM fait des dégâts de chute, il est pris **sans demande de confirmation**.
+- On ne traverse jamais un personnage (allié compris).
 - On peut se déplacer, jouer des cartes, puis se redéplacer, autant de fois que les PA et PM le permettent (§5).
 
 ### Traversée
