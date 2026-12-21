@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.10, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.11, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.11 : **cartes jouées sur le plateau** (§9) et leurs règles par défaut ; recul d'Esquive !, Bâton des tempêtes, Martache, arme du Danseur.
 > v0.7.10 : **déplacements spéciaux** (téléportation, trajets qui traversent, Charge, §9) ; phase **Graphismes et animations** ajoutée au plan (§13), le multijoueur devient la Phase 9.
 > v0.7.9 : bord du plateau et obstacle détruit (même hauteur) confirmés ; réapparition sur la case libre la plus proche, choisie par le jeu (§9) ; cases spéciales de début de tour dans le moteur.
 > v0.7.8 : **zones** autour de soi et sens latéral (§3) ; **flèche pendant une poussée** : agit tout de suite (§3) ; chute dans un trou : 10 dégâts quelle que soit la hauteur ; bord du plateau, obstacle détruit, réapparition (§9).
@@ -721,6 +722,13 @@ Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre
 - **Trajets qui traversent** (Récit des Tempêtes, Sprint Électrique, Tango) : le joueur trace le trajet case par case. **Tango** traverse comme Récit des Tempêtes : personnages **et** obstacles destructibles. Hauteurs (monter d'1 niveau au plus, dégâts en descendant) et sens uniques comme une marche. Une flèche sur le trajet l'arrête et déplace le personnage, comme une marche.
 - **Charge** : s'arrête aussi devant une case trop haute ou un sens interdit ; une descente fait les dégâts habituels ; une flèche arrête la charge et déplace le personnage.
 
+### Cartes jouées sur le plateau (moteur)
+- Une carte vise une **case** (portée de la carte ou de l'arme, ligne droite, portée en carré, ligne de tir, hauteurs : §3). « Soi » : le lanceur ; « trajet » : le joueur trace le trajet ; Charge : le joueur choisit la direction.
+- Un **obstacle destructible** touché par une carte subit la valeur du jet (Rage comprise sur une attaque), sans block ni multiplicateur **(défaut)**.
+- Une **COMPÉTENCE** compte comme « à distance » pour les règles de hauteur si sa portée max dépasse 1 case **(défaut)**.
+- **Harpon** : contrairement au Grappin, la cible ne survole pas les trous ; elle chute si le trajet passe sur un trou **(défaut)**.
+- **Recul d'Esquive !** : comme un pas de marche (pas sur un trou, ni sur une case trop haute ou en sens interdit, dégâts en descendant, une flèche agit) **(défaut)**.
+
 ### Déplacement forcé
 Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, case occupée, sens interdit, case 2 niveaux plus haute).
 - Le **bord du plateau** (ou une case « pas de case » `-`) arrête un déplacement forcé comme un obstacle indestructible : collision.
@@ -1001,7 +1009,7 @@ Reprises du cadrage Phase 1 (GDD v0.2 du dépôt), mises à jour avec les règle
 | Coups multiples | N coups = N résolutions ; une réaction n'affecte que le coup déclencheur (§7) |
 | PA/PM/Rage hors tour | Utilisables jusqu'à la fin du prochain tour du porteur (§5) |
 | Coût en PV | Perte directe, pas un dégât (§6) |
-| Esquive ! en Phase 1 | Annulation seule ; le recul arrive en Phase 2 (pas de plateau) |
+| Esquive ! sans plateau | Annulation seule (avec le plateau : annulation et recul) |
 
 **Remplacé par des décisions plus récentes** (ne plus appliquer la version du cadrage) :
 - **Mort d'un héros** : n'est plus définitive. Il revient après une victoire avec 30 % de ses PV max (§5).

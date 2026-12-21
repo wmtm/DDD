@@ -162,7 +162,7 @@ func test_morgenstern_only_on_weapon_attacks() -> void:
 
 
 func test_unsupported_passives_still_warn() -> void:
-	var e := H.setup(1, "liche", "baton_tempetes")  # poussée : Phase 2
+	var e := H.setup(1, "liche", "pelle_tresor")  # Trésor : Phase 6
 	assert_eq(H.events(e, "warning").size(), 1)
 	var e2 := H.setup(1, "liche", "katana_montagnes")
 	assert_eq(H.events(e2, "warning").size(), 0)

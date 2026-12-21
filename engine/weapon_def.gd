@@ -7,7 +7,8 @@ extends RefCounted
 const SUPPORTED_PASSIVES := [
 	"debut_combat_ajoute_carte:lancer", "fin_tour_si_aucune_perte_pv:", "limite_cartes_attaque_arme_par_tour:",
 	"gain_block_glace_par_carte_attaque_arme:", "bonus_3e_attaque_meme_entite:", "pioche_par_entite_tuee:",
-	"brise_block_si_absorbe", "slash_bonus_defausse_reaction:",
+	"brise_block_si_absorbe", "slash_bonus_defausse_reaction:", "pousse_selon_degats",
+	"poussee_optionnelle:", "coups_arme:",
 ]
 
 var id: String
@@ -24,6 +25,12 @@ var passive := ""
 var zone_offsets: Array[Vector2i] = []
 ## "cac" ou "distance" (GDD §3).
 var range_type := "cac"
+## Portée (GDD §3, §8).
+var range_min := 1
+var range_max := 1
+var diagonals := false
+var straight_line := false
+var ignore_sight := false
 var reserved_for_boss := false
 
 
@@ -43,6 +50,13 @@ static func from_row(row: Dictionary) -> WeaponDef:
 	w.passive = row.get("passif", "")
 	w.reserved_for_boss = row.get("reserve_boss", "") == "true"
 	w.zone_offsets = DataUtil.parse_zone(row.get("zone", ""))
+	var r := DataUtil.parse_range(row.get("portee", "1"))
+	if r.x >= 0 and row.get("portee", "") != "":
+		w.range_min = r.x
+		w.range_max = r.y
+	w.diagonals = row.get("diagonales", "") == "true"
+	w.straight_line = row.get("ligne_droite", "") == "true"
+	w.ignore_sight = row.get("ignore_ligne_de_tir", "") == "true"
 	if String(row.get("type_portee", "")).strip_edges() != "":
 		w.range_type = String(row["type_portee"]).strip_edges()
 	return w

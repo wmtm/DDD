@@ -38,6 +38,8 @@ var _turn_index := -1
 var _hp_lost_this_turn := false
 ## Dagues de Rituel : porteur qui peut encore prendre son Slash bonus (juste après son attaque).
 var _bonus_slash_actor: Combatant = null
+## La Martache : poussée d'1 case proposée après la carte ({actor, target}), vide sinon.
+var _optional_push: Dictionary = {}
 ## Personnages tombés dans un trou -> la dernière case où ils se trouvaient (GDD §9).
 var _fallen: Dictionary = {}
 ## Trésors trouvés sur une case Fouiller pendant ce combat : {actor, boss_sans_armes} (GDD §3).
@@ -298,6 +300,7 @@ func end_turn(actor: Combatant) -> Dictionary:
 	if actor != current_actor():
 		return _fail("ce n'est pas le tour de ce personnage")
 	_bonus_slash_actor = null
+	_optional_push = {}
 	_finish_turn(actor)
 	_begin_next_turn()
 	return {"ok": true}
@@ -356,6 +359,19 @@ func draw_cards(c: Combatant, n: int) -> void:
 
 ## Vide si la carte peut être jouée, sinon la raison (en français, pour l'interface).
 func can_play(actor: Combatant, card: CardInstance, target: Combatant = null) -> String:
+	var base := _common_play_checks(actor, card)
+	if base != "":
+		return base
+	if card.def.unsupported_reason != "":
+		return card.def.unsupported_reason
+	if card.def.target != "soi":
+		if target == null or not target.alive or not _in_combat(target):
+			return "cible invalide"
+	return ""
+
+
+## Vérifications communes (avec ou sans plateau) : tour, main, PA, PM, Désarmé, arme.
+func _common_play_checks(actor: Combatant, card: CardInstance) -> String:
 	if state != State.RUNNING:
 		return "le combat est terminé"
 	if actor != current_actor():
@@ -363,8 +379,6 @@ func can_play(actor: Combatant, card: CardInstance, target: Combatant = null) ->
 	if not card in actor.hand:
 		return "la carte n'est pas en main"
 	var def := card.def
-	if def.unsupported_reason != "":
-		return def.unsupported_reason
 	if actor.pa < def.cost_pa:
 		return "pas assez de PA"
 	if actor.pm < def.cost_pm:
@@ -376,9 +390,6 @@ func can_play(actor: Combatant, card: CardInstance, target: Combatant = null) ->
 	var limit := actor.passive("limite_cartes_attaque_arme_par_tour:")
 	if limit > 0 and def.is_attack() and def.uses_weapon_damage and actor.turn_weapon_attack_cards >= limit:
 		return "%s : %d carte d'attaque avec l'arme par tour" % [actor.weapon.display_name, limit]
-	if def.target != "soi":
-		if target == null or not target.alive or not _in_combat(target):
-			return "cible invalide"
 	return ""
 
 
@@ -410,6 +421,7 @@ func play_card(actor: Combatant, card_uid: int, target: Combatant = null, confir
 			return {"ok": false, "reason": choice.message, "choice": choice}
 	# Toute autre action ferme l'occasion du Slash bonus des Dagues.
 	_bonus_slash_actor = null
+	_optional_push = {}
 
 	_set_pa(actor, actor.pa - def.cost_pa)
 	_set_pm(actor, actor.pm - def.cost_pm)
@@ -424,6 +436,236 @@ func play_card(actor: Combatant, card_uid: int, target: Combatant = null, confir
 		_open_bonus_slash(actor, def)
 	_end_turn_if_dead(actor)
 	return {"ok": true}
+
+
+# ---------------------------------------------------------------------------
+# Cartes sur le plateau (Phase 2)
+# ---------------------------------------------------------------------------
+
+## Portée d'une carte pour `actor` : {min, max, straight, square, ignore_sight, ranged}.
+func card_range(actor: Combatant, def: CardDef) -> Dictionary:
+	var w := actor.weapon
+	var r := {"min": def.range_min, "max": def.range_max, "straight": def.straight_line, "square": false,
+		"ignore_sight": def.has_effect("ignore_ligne_de_tir")}
+	if def.uses_weapon_range and w != null:
+		r.min = w.range_min
+		r.max = w.range_max
+		r.straight = r.straight or w.straight_line
+		r.square = w.diagonals
+		r.ignore_sight = r.ignore_sight or w.ignore_sight
+	# Attaque : son type ; compétence : à distance si elle porte au-delà d'1 case.
+	r["ranged"] = not is_melee_attack(actor, def) if def.is_attack() else r.max > 1
+	return r
+
+
+## Peut-on jouer cette carte sur la case `cell` ? "" si oui, sinon la raison. `options` :
+## "path" (Array[Vector2i], cartes « trajet »), "dir" (Vector2i, Charge).
+func can_play_at(actor: Combatant, card: CardInstance, cell: Vector2i, options: Dictionary = {}) -> String:
+	if board == null:
+		return "pas de plateau"
+	var base := _common_play_checks(actor, card)
+	if base != "":
+		return base
+	var def := card.def
+	if def.board_unsupported_reason != "":
+		return def.board_unsupported_reason
+	if not board.is_on_board(actor):
+		return "le lanceur n'est pas sur le plateau"
+	var pos := board.position_of(actor)
+	match def.target:
+		"soi":
+			if def.has_effect("deplacement_ligne_droite:"):
+				if is_stuck(actor):
+					return "coincé"
+				var d: Vector2i = options.get("dir", Vector2i.ZERO)
+				if absi(d.x) + absi(d.y) != 1:
+					return "choisissez une direction"
+			return ""
+		"trajet":
+			var path: Array[Vector2i] = []
+			path.assign(options.get("path", []))
+			var n := _effect_int(def, "deplacement_traversant_exact:")
+			var exact := n > 0
+			if not exact:
+				n = _effect_int(def, "deplacement_traversant:")
+			return traversal_problem(actor, path, n, exact)
+	var r := card_range(actor, def)
+	var problem := board.targeting_problem(pos, cell, r.min, r.max, r.ranged, r.straight, r.square,
+		r.ignore_sight, 0)
+	if problem != "":
+		return problem
+	var occupant := board.occupant_at(cell)
+	match def.target:
+		"personnage":
+			if occupant == null:
+				return "il faut viser un personnage"
+		"entite":
+			if occupant == null and not board.cell(cell).is_destructible():
+				return "il faut viser une entité"
+		"case_libre":
+			if not board.is_free(cell):
+				return "la case doit être libre"
+			if def.has_effect("teleportation") and is_stuck(actor):
+				return "coincé"
+	return ""
+
+
+## Joue une carte en visant la case `cell` (GDD §3, §6). Comme play_card : une confirmation éventuelle
+## revient dans « choice », et l'Input Layer rappelle avec confirmed = true.
+func play_card_at(actor: Combatant, card_uid: int, cell: Vector2i, confirmed := false, options: Dictionary = {}) -> Dictionary:
+	var card := find_in_hand(actor, card_uid)
+	if card == null:
+		return _fail("la carte n'est pas en main")
+	var reason := can_play_at(actor, card, cell, options)
+	if reason != "":
+		return _fail(reason)
+	var def := card.def
+	var pos := board.position_of(actor)
+	if def.target == "soi" or def.target == "trajet":
+		cell = pos
+	var primary := board.occupant_at(cell)
+	if not confirmed:
+		var choice := confirmation_needed(actor, card, primary)
+		if not choice.is_empty():
+			_emit("choice_requested", choice)
+			return {"ok": false, "reason": choice.message, "choice": choice}
+	_bonus_slash_actor = null
+	_optional_push = {}
+	_set_pa(actor, actor.pa - def.cost_pa)
+	_set_pm(actor, actor.pm - def.cost_pm)
+	actor.hand.erase(card)
+	_emit("card_played", {"actor": actor.id, "card": def.id, "cell": cell, "target": _id(primary)})
+	if def.is_reaction():
+		_arm_reaction(actor, card)
+	else:
+		_resolve_on_board(actor, def, cell, primary, options)
+		_put_away_card(actor, card, "jouee")
+		_open_bonus_slash(actor, def)
+	_end_turn_if_dead(actor)
+	return {"ok": true}
+
+
+func _resolve_on_board(actor: Combatant, def: CardDef, cell: Vector2i, primary: Combatant, options: Dictionary) -> void:
+	var b := board
+	var pos := b.position_of(actor)
+	var no_obstacles := func() -> Array[Vector2i]: return [] as Array[Vector2i]
+
+	# Charge : avance, puis frappe la case juste devant.
+	if def.has_effect("deplacement_ligne_droite:"):
+		var r := charge(actor, options.get("dir", Vector2i.ZERO), _effect_int(def, "deplacement_ligne_droite:"))
+		if not actor.alive or not r.ok or not b.is_on_board(actor):
+			return
+		var front: Vector2i = r.front
+		_resolve_hits(actor, def, func() -> Array[Combatant]: return b.entities_in([front] as Array[Vector2i]),
+			func() -> Array[Vector2i]: return b.obstacles_in([front] as Array[Vector2i]), null, false)
+		return
+
+	# Trajet qui traverse : un coup (un jet) à chaque passage sur une entité.
+	if def.target == "trajet":
+		var path: Array[Vector2i] = []
+		path.assign(options.get("path", []))
+		var n := _effect_int(def, "deplacement_traversant_exact:")
+		var exact := n > 0
+		if not exact:
+			n = _effect_int(def, "deplacement_traversant:")
+		var weapon_attack := def.is_attack() and def.uses_weapon_damage
+		if weapon_attack:
+			actor.turn_weapon_attack_cards += 1
+		var on_pass := func(p: Vector2i, who: Combatant, is_obstacle: bool) -> void:
+			if state != State.RUNNING:
+				return
+			var t: Array[Combatant] = []
+			if who != null:
+				t.append(who)
+			var o: Array[Vector2i] = []
+			if is_obstacle:
+				o.append(p)
+			_resolve_hits(actor, def, func() -> Array[Combatant]: return t, func() -> Array[Vector2i]: return o,
+				who, false, true)
+		traverse(actor, path, n, exact, false, on_pass)
+		return
+
+	# Téléportation (Pirouette, Grand Allegro) : la zone est calculée avant le saut.
+	if def.has_effect("teleportation"):
+		var jump: Array[Vector2i] = jump_zone(pos, cell, def.zone_offsets, is_melee_attack(actor, def))
+		teleport(actor, cell)
+		if def.has_damage and not jump.is_empty():
+			_resolve_hits(actor, def, func() -> Array[Combatant]: return _others(b.entities_in(jump), actor),
+				func() -> Array[Vector2i]: return b.obstacles_in(jump), null, false)
+		return
+
+	# Cas général : case ciblée et zone (ou zone autour de soi).
+	var cells := zone_cells_for(actor, def, cell)
+	var zone_effects := not def.is_attack() and cells.size() > 1
+	var result := _resolve_hits(actor, def, func() -> Array[Combatant]: return b.entities_in(cells),
+		func() -> Array[Vector2i]: return b.obstacles_in(cells),
+		primary if def.target != "soi" else actor, zone_effects)
+	if state != State.RUNNING:
+		return
+	var touched: Array[Combatant] = result.touched
+	# La Martache : après la carte, on peut pousser la cible d'1 case (demande de choix).
+	if def.is_attack() and def.uses_weapon_damage and actor.passive("poussee_optionnelle:") > 0 \
+			and primary != null and primary != actor and touched.has(primary) and primary.alive and b.is_on_board(primary):
+		_optional_push = {"actor": actor, "target": primary}
+		_emit("choice_offered", {"kind": "poussee_martache", "actor": actor.id, "target": primary.id,
+			"timeout": 0, "options": ["Pousser", "Non"]})
+	# Effets de plateau après les dégâts.
+	var attack_dir := Board.direction(pos, cell)
+	for e in def.effects:
+		var bits := e.split(":")
+		match bits[0]:
+			"poussee":
+				# La cible de la case ciblée ; une ATTAQUE doit l'avoir touchée.
+				var t := b.occupant_at(cell)
+				if t != null and t != actor and (not def.is_attack() or touched.has(t)):
+					push(actor, t, _effect_value(actor, def, bits[1]))
+			"poussee_personnages_touches":
+				# Case ciblée d'abord, puis l'ordre de la zone (gauche, droite).
+				for t in touched:
+					if t == actor or not t.alive or not b.is_on_board(t):
+						continue
+					var d := attack_dir if def.target != "soi" else Board.direction(pos, b.position_of(t))
+					push(actor, t, int(bits[1]), d)
+			"attraction":
+				var t := b.occupant_at(cell)
+				if t != null and t != actor and (not def.is_attack() or touched.has(t)):
+					var dir := Board.direction(b.position_of(t), pos)
+					forced_move(t, dir, _effect_value(actor, def, bits[1]),
+						{"fly_over_holes": def.has_effect("cible_survole_trous"), "stop_before": actor})
+					# Harpon : Coincé seulement s'il arrive adjacent (après l'attraction).
+					if def.has_effect("etat:coince") and t.alive:
+						apply_stuck(t, actor)
+			"etat_case_ciblee":
+				var t := b.occupant_at(cell)
+				if t != null and touched.has(t):
+					_apply_card_status(actor, t, bits[1], int(bits[2]) if bits.size() > 2 else 1)
+
+
+## Réponse à la demande de la Martache : pousser (true) ou non. Toute autre action annule la demande.
+func optional_push(actor: Combatant, accept: bool) -> Dictionary:
+	if _optional_push.is_empty() or _optional_push.actor != actor:
+		return _fail("aucune poussée proposée")
+	var target: Combatant = _optional_push.target
+	_optional_push = {}
+	if accept and target.alive and board.is_on_board(target):
+		push(actor, target, actor.passive("poussee_optionnelle:"))
+	return {"ok": true}
+
+
+## Valeur d'un effet « N » ou « N+FOR » : N plus le scaling de la carte (Pousser, Grappin : FOR ×1).
+func _effect_value(actor: Combatant, def: CardDef, text: String) -> int:
+	return maxi(0, int(text) + _scaling_total(actor, def.extra_scaling))
+
+
+func _effect_int(def: CardDef, prefix: String) -> int:
+	for e in def.effects:
+		if e.begins_with(prefix):
+			return int(e.substr(prefix.length()).split(":")[0])
+	return 0
+
+
+func _others(list: Array[Combatant], who: Combatant) -> Array[Combatant]:
+	return list.filter(func(c: Combatant) -> bool: return c != who) as Array[Combatant]
 
 
 # ---------------------------------------------------------------------------
@@ -450,6 +692,7 @@ func move(actor: Combatant, target: Vector2i) -> Dictionary:
 		return _fail("case inaccessible")
 	var path: Array[Vector2i] = plan.path
 	_bonus_slash_actor = null
+	_optional_push = {}
 	var from := start
 	for step in path:
 		_set_pm(actor, actor.pm - 1)
@@ -892,6 +1135,7 @@ func _end_turn_if_dead(actor: Combatant) -> void:
 	# Mort pendant son propre tour (ex. Rouleau, renvoi d'une réaction) : le tour s'arrête.
 	if state == State.RUNNING and not actor.alive and actor == current_actor():
 		_bonus_slash_actor = null
+		_optional_push = {}
 		_finish_turn(actor)
 		_begin_next_turn()
 
@@ -1021,88 +1265,140 @@ func _put_away_card(c: Combatant, card: CardInstance, reason: String) -> void:
 
 
 func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> void:
-	var def := card.def
-	var origin := ORIGIN_ATTACK if def.is_attack() else ORIGIN_CARD_EFFECT
-	var touched := false
-	var lost_hp := false
-	var weapon_attack := def.is_attack() and def.uses_weapon_damage
-	if weapon_attack:
-		actor.turn_weapon_attack_cards += 1
-	# Katana des Montagnes : la 3e attaque avec l'arme qui touche la même entité ce tour gagne +X par coup.
-	var katana := actor.passive("bonus_3e_attaque_meme_entite:")
-	var katana_bonus := katana if weapon_attack and katana > 0 and actor.turn_attack_cards_on.get(target.id, 0) == 2 else 0
+	var t := target
+	_resolve_hits(actor, card.def, func() -> Array[Combatant]: return [t] as Array[Combatant],
+		func() -> Array[Vector2i]: return [] as Array[Vector2i], target, false)
 
-	# Dégâts : un coup après l'autre, un jet par coup (GDD §6).
+
+## Résout une carte sur ses cibles (GDD §3, §6). `targets_fn` donne, au moment de chaque coup, les
+## personnages touchés (un coup touche ce qui se trouve sur ses cases quand il est résolu) ;
+## `obstacles_fn` les obstacles destructibles touchés. Un jet par coup, le même pour toute la zone.
+## `primary` : la cible de la carte (case ciblée), qui reçoit les gains d'une COMPÉTENCE sans zone.
+## `zone_effects` : sur une COMPÉTENCE à zone, les effets vont à chaque personnage de la zone.
+## Renvoie {touched: Array[Combatant]} (personnages touchés au moins une fois, coup non annulé).
+func _resolve_hits(actor: Combatant, def: CardDef, targets_fn: Callable, obstacles_fn: Callable,
+		primary: Combatant, zone_effects: bool, weapon_attack_counted := false) -> Dictionary:
+	var origin := ORIGIN_ATTACK if def.is_attack() else ORIGIN_CARD_EFFECT
+	var touched: Array[Combatant] = []
+	var lost_hp: Array[Combatant] = []
+	var weapon_attack := def.is_attack() and def.uses_weapon_damage
+	if weapon_attack and not weapon_attack_counted:
+		actor.turn_weapon_attack_cards += 1
+	var katana := actor.passive("bonus_3e_attaque_meme_entite:")
+
+	# Dégâts : un coup après l'autre, un jet par coup (GDD §6), valable pour toute la zone.
+	var hit_count := def.hits
+	# Arme du Danseur de Foudre : chaque carte qui utilise l'arme multiplie ses coups (GDD §4).
+	if weapon_attack and actor.passive("coups_arme:") > 1:
+		hit_count *= actor.passive("coups_arme:")
 	if def.has_damage:
-		for h in def.hits:
-			if not target.alive or state != State.RUNNING:
+		for h in hit_count:
+			if state != State.RUNNING:
 				break
 			var instances := roll_card_instances(actor, def)
 			# Goudron Enflammé : +X feu sur chaque coup des ATTAQUES de ce tour, sans Rage (GDD §6).
 			if def.is_attack():
 				for element in actor.turn_bonus_damage:
 					instances.append({"element": element, "roll": -1, "value": actor.turn_bonus_damage[element], "no_rage": true})
-			if katana_bonus > 0:
-				_add_physical_bonus(instances, katana_bonus)
-			var res := resolve_hit(actor, target, instances, origin, true)
-			# Morgenstern : si le block de la cible a absorbé des dégâts du coup, elle perd tout son block.
-			if weapon_attack and res.blocked > 0 and actor.passive("brise_block_si_absorbe") > 0 and target.alive:
-				_set_block(target, 0)
-			if not res.cancelled:
-				touched = true
-				if res.hp_lost > 0:
-					lost_hp = true
-				# Venin : +1 Poison par coup d'attaque qui touche un personnage (GDD §6).
-				if def.is_attack() and actor.turn_venom > 0 and target.alive:
-					apply_status(target, "poison", actor.turn_venom)
-				_self_damage_backlash(actor, def, res.total)
+			var targets: Array[Combatant] = []
+			targets.assign(targets_fn.call())
+			for target in targets:
+				if not target.alive or state != State.RUNNING:
+					continue
+				var hit_instances: Array = instances.map(func(i: Dictionary) -> Dictionary: return i.duplicate())
+				# Katana des Montagnes : la 3e attaque avec l'arme qui touche la même entité ce tour gagne +X par coup.
+				if weapon_attack and katana > 0 and actor.turn_attack_cards_on.get(target.id, 0) == 2:
+					_add_physical_bonus(hit_instances, katana)
+				var res := resolve_hit(actor, target, hit_instances, origin, true)
+				# Morgenstern : si le block de la cible a absorbé des dégâts du coup, elle perd tout son block.
+				if weapon_attack and res.blocked > 0 and actor.passive("brise_block_si_absorbe") > 0 and target.alive:
+					_set_block(target, 0)
+				if not res.cancelled:
+					if not touched.has(target):
+						touched.append(target)
+					if res.hp_lost > 0 and not lost_hp.has(target):
+						lost_hp.append(target)
+					# Venin : +1 Poison par coup d'attaque qui touche un personnage (GDD §6).
+					if def.is_attack() and actor.turn_venom > 0 and target.alive:
+						apply_status(target, "poison", actor.turn_venom)
+					_self_damage_backlash(actor, def, res.total)
+					# Bâton des tempêtes : poussée de la valeur du coup (après multiplicateurs, avant block).
+					if weapon_attack and actor.passive("pousse_selon_degats") > 0 and target.alive and board != null:
+						push(actor, target, res.total)
+			# Obstacles destructibles : ni block ni multiplicateur ; la Rage d'une attaque compte.
+			var obstacle_cells: Array[Vector2i] = []
+			obstacle_cells.assign(obstacles_fn.call())
+			if not obstacle_cells.is_empty():
+				var rage := actor.status("rage") if def.is_attack() else 0
+				var raw := 0
+				for inst in instances:
+					raw += maxi(0, inst.value + (0 if inst.get("no_rage", false) else rage))
+				for p in obstacle_cells:
+					damage_obstacle(p, raw)
 			# Vampirisme, Potion Vampirique : le lanceur gagne la valeur du jet, quoi qu'il arrive.
 			if def.has_effect("soin_lanceur:valeur_du_jet"):
 				heal(actor, instances[0].roll)
 
 	if state != State.RUNNING:
-		return
-	if weapon_attack and touched:
-		actor.turn_attack_cards_on[target.id] = actor.turn_attack_cards_on.get(target.id, 0) + 1
+		return {"touched": touched}
+	if weapon_attack:
+		for t in touched:
+			actor.turn_attack_cards_on[t.id] = actor.turn_attack_cards_on.get(t.id, 0) + 1
 	# Espadon des Glaces Éternelles : +1 block de glace par carte d'attaque avec l'arme, même annulée.
 	var espadon := actor.passive("gain_block_glace_par_carte_attaque_arme:")
-	if weapon_attack and espadon > 0:
+	if weapon_attack and espadon > 0 and not weapon_attack_counted:
 		gain_block(actor, espadon, true)
 
-	# Effets sans dégâts. Sur une ATTAQUE, les gains vont au lanceur (Poing de Crystal) ;
-	# sur une COMPÉTENCE, à la cible de la carte (soi ou entité choisie).
-	var receiver := actor if def.is_attack() else target
+	# Qui reçoit les effets : sur une ATTAQUE, les états vont aux personnages touchés ;
+	# sur une COMPÉTENCE, à sa cible (ou à chaque personnage de sa zone).
+	var receivers: Array[Combatant] = []
+	if def.is_attack():
+		receivers = touched
+	elif zone_effects:
+		receivers.assign(targets_fn.call())
+	elif primary != null:
+		receivers = [primary] as Array[Combatant]
+	# Les gains (block, PM, PA, soin) : au lanceur sur une ATTAQUE (Poing de Crystal), sinon aux receveurs.
+	var gainers: Array[Combatant] = ([actor] as Array[Combatant]) if def.is_attack() else receivers
 	for e in def.effects:
 		var bits := e.split(":")
 		match bits[0]:
 			"gain_block":
-				gain_block(receiver, int(bits[1]), false)
+				for g in gainers:
+					gain_block(g, int(bits[1]), false)
 			"gain_block_glace":
-				gain_block(receiver, int(bits[1]), true)
+				for g in gainers:
+					gain_block(g, int(bits[1]), true)
 			"gain_pm":
-				_set_pm(receiver, receiver.pm + int(bits[1]))
+				for g in gainers:
+					_set_pm(g, g.pm + int(bits[1]))
 			"gain_pa":
-				_set_pa(receiver, receiver.pa + int(bits[1]))
+				for g in gainers:
+					_set_pa(g, g.pa + int(bits[1]))
 			"soin":
-				heal(receiver, int(bits[1]))
+				for g in gainers:
+					heal(g, int(bits[1]))
 			"etat":
-				# Sur une ATTAQUE, l'état ne passe que si un coup a touché.
-				if not def.is_attack() or touched:
-					apply_status(target, bits[1], int(bits[2]) if bits.size() > 2 else 1)
+				# Harpon : Coincé est posé après l'attraction (_resolve_on_board).
+				if bits[1] == "coince" and def.has_effect("attraction:"):
+					continue
+				for r in receivers:
+					_apply_card_status(actor, r, bits[1], int(bits[2]) if bits.size() > 2 else 1)
 			"etat_lanceur":
 				apply_status(actor, bits[1], int(bits[2]) if bits.size() > 2 else 1)
 			"etat_si_pv_perdus":
-				if lost_hp:
-					apply_status(target, bits[1], int(bits[2]))
+				for r in lost_hp:
+					apply_status(r, bits[1], int(bits[2]))
 			"si_touche_personnage":
 				# Larcin : +10 or au lanceur si le coup touche un personnage.
-				if touched and bits[1] == "gain_or":
+				if not touched.is_empty() and bits[1] == "gain_or":
 					actor.gold += int(bits[2])
 					_emit("gold_changed", {"actor": actor.id, "value": actor.gold})
 			"vol_or_cible":
-				if touched and target.gold > 0:
-					target.gold = maxi(0, target.gold - int(bits[1]))
-					_emit("gold_changed", {"actor": target.id, "value": target.gold})
+				for t in touched:
+					if t.gold > 0:
+						t.gold = maxi(0, t.gold - int(bits[1]))
+						_emit("gold_changed", {"actor": t.id, "value": t.gold})
 			"ce_tour":
 				if bits[1] == "etat_par_coup_attaques" and bits[2] == "poison":
 					actor.turn_venom += int(bits[3])
@@ -1115,9 +1411,19 @@ func _resolve_card(actor: Combatant, card: CardInstance, target: Combatant) -> v
 			continue
 		if bits[1] == "pioche":
 			draw_cards(actor, int(bits[2]))
-		elif bits[1] == "etat" and touched:
+		elif bits[1] == "etat":
 			var amount := int(bits[3]) if bits.size() > 3 and bits[3].is_valid_int() else 1
-			apply_status(target, bits[2], amount)
+			for t in touched:
+				_apply_card_status(actor, t, bits[2], amount)
+	return {"touched": touched}
+
+
+## Un état posé par une carte : Coincé passe par apply_stuck (source adjacente et ennemie).
+func _apply_card_status(actor: Combatant, target: Combatant, status_name: String, amount: int) -> void:
+	if status_name == "coince":
+		apply_stuck(target, actor)
+	else:
+		apply_status(target, status_name, amount)
 
 
 ## Rouleau des Profondeurs (GDD §6) : le lanceur subit X % (arrondi au supérieur) de ce que la
@@ -1171,6 +1477,8 @@ func card_damage_specs(actor: Combatant, def: CardDef) -> Array[Dictionary]:
 			if i == bonus_index:
 				add += def.damage_bonus + _scaling_total(actor, def.extra_scaling)
 			result.append({"element": comp.element, "min": comp.min, "max": comp.max, "add": add})
+		if def.extra_element != "":
+			result.append({"element": def.extra_element, "min": def.extra_min, "max": def.extra_max, "add": 0})
 	else:
 		result.append({"element": def.own_element, "min": def.own_min, "max": def.own_max, "add": _scaling_total(actor, def.extra_scaling)})
 	return result
@@ -1333,6 +1641,11 @@ func _reaction_triggers(bearer: Combatant, source: Combatant, origin: String, pu
 			_:
 				push_warning("Condition de réaction inconnue : " + cond)
 				return false
+	# Réaction de déplacement (Esquive !) : pas si le porteur est Coincé, ni si la case de recul est
+	# bloquée (elle ne fait rien et reste armée, GDD §7).
+	if def.has_effect("recul_porteur:") and board != null and board.is_on_board(bearer):
+		if is_stuck(bearer) or _recoil_cell(bearer, source, false) == Vector2i(-1, -1):
+			return false
 	return true
 
 
@@ -1348,7 +1661,19 @@ func _trigger_reaction(bearer: Combatant, attacker: Combatant, incoming: int) ->
 			"annule_coup":
 				cancelled = true
 			"recul_porteur":
-				pass  # Esquive ! en Phase 1 : annulation seule, le recul arrive en Phase 2 (GDD §15).
+				# Esquive ! : recule d'1 case à l'opposé de l'attaquant (sans plateau : annulation seule).
+				if board != null and board.is_on_board(bearer):
+					var to := _recoil_cell(bearer, attacker)
+					if to != Vector2i(-1, -1):
+						var from := board.position_of(bearer)
+						board.place(bearer, to)
+						_emit("moved", {"actor": bearer.id, "from": from, "to": to, "reaction": true})
+						_refresh_stuck()
+						var fall := board.height_fall_damage(from, to)
+						if fall > 0:
+							resolve_hit(null, bearer, [{"element": "physique", "value": fall}], ORIGIN_HEIGHT_FALL, false, {"no_reaction": true})
+						if bearer.alive and board.is_on_board(bearer) and board.is_immediate_move(to):
+							_apply_arrow(bearer, {})
 			"gain_pa":
 				_set_pa(bearer, bearer.pa + int(bits[1]))
 			"gain_block":
@@ -1362,6 +1687,27 @@ func _trigger_reaction(bearer: Combatant, attacker: Combatant, incoming: int) ->
 					resolve_hit(bearer, attacker, [{"element": bits[1], "value": incoming}], ORIGIN_REACTION, false)
 	_put_away_card(bearer, card, "reaction_declenchee")
 	return cancelled
+
+
+## Case de recul d'Esquive ! : 1 case à l'opposé de l'attaquant (direction du plus grand écart). Sans
+## direction (pas d'attaquant sur le plateau) : une direction valide au hasard (RNG seedé). (-1, -1) : aucune.
+## `pick` faux : on vérifie seulement qu'il existe une case, sans tirer au hasard.
+func _recoil_cell(bearer: Combatant, attacker: Combatant, pick := true) -> Vector2i:
+	var pos := board.position_of(bearer)
+	var dir := Vector2i.ZERO
+	if attacker != null and board.is_on_board(attacker):
+		dir = Board.direction(board.position_of(attacker), pos)
+	if dir != Vector2i.ZERO:
+		return pos + dir if board.can_step(pos, pos + dir) else Vector2i(-1, -1)
+	var options: Array[Vector2i] = []
+	for d in Board.DIRS_4:
+		if board.can_step(pos, pos + d):
+			options.append(pos + d)
+	if options.is_empty():
+		return Vector2i(-1, -1)
+	if not pick:
+		return options[0]  # simple vérification : ne consomme pas le RNG
+	return options[rng.roll(0, options.size() - 1)]
 
 
 # ---------------------------------------------------------------------------

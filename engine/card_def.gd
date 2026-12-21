@@ -10,6 +10,14 @@ const TYPE_REACTION := "REACTION"
 const PHASE1_TARGETS := ["soi", "case", "entite", "personnage"]
 ## États que le moteur sait poser en Phase 1. Coincé a besoin du plateau (adjacence).
 const PHASE1_STATUSES := ["rage", "poison", "brulure", "desarme"]
+## Avec le plateau (Phase 2) : cibles et effets en plus.
+const BOARD_TARGETS := ["soi", "case", "entite", "personnage", "case_libre", "trajet"]
+const BOARD_STATUSES := ["rage", "poison", "brulure", "desarme", "coince"]
+const BOARD_EFFECT_PREFIXES := [
+	"poussee:", "poussee_personnages_touches:", "attraction:", "ignore_ligne_de_tir", "cible_survole_trous",
+	"etat_case_ciblee:", "teleportation", "deplacement_traversant:", "deplacement_traversant_exact:",
+	"degats_a_chaque_passage", "deplacement_ligne_droite:", "degats_case_devant", "exclut_lanceur",
+]
 ## Débuts d'effets gérés en Phase 1. Tout autre effet rend la carte injouable pour l'instant.
 const PHASE1_EFFECT_PREFIXES := [
 	"gain_block:", "gain_block_glace:", "gain_pm:", "gain_pa:", "soin:",
@@ -37,6 +45,17 @@ var zone_mode := ""
 var zone_offsets: Array[Vector2i] = []
 ## "cac", "distance", "ARME" (type de l'arme) ou "" (pas une attaque).
 var range_type := ""
+## Portée (GDD §3) : "ARME" = celle de l'arme ; "SOI" = le lanceur ; sinon min-max.
+var uses_weapon_range := false
+var range_min := 0
+var range_max := 0
+var straight_line := false
+## Dégâts en plus de ceux de l'arme, d'un autre élément (Sprint Électrique : ARME+1-4:foudre).
+var extra_min := 0
+var extra_max := 0
+var extra_element := ""
+## Vide si la carte est jouable sur le plateau, sinon la raison.
+var board_unsupported_reason := ""
 var effects: PackedStringArray = []
 ## Réactions
 var trigger := ""
@@ -73,6 +92,14 @@ static func from_row(row: Dictionary) -> CardDef:
 	c.gold_value = DataUtil.to_int(row.get("valeur", ""))
 	c.hits = DataUtil.to_int(row.get("coups", ""), 1)
 	c.range_type = String(row.get("type_portee", "")).strip_edges()
+	var range_text := String(row.get("portee", "")).strip_edges()
+	if range_text == "ARME":
+		c.uses_weapon_range = true
+	elif range_text != "SOI" and range_text != "":
+		var r := DataUtil.parse_range(range_text)
+		c.range_min = r.x
+		c.range_max = r.y
+	c.straight_line = row.get("ligne_droite", "") == "true"
 	var zone_text: String = String(row.get("zone", "")).strip_edges()
 	if zone_text == "ARME" or zone_text == "AUCUNE":
 		c.zone_mode = zone_text
@@ -82,6 +109,7 @@ static func from_row(row: Dictionary) -> CardDef:
 	c.trigger = row.get("declencheur", "")
 	c.conditions = row.get("condition", "").split(";", false)
 	c._parse_damage(row.get("degats", ""), row.get("scaling", ""))
+	c._check_board_support()
 	c._check_phase1_support()
 	return c
 
@@ -115,6 +143,15 @@ func _parse_damage(spec: String, scaling_spec: String) -> void:
 			return
 		if rest.begins_with("+") and rest.substr(1).is_valid_int():
 			damage_bonus = int(rest.substr(1))
+		elif rest.begins_with("+") and rest.contains(":"):
+			var extra := rest.substr(1).split(":")
+			var er := DataUtil.parse_range(extra[0])
+			if er.x < 0:
+				unsupported_reason = "dégâts « %s » illisibles" % s
+				return
+			extra_min = er.x
+			extra_max = er.y
+			extra_element = extra[1]
 		else:
 			unsupported_reason = "dégâts « %s » pas encore gérés" % s
 		return
@@ -147,6 +184,28 @@ func _check_phase1_support() -> void:
 		var status := _status_in_effect(e)
 		if status != "" and not status in PHASE1_STATUSES:
 			unsupported_reason = "état « %s » : besoin du plateau (Phase 2)" % status
+			return
+
+
+func _check_board_support() -> void:
+	if unsupported_reason != "":
+		board_unsupported_reason = unsupported_reason
+		return
+	if not target in BOARD_TARGETS:
+		board_unsupported_reason = "cible « %s » : pas encore gérée sur le plateau" % target
+		return
+	for e in effects:
+		var ok := false
+		for p in PHASE1_EFFECT_PREFIXES + BOARD_EFFECT_PREFIXES:
+			if e.begins_with(p):
+				ok = true
+				break
+		if not ok:
+			board_unsupported_reason = "effet « %s » pas encore géré" % e
+			return
+		var status := _status_in_effect(e)
+		if status != "" and not status in BOARD_STATUSES:
+			board_unsupported_reason = "état « %s » pas encore géré" % status
 			return
 
 
