@@ -267,7 +267,8 @@ function renderChecks(){const m=current(),ul=$("checks");ul.innerHTML="";if(!m)r
   const items=[[`${n.cells} cases (${W(m)} × ${Hh(m)})`,""],
     [n.H===5?"5 départs de héros":`${n.H} départ${n.H>1?"s":""} de héros (il en faut 5)`,n.H===5?"good":"bad"],
     [n.B===4?"4 départs de boss":`${n.B} départ${n.B>1?"s":""} de boss (il en faut 4)`,n.B===4?"good":"bad"],
-    [`${n.m} départ${n.m>1?"s":""} de minion (le nombre dépend du boss)`,""]];
+    // GDD §5 : une salle a toujours au moins une case de départ de minion.
+    n.m?[`${n.m} départ${n.m>1?"s":""} de minion (le nombre dépend du boss)`,"good"]:["0 départ de minion (il en faut au moins 1, case m)","bad"]];
   const zs=zList(m);const zmax=Math.max(...zs);
   items.push([zmax?`Hauteurs : de ${Math.min(...zs)} à ${zmax}`:"Tout est au niveau 0",""]);
   if(n.bad)items.push([`${n.bad} case(s) avec un symbole inconnu`,"bad"]);

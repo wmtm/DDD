@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.16, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.17, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.17 : une salle a toujours **au moins une case `m`** ; l'Éditeur prévient s'il en manque (§5).
 > v0.7.16 : les 7 salles de l'Éditeur sont dans `data/salles/` ; combat de démonstration sur une vraie salle ; **Phase 2 terminée** (§13).
 > v0.7.15 : précisions sur les minions confirmées (Rage, déflagration de l'Orizuru, Dynamo) (§4).
 > v0.7.14 : **minions et invocations** dans le moteur : les minions de départ tirent leur place dans l'initiative comme les héros ; plusieurs invocations jouent dans leur ordre d'arrivée, juste après leur invocateur ; précisions par défaut (Rage des minions, déflagration de l'Orizuru, Dynamo) (§4).
@@ -373,7 +374,7 @@ Stat à **0 pour tout le monde**. Modifiable par équipement/arme. Égalité : t
 
 ### Début du combat
 **Placement** (juste avant le premier tour), sur les cases de départ de la salle (§3) :
-- Chaque salle a **5 cases de départ de héros** (`H`), **4 de boss** (`B`) et des cases de départ de minions (`m`).
+- Chaque salle a **5 cases de départ de héros** (`H`), **4 de boss** (`B`) et des cases de départ de minions (`m`), **au moins une** (l'Éditeur de salles prévient s'il en manque).
 - **Héros** : chaque héros **choisit** sa case parmi les cases `H` libres. Avec moins de 5 héros, des cases restent vides.
 - **Boss** : le boss (son IA) **choisit** parmi les cases `B`. Un boss en plusieurs corps prend une case par corps : les **4 Champions des ombres** en occupent une chacun, **le Renégat et son épée volante** en choisissent deux.
 - **Minions** : chaque minion apparaît sur une case `m` **libre tirée au hasard** (RNG seedé). Plus de minions que de cases `m` libres : les minions en trop apparaissent sur la case libre et marchable la plus proche d'une case `m`.
