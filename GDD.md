@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.14, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.15, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.15 : précisions sur les minions confirmées (Rage, déflagration de l'Orizuru, Dynamo) (§4).
 > v0.7.14 : **minions et invocations** dans le moteur : les minions de départ tirent leur place dans l'initiative comme les héros ; plusieurs invocations jouent dans leur ordre d'arrivée, juste après leur invocateur ; précisions par défaut (Rage des minions, déflagration de l'Orizuru, Dynamo) (§4).
 > v0.7.13 : **Percée** devient une ATTAQUE (corps à corps) : ses dégâts reçoivent la Rage de l'épée ; le Renégat peut libérer son épée Coincée en défaussant une ATTAQUE (§4).
 > v0.7.12 : Harpon : la cible survole les trous ; **boss à plusieurs corps** dans le moteur, précisions par défaut sur l'épée volante (§4).
@@ -347,7 +348,7 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 | Bandit | 1 | 1 | 2 | 1 physique, Distance, portée 1-10 | – | Attaque le héros le plus proche ; cherche à rester à **6-9 cases** des héros |
 
 - **Invocations** (règle générale, tous personnages) : une entité invoquée **joue juste après son invocateur** ; pas de limite de nombre sur le plateau. Plusieurs invocations du même invocateur jouent **dans leur ordre d'arrivée**, toutes juste après lui. Une invocation arrive avec 0 PA et 0 PM : elle les reçoit au début de son tour (règle normale).
-- Précisions **(défaut)** : l'attaque d'un minion reçoit **sa Rage** (comme toute attaque) ; elle peut viser un obstacle destructible. La déflagration de l'Orizuru touche aussi les **obstacles destructibles** adjacents ; elle ne déclenche **aucune réaction** (comme les dégâts d'état). L'action de la Dynamo Musicale touche tous les personnages du camp du boss **présents sur le plateau** (épée volante comprise).
+- Précisions (confirmées) : l'attaque d'un minion reçoit **sa Rage** (comme toute attaque) ; elle peut viser un obstacle destructible. La déflagration de l'Orizuru touche aussi les **obstacles destructibles** adjacents ; elle ne déclenche **aucune réaction** (comme les dégâts d'état). L'action de la Dynamo Musicale touche tous les personnages du camp du boss **présents sur le plateau** (épée volante comprise).
 
 ### Obstacles
 Fixes. **Destructibles** (ont des PV, subissent les dégâts comme un personnage, disparaissent à 0 PV) ou **indestructibles**. Un obstacle n'est **pas** un personnage.
