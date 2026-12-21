@@ -103,6 +103,7 @@ func load_room(room_id: String, errors: Array[String] = [], dir: String = "res:/
 	b.height_fall_base = setting("hauteur_chute_base")
 	b.melee_height_max = setting("hauteur_cac_ecart_max")
 	b.range_height_step = setting("hauteur_portee_seuil")
+	b.tile_defs = tile_effects
 	for p in b.cells:
 		var effect: String = b.cells[p].tile_effect
 		if effect != "" and not tile_effects.has(effect):

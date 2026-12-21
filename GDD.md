@@ -164,7 +164,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
 - **Distance** : Manhattan (`|dx| + |dy|`).
 - **Portée** : celle de l'**arme équipée** par défaut, sauf indication de la carte. Notation : `N` = de 1 à N ; `min-max` = de min à max (ex. Arc 2-4, Lancer 2-9). Défense et Sprint : soi uniquement.
 - **Portée en carré** : une arme marquée `diagonales` peut aussi viser les cases en diagonale (Morgenstern : les 8 cases autour du porteur). Ses distances se comptent alors en Chebyshev (`max(|dx|, |dy|)`) au lieu de Manhattan.
-- **Ligne de tir** : tracé de **Bresenham** de la case source à la case cible. Quand le tracé passe **exactement par le coin** entre deux cases, il n'est bloqué que si **les deux** cases bloquent. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** sur ce tracé bloque l'attaque. Les **trous ne bloquent pas**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
+- **Ligne de tir** : tracé en ligne droite du **centre** de la case source au **centre** de la case cible (toutes les cases traversées comptent). Quand le tracé passe **exactement par le coin** entre deux cases, il n'est bloqué que si **les deux** cases bloquent. Le **premier personnage** (allié ou ennemi) ou le **premier obstacle** sur ce tracé bloque l'attaque. Les **trous ne bloquent pas**, ni les cases « pas de case » (`-`) **(défaut)**. Une carte ou une arme qui ignore cette règle le précise (ex. Lyre des Démons : **rien** ne bloque le tir, obstacles compris).
 - **Corps à corps (CaC) ou Distance** : chaque attaque est l'un ou l'autre (colonne `type_portee` de `cards.csv` et `weapons.csv`, `attaque_type` de `minions.csv`). Une carte `ARME` prend le type de l'arme. Ce type est une **étiquette choisie à la main**, indépendante de la portée : une arme CaC peut frapper loin (ex. Lance 1-3) et une arme à distance peut frapper au contact (ex. Lyre 1-3). Il sert aux effets « attaques à distance » ou « au corps à corps » (Chasseur, Endroit Perché) et ne change **jamais** la portée. **(défaut)** Valeurs remplies au départ d'après la portée max (1 = CaC, 2 ou plus = Distance), à corriger carte par carte et arme par arme. Confirmés : **Lance** CaC (sa carte **Lancer** est Distance), **Conte du Blizzard** CaC, **Odyssée**, **Rouleau des Profondeurs** et **Foudre du Mage** Distance.
 - **Ligne droite stricte** (4 axes de la grille) pour les cartes ou armes qui l'indiquent (Lancer, Bâton des tempêtes).
 - On peut attaquer une **case vide**. On peut cibler un **allié**.
@@ -195,7 +195,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
 - **Un seul jet pour toute la zone** : la valeur est tirée une fois, puis chaque cible applique **séparément** sa Rage reçue, ses multiplicateurs, ses réactions et son block. Une carte à plusieurs coups tire **un jet par coup**, valable pour toute la zone.
 - Les cases X sont touchées **même si C est vide**. La **ligne de tir** ne concerne que C.
 - Une zone touche **toutes les entités** qui s'y trouvent : alliés, obstacles destructibles, et l'attaquant lui-même s'il est dans une case X.
-- Direction ambiguë (attaque à distance non alignée) : à définir quand une arme à distance aura une zone orientée. La Croix est symétrique, elle n'a pas ce problème.
+- **Direction d'un effet** (zone qui tourne, poussée « en s'éloignant », recul d'Esquive) quand la cible n'est pas alignée avec la source : le **plus grand écart** décide (3 à droite et 1 en haut : vers la droite). **Diagonale parfaite** (écarts égaux) : toujours la direction **horizontale**.
 
 ---
 
@@ -960,9 +960,8 @@ Mis de côté pour le moment.
 7. **Information cachée en hotseat** (mains des joueurs, main du boss humain, entités invisibles dans le brouillard).
 8. **Périmètre de la V1** : 1 boss, 2 héros, une arène, un combat.
 9. **Liste complète des cartes**, équipements et événements (à fournir).
-10. **Zones orientées à distance** : direction quand l'attaque n'est pas alignée sur un axe.
-11. **Chat** en jeu : à concevoir (déclencheur « jurer » du Serment de Pureté).
-12. **CaC / Distance** : confirmer l'étiquette de chaque arme et carte d'attaque (valeurs de départ dans les données).
+10. **Chat** en jeu : à concevoir (déclencheur « jurer » du Serment de Pureté).
+11. **CaC / Distance** : confirmer l'étiquette de chaque arme et carte d'attaque (valeurs de départ dans les données).
 
 ---
 

@@ -20,6 +20,8 @@ var climb_max := 1          # niveaux qu'on peut monter d'une case à la voisine
 var safe_drop := 1          # niveaux qu'on peut descendre sans dégâts
 var height_fall_base := 3   # dégâts de la première descente qui en fait, +1 par niveau en plus
 var melee_height_max := 2   # écart de hauteur maximal pour une attaque au corps à corps
+## Cases spéciales (lignes de data/cases.csv par id), pour les effets « sur la case » (Endroit Perché).
+var tile_defs: Dictionary = {}
 var range_height_step := 3  # au-delà de cet écart, la hauteur change la portée nécessaire (attaques à distance)
 var _occupants: Dictionary = {}     # Vector2i -> Combatant
 var _positions: Dictionary = {}     # Combatant -> Vector2i
@@ -295,3 +297,111 @@ func height_blocks_sight(attacker: Vector2i, p: Vector2i) -> bool:
 func ranged_in_range(attacker: Vector2i, target: Vector2i, range_min: int, range_max: int, square := false) -> bool:
 	var d := distance_square(attacker, target) if square else distance(attacker, target)
 	return d >= range_min and ranged_range_needed(attacker, target, square) <= range_max
+
+
+# --- Direction, ligne de tir, portée (GDD §3) ---
+
+## Direction d'un effet de `from` vers `to` (zone qui tourne, poussée, recul) : le plus grand écart décide ;
+## diagonale parfaite : toujours l'horizontale. (0, 0) si c'est la même case.
+static func direction(from: Vector2i, to: Vector2i) -> Vector2i:
+	var dx := to.x - from.x
+	var dy := to.y - from.y
+	if dx == 0 and dy == 0:
+		return Vector2i.ZERO
+	if absi(dx) >= absi(dy):
+		return Vector2i(signi(dx), 0)
+	return Vector2i(0, signi(dy))
+
+
+## Les cases traversées par le tir de `a` vers `b` (tracé de centre à centre), sans `a` ni `b`.
+## Chaque étape est une liste : 1 case, ou 2 cases quand le tracé passe exactement par un coin.
+static func line_steps(a: Vector2i, b: Vector2i) -> Array:
+	var steps: Array = []
+	var dx := absi(b.x - a.x)
+	var dy := absi(b.y - a.y)
+	var sx := signi(b.x - a.x)
+	var sy := signi(b.y - a.y)
+	var p := a
+	var ix := 0
+	var iy := 0
+	while ix < dx or iy < dy:
+		var cmp := (1 + 2 * ix) * dy - (1 + 2 * iy) * dx
+		if cmp == 0:
+			# Coin exact : les deux cases qui l'entourent, puis on passe en diagonale.
+			steps.append([Vector2i(p.x + sx, p.y), Vector2i(p.x, p.y + sy)])
+			p += Vector2i(sx, sy)
+			ix += 1
+			iy += 1
+			steps.append([p])
+		elif cmp < 0:
+			p.x += sx
+			ix += 1
+			steps.append([p])
+		else:
+			p.y += sy
+			iy += 1
+			steps.append([p])
+	if not steps.is_empty() and steps[-1].size() == 1 and steps[-1][0] == b:
+		steps.pop_back()
+	return steps
+
+
+## La case `p` arrête un tir venant de `attacker` : obstacle, personnage (allié compris),
+## ou case adjacente 4 niveaux plus haut. Les trous et les cases hors plateau ne bloquent pas.
+func blocks_shot(attacker: Vector2i, p: Vector2i) -> bool:
+	var c := cell(p)
+	if c == null:
+		return false
+	if c.blocks_line_of_sight() or is_occupied(p):
+		return true
+	return height_blocks_sight(attacker, p)
+
+
+## Ligne de tir de `a` vers la case `b` (GDD §3). Un coin exact n'est bloqué que si ses deux cases bloquent.
+func has_line_of_sight(a: Vector2i, b: Vector2i) -> bool:
+	for step in line_steps(a, b):
+		var blocked := true
+		for p: Vector2i in step:
+			if not blocks_shot(a, p):
+				blocked = false
+		if blocked:
+			return false
+	return true
+
+
+## Bonus de portée max donné par la case où se tient l'attaquant (Endroit Perché : attaques à distance).
+func tile_range_bonus(attacker: Vector2i, ranged: bool) -> int:
+	var c := cell(attacker)
+	if c == null or c.tile_effect == "" or not tile_defs.has(c.tile_effect):
+		return 0
+	var bonus := 0
+	for part in String(tile_defs[c.tile_effect].get("effets", "")).split(";", false):
+		var bits := part.split(":")
+		if bits.size() == 2 and bits[0] == "portee_max_attaques_distance" and ranged:
+			bonus += int(bits[1])
+	return bonus
+
+
+## Peut-on viser la case `target` depuis `attacker` ? Renvoie "" si oui, sinon la raison (GDD §3).
+## `ranged` : attaque à distance (sinon corps à corps). `extra_max` : autres bonus de portée max (tatouages…).
+func targeting_problem(attacker: Vector2i, target: Vector2i, range_min: int, range_max: int, ranged: bool,
+		straight_line := false, square := false, ignore_sight := false, extra_max := 0) -> String:
+	if not has_cell(target):
+		return "hors du plateau"
+	if straight_line and attacker.x != target.x and attacker.y != target.y:
+		return "pas en ligne droite"
+	var d := distance_square(attacker, target) if square else distance(attacker, target)
+	if d < range_min:
+		return "trop près"
+	var max_range := range_max + extra_max + tile_range_bonus(attacker, ranged)
+	if ranged:
+		if ranged_range_needed(attacker, target, square) > max_range:
+			return "trop loin"
+	else:
+		if d > max_range:
+			return "trop loin"
+		if not melee_height_ok(attacker, target):
+			return "trop grand écart de hauteur pour le corps à corps"
+	if not ignore_sight and not has_line_of_sight(attacker, target):
+		return "pas de ligne de tir"
+	return ""
