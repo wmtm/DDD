@@ -209,6 +209,33 @@ func is_immediate_move(p: Vector2i) -> bool:
 	return c != null and c.tile_effect.begins_with("deplacement_")
 
 
+## Sens d'une case de Déplacement immédiat (→ ← ↑ ↓), (0, 0) si ce n'en est pas une.
+func immediate_move_dir(p: Vector2i) -> Vector2i:
+	if not is_immediate_move(p):
+		return Vector2i.ZERO
+	var name_part := cell(p).tile_effect.trim_prefix("deplacement_")
+	return DIR_NAMES.get(name_part, Vector2i.ZERO)
+
+
+## La case libre et marchable la plus proche de `p` (`p` elle-même si possible), (-1, -1) si aucune.
+## À égalité de distance : ordre droite, gauche, bas, haut, puis lecture de la grille.
+func nearest_free_cell(p: Vector2i) -> Vector2i:
+	if is_free(p):
+		return p
+	for d in DIRS_4:
+		if is_free(p + d):
+			return p + d
+	var best := Vector2i(-1, -1)
+	var best_d := 1 << 30
+	for y in height:
+		for x in width:
+			var q := Vector2i(x, y)
+			if is_free(q) and distance(p, q) < best_d:
+				best = q
+				best_d = distance(p, q)
+	return best
+
+
 ## Chemin d'une marche de `start` à `target` en `max_steps` pas au plus (GDD §9) : le chemin sans effet
 ## négatif d'abord (dégâts de chute de hauteur, puis flèches de Déplacement immédiat), puis le plus court ;
 ## à égalité, on part à l'horizontale. Si le chemin passe par une flèche, il s'arrête sur elle : la marche

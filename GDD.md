@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.7, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.8, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.8 : **zones** autour de soi et sens latéral (§3) ; **flèche pendant une poussée** : agit tout de suite (§3) ; chute dans un trou : 10 dégâts quelle que soit la hauteur ; bord du plateau, obstacle détruit, réapparition (§9).
 > v0.7.7 : case **Fouiller** ; **hauteurs** des cases (0 à 20) et leurs règles (monter, descendre, CaC, portée des attaques à distance, poussée, §3) ; case spéciale **Déplacement immédiat** ; format des **salles** en texte (`data/salles/`, légende `data/legende_salles.csv`, §3) ; obstacle destructible par défaut à 10 PV.
 > v0.7.6 : Percée et Viens ! déplacent l'épée d'exactement 6 et 4 cases ; la Rune de Ténèbres n'a aucun effet sur l'épée volante (§4).
 > v0.7.5 : arme gagnée en Trésor (§12) ; **Nouvelle Arme!** propose un choix entre 2 armes (§6) ; Attirer s'écrit **Grappin** ; Vieille Flasque et Souffle Putride précisés ; Renégat : carte **Estoc**, épée volante sur le plateau, Rage de l'épée et du Renégat, Percée et Viens ! (§4).
@@ -154,6 +155,7 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
   - Si la case suivante est bloquée (obstacle, personnage, sens interdit), le personnage reste sur la case et subit une **collision** comme une poussée d'1 case (§9 : `3` dégâts, origine collision ; un obstacle destructible ou un personnage qui bloque les subit aussi). Cette collision n'a lieu **qu'une fois**, au moment où il entre sur la case : rester coincé dessus ne la répète pas.
   - S'il arrive sur une **autre** case de Déplacement immédiat, il est **déplacé à nouveau** (tapis roulant). Si la chaîne le ramène sur une case déjà traversée pendant ce même déplacement, il s'arrête là, pour éviter une boucle sans fin.
   - S'il arrive sur un **trou**, il **chute**.
+  - **Pendant une poussée ou une attraction** : la flèche agit **dès qu'il entre** sur elle. La poussée s'arrête là (le reste de la distance est perdu), puis la flèche le déplace d'1 case.
   - Pendant une **marche**, le déplacement **arrête la marche** sur la case d'arrivée ; il garde ses PM non utilisés et peut repartir.
 - **Fouiller** (moment `debut_tour`, étape 9) : pour un **héros** ou le **boss** (les minions et les invocations ne fouillent pas). Le Trésor est tiré au hasard dans la même réserve que les récompenses de boss. La case est ensuite **désactivée** pour le reste du combat.
   - **Héros** : il reçoit aussitôt **1 Trésor** (§12 : carte de deck, équipement ou arme), qu'il peut **ajouter à son deck** (une carte va directement dans sa **main** et peut être jouée ce tour-ci ; un équipement est équipé tout de suite ; une arme remplace aussitôt la sienne, l'ancienne est perdue sans or, §12) ou **convertir en or** à sa valeur. Main pleine (10 cartes) : la carte va dans la défausse, toujours ajoutée au deck.
@@ -713,15 +715,18 @@ Coûte des PM. Interdit sur un obstacle. On monte d'1 niveau au plus ; descendre
 - Poussée et traversée sont deux mécaniques **distinctes**.
 
 ### Déplacement forcé
-Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, case occupée, sens interdit).
+Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, case occupée, sens interdit, case 2 niveaux plus haute).
+- Le **bord du plateau** (ou une case « pas de case » `-`) arrête un déplacement forcé comme un obstacle indestructible : collision **(défaut)**.
+- Une **flèche** traversée l'arrête aussitôt et le déplace d'1 case (§3, Déplacement immédiat).
 
 ### Trous et chute
 - Un personnage **poussé dans un trou**, ou qui **termine un déplacement forcé sur un trou**, **chute** : il s'arrête dans le trou (le reste de la distance est perdu, pas de collision) et subit **10 dégâts physiques**, origine **chute**.
 - Exception : un effet peut autoriser à **survoler** les trous pendant un déplacement (Ailes de Vampire en déplacement volontaire, cible du Grappin). Seule la case d'arrivée compte alors.
+- Seuls ces **10 dégâts** comptent, **quelle que soit la hauteur** du trou : pas de dégâts de chute de hauteur en plus.
 - Les dégâts de chute passent par le block. Ils ne déclenchent pas de réaction. (Descendre d'une hauteur n'est pas une chute dans un trou : voir Hauteurs, §3.)
 - S'il survit, le personnage **quitte le plateau** : il ne peut être ni ciblé ni touché, et ne bloque rien. Il **réapparaît au début de son prochain tour** (étape 0, §5) sur la dernière case où il se trouvait avant de tomber.
-- Case occupée : sur une case adjacente libre et marchable, au choix du joueur (l'IA décide). Toutes occupées : sur la case libre et marchable **la plus proche**.
-- Un personnage Coincé ne bouge pas quand on le pousse : il subit la collision normale et ne chute pas.
+- Case occupée : sur une case adjacente libre et marchable, au choix du joueur (l'IA décide). En attendant l'écran de choix, le moteur prend la première libre dans l'ordre droite, gauche, bas, haut **(défaut)**. Toutes occupées : sur la case libre et marchable **la plus proche**.
+- Un personnage Coincé ne bouge pas quand on le pousse : il subit la collision normale et ne chute pas (R = toute la distance : poussé de 2, il subit 3 + 1 = 4).
 - Les obstacles destructibles, fixes, ne chutent jamais.
 
 ### Poussée et collision
@@ -731,7 +736,7 @@ Gratuit en PM. S'arrête sur la **dernière case libre** du trajet (obstacle, ca
 4. Chaque victime applique ses **modificateurs défensifs**, puis son **block**.
 
 - Le poussé s'arrête sur la case libre avant l'obstacle, et **les deux** subissent les dégâts.
-- **Obstacle destructible** : subit les dégâts. **Indestructible** : seul le poussé subit.
+- **Obstacle destructible** : subit les dégâts. **Indestructible** : seul le poussé subit. Un obstacle détruit (0 PV) laisse une case de **sol** **(défaut)**.
 - Alliés et obstacles destructibles concernés comme tout le monde.
 - Dégâts : **physique**, origine **collision**. Le block les absorbe.
 - Modificateurs possibles côté pousseur **et** côté poussé (distance, dégâts).

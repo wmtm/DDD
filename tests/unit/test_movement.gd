@@ -131,7 +131,7 @@ func test_engine_walk_stops_on_arrow_and_keeps_pm() -> void:
 	var r := e.move(h, Vector2i(2, 1))
 	assert_true(r.ok)
 	assert_true(r.stopped_on_arrow)
-	assert_eq(e.board.position_of(h), Vector2i(1, 1))
+	assert_eq(e.board.position_of(h), Vector2i(2, 1), "la flèche l'a déplacé d'1 case vers la droite")
 	assert_eq(h.pm, 1, "1 PM dépensé, 1 gardé")
 
 

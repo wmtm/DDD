@@ -17,6 +17,8 @@ const ORIGIN_STATUS := "etat"
 const ORIGIN_REACTION := "reaction"
 const ORIGIN_WEAPON := "arme"
 const ORIGIN_HEIGHT_FALL := "chute_hauteur"
+const ORIGIN_COLLISION := "collision"
+const ORIGIN_FALL := "chute"
 ## Origines qui ne déclenchent jamais de réaction (GDD §3, §7, §9, §11).
 const ORIGINS_WITHOUT_REACTION := ["etat", "reaction", "equipement", "chute", "chute_hauteur"]
 
@@ -35,6 +37,8 @@ var _turn_index := -1
 var _hp_lost_this_turn := false
 ## Dagues de Rituel : porteur qui peut encore prendre son Slash bonus (juste après son attaque).
 var _bonus_slash_actor: Combatant = null
+## Personnages tombés dans un trou -> la dernière case où ils se trouvaient (GDD §9).
+var _fallen: Dictionary = {}
 
 
 func _init(p_data: GameData, seed_value: int) -> void:
@@ -177,6 +181,9 @@ func _begin_next_turn() -> void:
 func _start_turn(c: Combatant) -> bool:
 	_hp_lost_this_turn = false
 	_emit("turn_started", {"actor": c.id, "round": round_number})
+	# 0. Un personnage tombé dans un trou réapparaît.
+	if _fallen.has(c):
+		_reappear(c)
 	# 1. Réaction armée non déclenchée : défaussée.
 	if c.armed_reaction != null:
 		var r := c.armed_reaction
@@ -378,9 +385,194 @@ func move(actor: Combatant, target: Vector2i) -> Dictionary:
 			if not actor.alive:
 				break
 		from = step
-	# TODO Phase 2 (poussée) : appliquer ici le déplacement forcé de la flèche (board.is_immediate_move).
+	# La marche s'est arrêtée sur une flèche : le déplacement forcé s'applique (GDD §3, §9).
+	if actor.alive and plan.stopped_on_arrow and board.is_on_board(actor):
+		_apply_arrow(actor, {})
 	_end_turn_if_dead(actor)
 	return {"ok": true, "path": path, "stopped_on_arrow": plan.stopped_on_arrow}
+
+
+# --- Déplacement forcé : poussée, attraction, flèches, collision, chute (GDD §3, §9) ---
+
+## Pousse `target` de `distance` cases, dans le sens `source` -> `target` (ou `dir` s'il est donné).
+## Options : "bonus_damage" (bonus de dégâts de collision du pousseur), "fly_over_holes" (ne chute que
+## s'il termine sur un trou), "stop_before" (Combatant : s'arrête sans collision en l'atteignant, Grappin).
+## Renvoie {moved, collision, fell, path}.
+func push(source: Combatant, target: Combatant, distance: int, dir := Vector2i.ZERO, options: Dictionary = {}) -> Dictionary:
+	var result := {"moved": 0, "collision": false, "fell": false, "path": [] as Array[Vector2i]}
+	if board == null or not board.is_on_board(target) or not target.alive or distance <= 0:
+		return result
+	if dir == Vector2i.ZERO:
+		if source == null or not board.is_on_board(source):
+			return result
+		dir = Board.direction(board.position_of(source), board.position_of(target))
+		if dir == Vector2i.ZERO:
+			return result
+	return forced_move(target, dir, distance, options)
+
+
+## Attire `target` de `distance` cases vers `source` (Grappin, Harpon) : survole les trous, s'arrête
+## sans collision contre le lanceur (GDD §6).
+func pull(source: Combatant, target: Combatant, distance: int) -> Dictionary:
+	if board == null or not board.is_on_board(source) or not board.is_on_board(target):
+		return {"moved": 0, "collision": false, "fell": false, "path": [] as Array[Vector2i]}
+	var dir := Board.direction(board.position_of(target), board.position_of(source))
+	return forced_move(target, dir, distance, {"fly_over_holes": true, "stop_before": source})
+
+
+## Déplacement forcé case par case (GDD §9). Gratuit en PM.
+## - obstacle, personnage, sens interdit, bord du plateau, case 2 niveaux plus haute : collision,
+##   R = cases non effectuées (celle de la collision comprise), dégâts 3 + (R - 1) + bonus ;
+## - case 2 niveaux plus basse : continue, avec les dégâts de chute de hauteur ;
+## - trou : chute (10 dégâts, sort du plateau), sans dégâts de hauteur ;
+## - flèche : le déplacement s'arrête, puis la flèche le déplace d'1 case (et ainsi de suite) ;
+## - Coincé : ne bouge pas, subit la collision, ne chute pas.
+func forced_move(c: Combatant, dir: Vector2i, distance: int, options: Dictionary = {}) -> Dictionary:
+	var result := {"moved": 0, "collision": false, "fell": false, "path": [] as Array[Vector2i]}
+	if board == null or not board.is_on_board(c) or not c.alive or distance <= 0:
+		return result
+	var bonus: int = options.get("bonus_damage", 0)
+	if c.status("coince") > 0:
+		_emit("forced_move_blocked", {"actor": c.id, "reason": "coince"})
+		_collide(c, null, Vector2i(-1, -1), distance, bonus)
+		result.collision = true
+		return result
+	var fly: bool = options.get("fly_over_holes", false)
+	var stop_before: Combatant = options.get("stop_before", null)
+	var visited: Dictionary = options.get("visited", {})
+	var pos := board.position_of(c)
+	visited[pos] = true
+	var over_hole := false  # survole un trou (sa vraie case reste la dernière case solide)
+	var flying_pos := pos
+	for i in range(1, distance + 1):
+		var next := flying_pos + dir
+		var remaining := distance - i + 1
+		var occupant := board.occupant_at(next)
+		if stop_before != null and occupant == stop_before:
+			break
+		var blocker := _forced_step_blocker(flying_pos if not over_hole else pos, next, dir, c)
+		if blocker != "":
+			_emit("collision", {"actor": c.id, "at": next, "reason": blocker})
+			_collide(c, occupant, next if blocker == "obstacle" else Vector2i(-1, -1), remaining, bonus)
+			result.collision = true
+			break
+		var cell := board.cell(next)
+		if cell.is_hole():
+			if fly and i < distance:
+				over_hole = true
+				flying_pos = next
+				continue
+			result.fell = true
+			result.path.append(next)
+			result.moved = i
+			_fall_into_hole(c, pos, next)
+			break
+		var from := pos
+		board.place(c, next)
+		pos = next
+		flying_pos = next
+		over_hole = false
+		result.path.append(next)
+		result.moved = i
+		_emit("forced_moved", {"actor": c.id, "from": from, "to": next})
+		var drop := board.height_fall_damage(from, next)
+		if drop > 0:
+			resolve_hit(null, c, [{"element": "physique", "value": drop}], ORIGIN_HEIGHT_FALL, false, {"no_reaction": true})
+			if not c.alive:
+				break
+		if board.is_immediate_move(next):
+			if visited.has(next):
+				break  # boucle de tapis roulant : on s'arrête là
+			visited[next] = true
+			_apply_arrow(c, visited)
+			break
+		visited[next] = true
+	# Il survolait un trou et s'est arrêté au-dessus (collision, lanceur atteint) : il chute.
+	if over_hole and c.alive and board.is_on_board(c):
+		result.fell = true
+		result.path.append(flying_pos)
+		_fall_into_hole(c, pos, flying_pos)
+	return result
+
+
+## Ce qui arrête un déplacement forcé de `from` vers `to` : "" si rien, sinon la raison.
+func _forced_step_blocker(from: Vector2i, to: Vector2i, dir: Vector2i, mover: Combatant) -> String:
+	var cell := board.cell(to)
+	if cell == null:
+		return "bord"
+	if cell.is_obstacle():
+		return "obstacle"
+	var occupant := board.occupant_at(to)
+	if occupant != null and occupant != mover:
+		return "personnage"
+	if not cell.allows_entry(dir):
+		return "sens_interdit"
+	if not cell.is_hole() and board.is_height_wall(from, to):
+		return "hauteur"
+	return ""
+
+
+## La flèche sous `c` le déplace d'1 case dans son sens (collision 3 si bloqué, une seule fois).
+func _apply_arrow(c: Combatant, visited: Dictionary) -> void:
+	var p := board.position_of(c)
+	var dir := board.immediate_move_dir(p)
+	if dir == Vector2i.ZERO:
+		return
+	visited[p] = true
+	_emit("immediate_move", {"actor": c.id, "at": p, "dir": dir})
+	forced_move(c, dir, 1, {"visited": visited})
+
+
+## Collision (GDD §9) : 3 + (R - 1) + bonus, physique, origine collision, sans attaquant.
+## Le poussé la subit, et aussi le personnage ou l'obstacle destructible qui le bloque.
+func _collide(c: Combatant, other: Combatant, obstacle_pos: Vector2i, remaining: int, bonus: int) -> void:
+	var dmg := maxi(0, data.setting("collision_base") + remaining - 1 + bonus)
+	resolve_hit(null, c, [{"element": "physique", "value": dmg}], ORIGIN_COLLISION, false, {"pushed": true})
+	if other != null and other.alive:
+		resolve_hit(null, other, [{"element": "physique", "value": dmg}], ORIGIN_COLLISION, false)
+	elif obstacle_pos != Vector2i(-1, -1):
+		damage_obstacle(obstacle_pos, dmg)
+	_end_turn_if_dead(c)
+
+
+## Dégâts à un obstacle destructible. À 0 PV, il est détruit et la case devient du sol (défaut).
+func damage_obstacle(p: Vector2i, amount: int) -> void:
+	var cell := board.cell(p) if board != null else null
+	if cell == null or not cell.is_destructible() or amount <= 0:
+		return
+	cell.obstacle_hp = maxi(0, cell.obstacle_hp - amount)
+	_emit("obstacle_damaged", {"at": p, "value": amount, "hp": cell.obstacle_hp})
+	if cell.obstacle_hp == 0:
+		cell.kind = BoardCell.FLOOR
+		_emit("obstacle_destroyed", {"at": p})
+
+
+## Chute dans un trou (GDD §9) : 10 dégâts physiques, origine chute, sans réaction ; s'il survit,
+## il quitte le plateau et réapparaîtra au début de son tour sur `last_cell`.
+func _fall_into_hole(c: Combatant, last_cell: Vector2i, hole: Vector2i) -> void:
+	_emit("fell", {"actor": c.id, "at": hole})
+	board.remove(c)
+	resolve_hit(null, c, [{"element": "physique", "value": data.setting("chute_trou_degats")}], ORIGIN_FALL, false, {"no_reaction": true})
+	if c.alive:
+		_fallen[c] = last_cell
+	_end_turn_if_dead(c)
+
+
+## Est-il tombé dans un trou (hors du plateau jusqu'à son prochain tour) ?
+func is_fallen(c: Combatant) -> bool:
+	return _fallen.has(c)
+
+
+## Réapparition (GDD §9) : sur sa dernière case ; occupée : une case adjacente libre (défaut : la
+## première dans l'ordre droite, gauche, bas, haut, en attendant le choix du joueur) ; sinon la plus proche.
+func _reappear(c: Combatant) -> void:
+	var p: Vector2i = _fallen[c]
+	_fallen.erase(c)
+	var spot := board.nearest_free_cell(p)
+	if spot == Vector2i(-1, -1):
+		return
+	board.place(c, spot)
+	_emit("reappeared", {"actor": c.id, "at": spot})
 
 
 ## L'attaque de `def` est-elle au corps à corps ? (type de la carte, ou celui de l'arme pour « ARME »)
@@ -744,7 +936,8 @@ func resolve_hit(source: Combatant, target: Combatant, instances: Array, origin:
 	result.total = total
 
 	# Réaction (avant le block). Une réaction annule le coup entier.
-	if target.armed_reaction != null and not options.get("no_reaction", false) and _reaction_triggers(target, source, origin):
+	if target.armed_reaction != null and not options.get("no_reaction", false) \
+			and _reaction_triggers(target, source, origin, options.get("pushed", false)):
 		result.cancelled = _trigger_reaction(target, source, total)
 	if result.cancelled:
 		_emit("hit_resolved", {"source": _id(source), "target": target.id, "origin": origin, "cancelled": true, "lines": result.lines})
@@ -835,7 +1028,7 @@ func _on_death(c: Combatant) -> void:
 # Réactions (GDD §7)
 # ---------------------------------------------------------------------------
 
-func _reaction_triggers(bearer: Combatant, source: Combatant, origin: String) -> bool:
+func _reaction_triggers(bearer: Combatant, source: Combatant, origin: String, pushed := false) -> bool:
 	if origin in ORIGINS_WITHOUT_REACTION:
 		return false
 	var def := bearer.armed_reaction.def
@@ -850,7 +1043,8 @@ func _reaction_triggers(bearer: Combatant, source: Combatant, origin: String) ->
 				if origin != ORIGIN_ATTACK:
 					return false
 			"pas_si_pousse":
-				pass  # Pas de poussée en Phase 1.
+				if pushed:
+					return false
 			_:
 				push_warning("Condition de réaction inconnue : " + cond)
 				return false

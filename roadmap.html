@@ -52,7 +52,7 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 <nav class="map" aria-label="Phases du projet" id="map"></nav>
 <div class="next">
 <strong>Prochaine étape</strong>
-<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 160 tests automatiques réussis. Le contenu (79 cartes, 8 boss) est prêt. En cours : la Phase 2, avec la grille, le déplacement, la portée (CaC ou Distance), la poussée et les cases spéciales (pièges, runes, Endroit Perché). Elle débloquera Coincé, le recul d'Esquive, l'Invocation, le Bâton des tempêtes et la Martache.</p>
+<p>Le moteur tourne : un combat en texte de 2 héros contre le Liche et 173 tests automatiques réussis. Le contenu (79 cartes, 8 boss) est prêt. En cours : la Phase 2, avec la grille, le déplacement, la portée (CaC ou Distance), la poussée et les cases spéciales (pièges, runes, Endroit Perché). Elle débloquera Coincé, le recul d'Esquive, l'Invocation, le Bâton des tempêtes et la Martache.</p>
 </div>
 </div>
 </header>
@@ -113,7 +113,7 @@ footer{padding:20px max(5vw,16px) 36px;color:var(--dim);font-size:14px}
 <ol id="open"></ol>
 </div>
 </section>
-<footer><div class="wrap">D'après le GDD v0.7.7. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
+<footer><div class="wrap">D'après le GDD v0.7.8. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
 
 <script>
 {
@@ -122,8 +122,8 @@ const P=[
 ["y","Règles de combat, dégâts, réactions, états"],["y","Plateau, portée, zones, poussée, trous"],["y","Armes, équipements, tatouages"],["y","79 cartes, dont celles des boss"],["y","8 boss et leurs minions (+ 1 minion en réserve)"],["y","Cases spéciales du plateau (pièges, runes)"],["y","Mort, défaite, récompenses, marchand"],["y","Dossier du projet sur GitHub (GDD, data/, roadmap)"],["y","Atelier : projet Godot 4.8 et tests GUT"]]},
 {n:1,t:"Moteur de combat",s:"done",l:"Terminée",pc:100,i:[
 ["y","Lecture des CSV de data/"],["y","PV, PA, PM, pioche et défausse"],["y","Calcul des dégâts et multiplicateurs"],["y","Réactions et états (Coincé et recul d'Esquive : Phase 2)"],["y","Combat test en texte : 2 héros contre le Liche"],["y","104 tests automatiques avec GUT (exemples du GDD)"],["y","Passifs d'armes sans plateau (8 sur 11 ; poussées en Phase 2, Pelle en Phase 6)"],["y","Demandes de choix et confirmations (dont les Dagues)"],["y","Goudron Enflammé"],["y","Rouleau des Profondeurs"]]},
-{n:2,t:"Plateau",s:"now",l:"En cours",pc:50,i:[
-["y","Grille et données de map (fichiers de salle)"],["y","Éditeur de salles"],["y","Déplacement et chemin le plus court"],["y","Ligne de tir et portée (hauteurs comprises)"],["y","Zones"],["","Téléportation, attraction, traversée (cartes des nouveaux boss)"],["","Boss à plusieurs corps (Champions des ombres, épée volante du Renégat)"],["y","Attaques CaC ou Distance (Endroit Perché)"],["","Cases spéciales : pièges, runes, déplacement immédiat, fouille"],["","Poussée, collision, chute (dont les hauteurs)"]]},
+{n:2,t:"Plateau",s:"now",l:"En cours",pc:65,i:[
+["y","Grille et données de map (fichiers de salle)"],["y","Éditeur de salles"],["y","Déplacement et chemin le plus court"],["y","Ligne de tir et portée (hauteurs comprises)"],["y","Zones"],["","Téléportation, attraction, traversée (cartes des nouveaux boss)"],["","Boss à plusieurs corps (Champions des ombres, épée volante du Renégat)"],["y","Attaques CaC ou Distance (Endroit Perché)"],["","Cases spéciales : pièges, runes, déplacement immédiat, fouille"],["y","Poussée, collision, chute (dont les hauteurs)"]]},
 {n:3,t:"Interface",s:"",l:"À faire",pc:0,i:[
 ["","Affichage minimal (placeholders)"],["","Main, cartes, PA et PM"],["","Fenêtres de confirmation et de choix"]]},
 {n:4,t:"Intelligence artificielle",s:"",l:"À faire",pc:0,i:[
