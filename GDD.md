@@ -191,6 +191,8 @@ Réglages dans `data/reglages.csv` (`hauteur_montee_max`, `hauteur_descente_sans
   . A .
   ```
 - **Notation (pour les données)** : liste de décalages `latéral,profondeur` par rapport à C, séparés par `;` (profondeur positive = en s'éloignant de l'attaquant). Balayage : `-1,0;1,0`. Croix : `0,1;0,-1;-1,0;1,0`. Ligne de 3 : `0,1;0,2`.
+- **Zone autour de soi** (cartes « soi » : Pique de Glace, Mosh-Pit, Break Dance, Fumée) : les décalages partent de la case du lanceur ; elle n'est touchée que si `0,0` est dans la liste (Fumée). Les cases **hors plateau** (ou « rien ») sont ignorées ; un trou reste dans la zone mais il n'y a rien à toucher.
+- **Latéral** : positif = à droite de l'attaquant quand il regarde vers C (les zones actuelles sont symétriques).
 - **Adjacent** = les 4 cases haut, bas, gauche, droite (comme le déplacement), jamais les diagonales.
 - **Un seul jet pour toute la zone** : la valeur est tirée une fois, puis chaque cible applique **séparément** sa Rage reçue, ses multiplicateurs, ses réactions et son block. Une carte à plusieurs coups tire **un jet par coup**, valable pour toute la zone.
 - Les cases X sont touchées **même si C est vide**. La **ligne de tir** ne concerne que C.

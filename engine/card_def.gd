@@ -32,6 +32,11 @@ var base_deck_copies := 0
 var source := ""
 var gold_value := 0
 var hits := 1
+## Zone (GDD §3) : `zone_mode` = "ARME" (zone de l'arme), "AUCUNE" (case ciblée seule) ou "" (décalages propres).
+var zone_mode := ""
+var zone_offsets: Array[Vector2i] = []
+## "cac", "distance", "ARME" (type de l'arme) ou "" (pas une attaque).
+var range_type := ""
 var effects: PackedStringArray = []
 ## Réactions
 var trigger := ""
@@ -67,6 +72,12 @@ static func from_row(row: Dictionary) -> CardDef:
 	c.source = row.get("source", "")
 	c.gold_value = DataUtil.to_int(row.get("valeur", ""))
 	c.hits = DataUtil.to_int(row.get("coups", ""), 1)
+	c.range_type = String(row.get("type_portee", "")).strip_edges()
+	var zone_text: String = String(row.get("zone", "")).strip_edges()
+	if zone_text == "ARME" or zone_text == "AUCUNE":
+		c.zone_mode = zone_text
+	else:
+		c.zone_offsets = DataUtil.parse_zone(zone_text)
 	c.effects = row.get("effets", "").split(";", false)
 	c.trigger = row.get("declencheur", "")
 	c.conditions = row.get("condition", "").split(";", false)

@@ -5,7 +5,7 @@ extends RefCounted
 ## Chaque changement d'état émet un événement (signal event_emitted), aussi gardé dans event_log.
 ##
 ## Sans plateau, une carte vise directement une entité : pas de portée, de ligne de tir,
-## de zone, de déplacement ni de poussée. Tout cela arrive en Phase 2.
+## de poussée : cela arrive avec la suite de la Phase 2 (zones : zone_cells_for).
 
 signal event_emitted(event: Dictionary)
 
@@ -381,6 +381,35 @@ func move(actor: Combatant, target: Vector2i) -> Dictionary:
 	# TODO Phase 2 (poussée) : appliquer ici le déplacement forcé de la flèche (board.is_immediate_move).
 	_end_turn_if_dead(actor)
 	return {"ok": true, "path": path, "stopped_on_arrow": plan.stopped_on_arrow}
+
+
+## L'attaque de `def` est-elle au corps à corps ? (type de la carte, ou celui de l'arme pour « ARME »)
+func is_melee_attack(actor: Combatant, def: CardDef) -> bool:
+	var t := def.range_type
+	if t == "ARME" or t == "":
+		t = actor.weapon.range_type if actor.weapon != null else "cac"
+	return t == "cac"
+
+
+## Les décalages de zone de `def` (GDD §3) : ceux de la carte, ou ceux de l'arme pour « ARME ».
+func zone_offsets_for(actor: Combatant, def: CardDef) -> Array[Vector2i]:
+	if def.zone_mode == "AUCUNE":
+		return []
+	if def.zone_mode == "ARME":
+		return actor.weapon.zone_offsets if actor.weapon != null else []
+	return def.zone_offsets
+
+
+## Les cases touchées par `def` jouée par `actor` sur la case `target_cell` (case ciblée et zone).
+## Carte « soi » : la zone est autour du lanceur. Vide s'il n'y a pas de plateau.
+func zone_cells_for(actor: Combatant, def: CardDef, target_cell: Vector2i) -> Array[Vector2i]:
+	if board == null or not board.is_on_board(actor):
+		return []
+	var from := board.position_of(actor)
+	var self_zone := def.target == "soi"
+	var center := from if self_zone else target_cell
+	return board.zone_cells(from, center, zone_offsets_for(actor, def), not self_zone,
+			is_melee_attack(actor, def), def.effects.has("exclut_lanceur"))
 
 
 func _end_turn_if_dead(actor: Combatant) -> void:

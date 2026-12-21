@@ -35,6 +35,19 @@ static func parse_range(text: String) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Zone "-1,0;1,0" -> [(-1, 0), (1, 0)] : décalages « latéral,profondeur » (GDD §3).
+## Une paire mal écrite est ignorée ; "" ou "AUCUNE" -> liste vide.
+static func parse_zone(text: String) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for part in text.strip_edges().split(";", false):
+		var bits := part.strip_edges().split(",")
+		if bits.size() == 2 and bits[0].strip_edges().is_valid_int() and bits[1].strip_edges().is_valid_int():
+			var off := Vector2i(int(bits[0]), int(bits[1]))
+			if not result.has(off):
+				result.append(off)
+	return result
+
+
 ## "FOR:1;DEX:2" -> {"FOR": 1, "DEX": 2}. Le mot "ARME" est ignoré ici.
 static func parse_scaling(text: String) -> Dictionary:
 	var result := {}

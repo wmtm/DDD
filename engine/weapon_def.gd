@@ -20,6 +20,10 @@ var magic_element := "physique"
 ## Ex. {"FOR": 1, "DEX": 1}
 var scaling: Dictionary = {}
 var passive := ""
+## Zone de l'arme : décalages « latéral,profondeur » autour de la case ciblée (GDD §3). Vide : case seule.
+var zone_offsets: Array[Vector2i] = []
+## "cac" ou "distance" (GDD §3).
+var range_type := "cac"
 var reserved_for_boss := false
 
 
@@ -38,6 +42,9 @@ static func from_row(row: Dictionary) -> WeaponDef:
 	w.scaling = DataUtil.parse_scaling(row.get("scaling", ""))
 	w.passive = row.get("passif", "")
 	w.reserved_for_boss = row.get("reserve_boss", "") == "true"
+	w.zone_offsets = DataUtil.parse_zone(row.get("zone", ""))
+	if String(row.get("type_portee", "")).strip_edges() != "":
+		w.range_type = String(row["type_portee"]).strip_edges()
 	return w
 
 

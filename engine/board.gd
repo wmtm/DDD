@@ -467,6 +467,67 @@ func has_line_of_sight(a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
+# --- Zones d'effet (GDD §3) ---
+
+## Case du plateau pour un décalage de zone (`latéral`, `profondeur`) autour de `target`, quand l'effet
+## va dans la direction `dir` (le dessin est fait pour une attaque vers le haut, A en bas).
+## Profondeur positive = en s'éloignant de l'attaquant ; latéral positif = à droite de l'attaquant.
+static func zone_offset_cell(target: Vector2i, dir: Vector2i, offset: Vector2i) -> Vector2i:
+	var right := Vector2i(-dir.y, dir.x)
+	return target + right * offset.x + dir * offset.y
+
+
+## Les cases touchées par une zone (GDD §3), dans l'ordre : la case ciblée puis les décalages.
+## - `include_target` : la case ciblée fait partie de la zone (faux pour les zones « soi »,
+##   dont les décalages disent eux-mêmes si la case du lanceur est touchée : 0,0).
+## - `melee` : attaque au corps à corps, chaque case doit respecter l'écart de hauteur max.
+## - `exclude_caster` : la case de l'attaquant n'est jamais touchée (« lanceur exclu »).
+## Les cases hors plateau sont ignorées. Une case adjacente à l'attaquant et 4 niveaux plus haut
+## n'est pas touchée. Les cases vides ou les trous restent dans la liste (rien à y toucher).
+func zone_cells(attacker: Vector2i, target: Vector2i, offsets: Array[Vector2i], include_target := true,
+		melee := false, exclude_caster := false) -> Array[Vector2i]:
+	var dir := direction(attacker, target)
+	if dir == Vector2i.ZERO:
+		dir = Vector2i(0, -1)  # zone autour de soi : le dessin tel quel
+	var candidates: Array[Vector2i] = []
+	if include_target:
+		candidates.append(target)
+	for off in offsets:
+		candidates.append(zone_offset_cell(target, dir, off))
+	var result: Array[Vector2i] = []
+	for p in candidates:
+		if result.has(p) or not has_cell(p):
+			continue
+		if exclude_caster and p == attacker:
+			continue
+		if height_blocks_sight(attacker, p):
+			continue
+		if melee and p != attacker and not melee_height_ok(attacker, p):
+			continue
+		result.append(p)
+	return result
+
+
+## Les entités touchées par une zone : l'occupant de chaque case de `cells` (une fois chacun).
+func entities_in(cells: Array[Vector2i]) -> Array[Combatant]:
+	var result: Array[Combatant] = []
+	for p in cells:
+		var c := occupant_at(p)
+		if c != null and not result.has(c):
+			result.append(c)
+	return result
+
+
+## Les obstacles destructibles dans les cases d'une zone.
+func obstacles_in(cells: Array[Vector2i]) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for p in cells:
+		var c := cell(p)
+		if c != null and c.is_destructible():
+			result.append(p)
+	return result
+
+
 ## Bonus de portée max donné par la case où se tient l'attaquant (Endroit Perché : attaques à distance).
 func tile_range_bonus(attacker: Vector2i, ranged: bool) -> int:
 	var c := cell(attacker)
