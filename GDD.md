@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.17, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.18, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.18 : règles générales de l'IA : casser un obstacle qui bloque le passage ; un minion qui doit attaquer avance vers sa cible (§4). Début de la Phase 3 (interface).
 > v0.7.17 : une salle a toujours **au moins une case `m`** ; l'Éditeur prévient s'il en manque (§5).
 > v0.7.16 : les 7 salles de l'Éditeur sont dans `data/salles/` ; combat de démonstration sur une vraie salle ; **Phase 2 terminée** (§13).
 > v0.7.15 : précisions sur les minions confirmées (Rage, déflagration de l'Orizuru, Dynamo) (§4).
@@ -342,6 +343,9 @@ Deck : 4 Slash, 3 Défense, Tango, Mosh-Pit, Sega, Pirouette, Grand Allegro, Fla
 | Le Renégat | Gredin | 1 | 1 | 2 | 1 physique, CaC, portée 1 | Chaque fois que sa cible **subit des dégâts** du Gredin (bloqués compris), elle perd **2 or** (valeur fixe, jamais sous 0) | Attaque le héros le plus proche s'il est à **3 cases** ou moins ; sinon se dirige vers le héros qui a le **moins de PV** |
 
 - **Orizuru** : la déflagration de mort (4 cases adjacentes) touche alliés et ennemis ; elle peut tuer d'autres Orizuru, qui explosent à leur tour (**réaction en chaîne voulue**).
+- **Règles générales de l'IA** (pour la Phase 4) :
+  - Si un **obstacle destructible** bloque le passage entre un personnage contrôlé par l'IA et sa cible, il peut **détruire l'obstacle en l'attaquant**.
+  - Un minion qui doit aller attaquer un héros (ex. **Squelette**, « fonce sur le héros le plus proche ») **avance** vers lui : il ne reste pas immobile et ne bouche pas un couloir.
 ### Minions en réserve (idées, pas encore liés à un boss)
 À proposer quand on crée un **nouveau boss**. Dans `data/minions.csv`, `boss = reserve`.
 
