@@ -169,6 +169,13 @@ func position_of(c: Combatant) -> Vector2i:
 	return _positions.get(c, Vector2i(-1, -1))
 
 
+## Tous les personnages posés sur le plateau.
+func occupants() -> Array[Combatant]:
+	var out: Array[Combatant] = []
+	out.assign(_positions.keys())
+	return out
+
+
 func is_on_board(c: Combatant) -> bool:
 	return _positions.has(c)
 

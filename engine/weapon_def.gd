@@ -13,6 +13,8 @@ const SUPPORTED_PASSIVES := [
 
 var id: String
 var display_name: String
+## Texte de l'arme (data/weapons.csv), pour l'affichage.
+var description := ""
 var physical_min := 0
 var physical_max := 0
 var magic_min := 0
@@ -38,6 +40,7 @@ static func from_row(row: Dictionary) -> WeaponDef:
 	var w := WeaponDef.new()
 	w.id = row.get("id", "")
 	w.display_name = row.get("nom", w.id)
+	w.description = row.get("description", "")
 	var phys := DataUtil.parse_range(row.get("degats_physiques", "0"))
 	w.physical_min = phys.x
 	w.physical_max = phys.y

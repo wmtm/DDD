@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.18, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.19, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.19 : premier **écran de combat** (Phase 3, placeholders) ; choix par défaut de l'écran (§13).
 > v0.7.18 : règles générales de l'IA : casser un obstacle qui bloque le passage ; un minion qui doit attaquer avance vers sa cible (§4). Début de la Phase 3 (interface).
 > v0.7.17 : une salle a toujours **au moins une case `m`** ; l'Éditeur prévient s'il en manque (§5).
 > v0.7.16 : les 7 salles de l'Éditeur sont dans `data/salles/` ; combat de démonstration sur une vraie salle ; **Phase 2 terminée** (§13).
@@ -981,13 +982,19 @@ Mis de côté pour le moment.
 |---|---|
 | 1 | Moteur de combat **sans plateau** (1 à 5 héros vs 1 boss, console/logs) : PV, PA, pioche/défausse, cartes, états, dégâts, réactions **(terminée)** |
 | 2 | Plateau, déplacement, pathfinding, ligne de tir, zones, poussée/collision **(terminée)** |
-| 3 | Interface visuelle minimale (placeholders) |
+| 3 | Interface visuelle minimale (placeholders) **(en cours)** |
 | 4 | IA du boss et des minions, puis IA des héros |
 | 5 | Équipements et tatouages |
 | 6 | Donjon procédural, récompenses, shop |
 | 7 | Contenu (héros, boss, cartes, événements, sons et musique) |
 | 8 | Graphismes et animations : direction artistique, sprites (cases, héros, boss, minions), animations, effets visuels, icônes, habillage de l'interface. Peut commencer en parallèle : le rendu lit les événements de l'Engine, les placeholders de la Phase 3 sont remplacés au fur et à mesure |
 | 9 | Multijoueur réseau (en dernier) |
+
+**Écran de combat (Phase 3)**, choix **(défaut)** en attendant les phases suivantes :
+- Les héros sont joués par des humains **à tour de rôle sur le même écran** (hotseat) ; le boss et les minions par un pilote simple, remplacé par l'IA en Phase 4. Les cases B du boss sont tirées au hasard (avec la graine).
+- Avant le combat : choix de la salle, du boss, du nombre de héros (1 à 5) et de l'arme de chaque héros, puis chaque héros choisit sa case H (ou « placement au hasard »).
+- Pendant son tour : cliquer une case bleue pour marcher (le chemin s'affiche au survol) ; cliquer une carte, puis une case orange (la zone touchée s'affiche au survol). Une carte « sur soi » se joue dès le clic. Trajets : tracer case par case puis « Valider ». Clic droit ou Échap : annuler ; Entrée : fin du tour. Molette : zoom ; clic du milieu : déplacer la vue.
+- Les mains de tous les héros sont visibles (l'information cachée en hotseat reste un point ouvert, §14).
 
 **Jalon visé : Phase 1 fonctionnelle**, avec des tests automatiques sur les dégâts, la collision, les réactions et les états. Les exemples chiffrés de ce document servent de cas de test.
 

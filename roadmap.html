@@ -48,11 +48,11 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 <header id="top" class="band">
 <div class="wrap">
 <h1>Roadmap du jeu</h1>
-<p class="lede">Deckbuilding tactique sur grille isométrique, 1 à 5 héros contre un boss. <b>La conception (salle 0) est terminée.</b> Les <b>Phases 1 et 2</b> (moteur de combat et plateau, en logique pure) sont terminées. La prochaine salle est la <b>Phase 3, l'interface</b>.</p>
+<p class="lede">Deckbuilding tactique sur grille isométrique, 1 à 5 héros contre un boss. <b>La conception (salle 0) est terminée.</b> Les <b>Phases 1 et 2</b> (moteur de combat et plateau, en logique pure) sont terminées. On est dans la <b>Phase 3, l'interface</b> : un premier écran de combat jouable dans Godot.</p>
 <nav class="map" aria-label="Phases du projet" id="map"></nav>
 <div class="next">
 <strong>Prochaine étape</strong>
-<p>Le moteur tourne sur un vrai plateau : un combat en texte de 2 héros contre le Liche et ses squelettes, sur les salles dessinées dans l'Éditeur (7 salles), et 252 tests automatiques réussis. Les cartes se jouent sur le plateau (75 sur 79). Prochaine étape : la Phase 3, une première interface visuelle (placeholders) pour voir et jouer un combat.</p>
+<p>Un premier écran de combat se joue dans Godot (touche F5) : choix de la salle, du boss, du nombre de héros et de leurs armes ; placement des héros ; plateau isométrique en formes simples ; main de cartes, PA et PM ; fenêtres de choix ; journal. Le boss et les minions sont joués par un pilote simple en attendant l'IA (Phase 4). 258 tests automatiques réussis. Il reste à rejouer les événements un par un avec de petites animations.</p>
 </div>
 </div>
 </header>
@@ -113,7 +113,7 @@ footer{padding:20px max(5vw,16px) 36px;color:var(--dim);font-size:14px}
 <ol id="open"></ol>
 </div>
 </section>
-<footer><div class="wrap">D'après le GDD v0.7.17. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
+<footer><div class="wrap">D'après le GDD v0.7.19. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
 
 <script>
 {
@@ -124,8 +124,8 @@ const P=[
 ["y","Lecture des CSV de data/"],["y","PV, PA, PM, pioche et défausse"],["y","Calcul des dégâts et multiplicateurs"],["y","Réactions et états (Coincé et recul d'Esquive : Phase 2)"],["y","Combat test en texte : 2 héros contre le Liche"],["y","104 tests automatiques avec GUT (exemples du GDD)"],["y","Passifs d'armes sans plateau (8 sur 11 ; poussées en Phase 2, Pelle en Phase 6)"],["y","Demandes de choix et confirmations (dont les Dagues)"],["y","Goudron Enflammé"],["y","Rouleau des Profondeurs"]]},
 {n:2,t:"Plateau",s:"done",l:"Terminée",pc:100,i:[
 ["y","Grille et données de map (fichiers de salle)"],["y","Éditeur de salles"],["y","Déplacement et chemin le plus court"],["y","Ligne de tir et portée (hauteurs comprises)"],["y","Zones"],["y","Téléportation, attraction, traversée (cartes des nouveaux boss)"],["y","État Coincé"],["y","Jouer les cartes sur le plateau (viser une case ; zones, poussées et déplacements branchés aux cartes)"],["y","Boss à plusieurs corps (Champions des ombres, épée volante du Renégat)"],["y","Minions et invocations (attaques, gimmicks, Invocation, Origami)"],["y","Combat de démonstration sur une vraie salle (les 7 salles de l'Éditeur)"],["y","Attaques CaC ou Distance (Endroit Perché)"],["y","Cases spéciales : pièges, runes, déplacement immédiat, fouille"],["y","Poussée, collision, chute (dont les hauteurs)"]]},
-{n:3,t:"Interface",s:"now",l:"Prochaine",pc:0,i:[
-["","Affichage minimal (placeholders)"],["","Main, cartes, PA et PM"],["","Fenêtres de confirmation et de choix"]]},
+{n:3,t:"Interface",s:"now",l:"En cours",pc:75,i:[
+["y","Affichage minimal (placeholders) : plateau isométrique, hauteurs, cases spéciales, personnages"],["y","Nouvelle partie : salle, boss, héros et armes ; placement des héros"],["y","Main, cartes, PA et PM ; marche, cibles et zones en surbrillance"],["y","Fenêtres de confirmation et de choix (Coincé, carte mortelle, Martache, Dagues)"],["y","Journal du combat et nombres qui s'envolent"],["","Rejouer les événements un par un (petites animations de marche, de coups, de poussée)"]]},
 {n:4,t:"Intelligence artificielle",s:"",l:"À faire",pc:0,i:[
 ["","IA du boss"],["","IA des minions (comportements définis)"],["","Casser un obstacle qui bloque le passage ; les minions avancent vers leur cible"],["","IA des héros"]]},
 {n:5,t:"Équipements et tatouages",s:"",l:"Données prêtes",pc:20,i:[

@@ -32,6 +32,8 @@ const PHASE1_EFFECT_PREFIXES := [
 
 var id: String
 var display_name: String
+## Texte de la carte (data/cards.csv), pour l'affichage.
+var description := ""
 var type: String
 var cost_pa := 0
 var cost_pm := 0
@@ -83,6 +85,7 @@ static func from_row(row: Dictionary) -> CardDef:
 	var c := CardDef.new()
 	c.id = row.get("id", "")
 	c.display_name = row.get("nom", c.id)
+	c.description = row.get("description", "")
 	c.type = row.get("type", "")
 	c.cost_pa = DataUtil.to_int(row.get("cout_pa", ""))
 	c.cost_pm = DataUtil.to_int(row.get("cout_pm", ""))
