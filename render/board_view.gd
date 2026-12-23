@@ -38,6 +38,20 @@ var _order: Array[Vector2i] = []
 var _tile_glyphs: Dictionary = {}
 var _floats: Array[Dictionary] = []
 
+## Animations temporaires (repères visuels pour tester la maquette, à retirer plus tard) : jouées une par
+## une dans l'ordre des événements. Pas en avant vers la case attaquée, zone touchée en rouge, saut.
+const LUNGE_TIME := 0.22
+const LUNGE_DIST := 12.0
+const FLASH_TIME := 0.125
+const HOP_TIME := 0.28
+const HOP_HEIGHT := 16.0
+var _queue: Array[Dictionary] = []
+var _step: Dictionary = {}
+var _step_t := 0.0
+var _unit_anims: Dictionary = {}   # Combatant -> {kind, dir, t, dur}
+var _flash_cells: Array[Vector2i] = []
+var _flash_t := 0.0
+
 
 func setup(c: CombatController) -> void:
 	controller = c
@@ -50,6 +64,10 @@ func setup(c: CombatController) -> void:
 		if row["type"] == "case":
 			_tile_glyphs[row["valeur"]] = sym
 	_floats.clear()
+	_queue.clear()
+	_step = {}
+	_unit_anims.clear()
+	_flash_cells.clear()
 	queue_redraw()
 
 
@@ -80,17 +98,80 @@ func pick(local: Vector2) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Un nombre qui s'envole (dégâts, soins), à son tour dans la file des animations.
 func add_float(p: Vector2i, text: String, color: Color) -> void:
-	_floats.append({"pos": cell_center(p) + Vector2(0, -40), "text": text, "color": color, "t": 0.0})
+	_queue.append({"kind": "float", "dur": 0.05, "pos": cell_center(p) + Vector2(0, -40), "text": text, "color": color})
+
+
+## Attaque : léger pas vers la case visée ; les cases de la zone s'allument en rouge.
+func add_lunge(u: Combatant, target: Vector2i, zone: Array[Vector2i]) -> void:
+	var dir := Vector2.ZERO
+	if controller.board.is_on_board(u):
+		var from := controller.board.position_of(u)
+		if from != target:
+			dir = (cell_center(target) - cell_center(from)).normalized()
+	_queue.append({"kind": "lunge", "dur": LUNGE_TIME, "unit": u, "dir": dir, "zone": zone.duplicate()})
+
+
+## Compétence : petit saut sur place.
+func add_hop(u: Combatant) -> void:
+	_queue.append({"kind": "hop", "dur": HOP_TIME, "unit": u})
+
+
+## Des animations sont en cours ou en attente.
+func busy() -> bool:
+	return not _queue.is_empty() or not _step.is_empty()
 
 
 func _process(delta: float) -> void:
-	if _floats.is_empty():
+	var active := busy() or not _floats.is_empty() or not _unit_anims.is_empty() or _flash_t > 0.0
+	if not active:
 		return
+	# File : l'étape suivante commence quand la précédente est finie.
+	_step_t += delta
+	while (_step.is_empty() or _step_t >= _step.dur) and not _queue.is_empty():
+		_step_t = 0.0 if _step.is_empty() else _step_t - _step.dur
+		_step = _queue.pop_front()
+		_start_step(_step)
+	if not _step.is_empty() and _step_t >= _step.dur and _queue.is_empty():
+		_step = {}
+		_step_t = 0.0
+	for u in _unit_anims.keys():
+		var a: Dictionary = _unit_anims[u]
+		a.t += delta
+		if a.t >= a.dur:
+			_unit_anims.erase(u)
+	if _flash_t > 0.0:
+		_flash_t -= delta
+		if _flash_t <= 0.0:
+			_flash_cells.clear()
 	for f in _floats:
 		f.t += delta
 	_floats = _floats.filter(func(f): return f.t < 1.2)
 	queue_redraw()
+
+
+func _start_step(s: Dictionary) -> void:
+	match s.kind:
+		"float":
+			_floats.append({"pos": s.pos, "text": s.text, "color": s.color, "t": 0.0})
+		"lunge":
+			_unit_anims[s.unit] = {"kind": "lunge", "dir": s.dir, "t": 0.0, "dur": LUNGE_TIME}
+			_flash_cells.assign(s.zone)
+			_flash_t = FLASH_TIME
+		"hop":
+			_unit_anims[s.unit] = {"kind": "hop", "dir": Vector2.ZERO, "t": 0.0, "dur": HOP_TIME}
+
+
+## Décalage d'un personnage pendant son animation.
+func _unit_offset(u: Combatant) -> Vector2:
+	if not _unit_anims.has(u):
+		return Vector2.ZERO
+	var a: Dictionary = _unit_anims[u]
+	var k := sin(PI * clampf(a.t / a.dur, 0.0, 1.0))
+	if a.kind == "lunge":
+		return a.dir * LUNGE_DIST * k
+	return Vector2(0, -HOP_HEIGHT * k)
 
 
 func _draw() -> void:
@@ -112,11 +193,13 @@ func _draw() -> void:
 			for v in _diamond(c):
 				inset.append(c + (v - c) * 0.9)
 			draw_polyline(_closed(inset), Color(hc, 1.0), 2.5)
+		if _flash_cells.has(p):
+			draw_colored_polygon(_diamond(c), Color(1.0, 0.1, 0.1, 0.65))
 		if p == hover:
 			draw_polyline(_closed(_diamond(c)), Color(1, 1, 1, 0.9), 2.0)
 		var who := board.occupant_at(p)
 		if who != null:
-			_draw_unit(who, c, font, who == current, who == inspected)
+			_draw_unit(who, c + _unit_offset(who), font, who == current, who == inspected)
 	for f in _floats:
 		var a := clampf(1.2 - f.t, 0.0, 1.0)
 		var pos: Vector2 = f.pos + Vector2(0, -40 * f.t)

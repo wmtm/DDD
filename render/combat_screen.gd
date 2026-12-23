@@ -296,7 +296,7 @@ func _process(delta: float) -> void:
 	if controller == null or controller.phase != CombatController.Phase.COMBAT or _choice_panel.visible:
 		return
 	var a := controller.actor()
-	if a == null or a.is_hero():
+	if a == null or a.is_hero() or _board_view.busy():
 		_ai_wait = 0.0
 		return
 	_ai_wait += delta
@@ -371,7 +371,7 @@ func _refresh_info() -> void:
 		bar.add_theme_stylebox_override("background", _style(PANEL2, Color(0, 0, 0, 0), 4))
 		_info.add_child(bar)
 	_info.add_child(_text("Block %d" % who.block, Color("8cc4ff")))
-	_info.add_child(_text("PA %d    PM %d" % [who.pa, who.pm], Color("f5b342")))
+	_info.add_child(_text("PA %d    PM %d" % [who.pa, who.pm], Color("f5b342"), 22))
 	var states: Array[String] = []
 	for s in who.statuses:
 		if who.statuses[s] > 0:
@@ -555,6 +555,16 @@ func _on_event(ev: Dictionary) -> void:
 		_log.append_text(_escape(line.strip_edges(false, true)) + "\n")
 	var b := controller.board
 	match ev.type:
+		"card_played":
+			_animate_card(ev)
+		"minion_attacked":
+			var m := _find(ev.actor)
+			if m != null:
+				_board_view.add_lunge(m, ev.cell, [ev.cell] as Array[Vector2i])
+		"minion_action":
+			var m := _find(ev.actor)
+			if m != null:
+				_board_view.add_hop(m)
 		"hit_resolved":
 			var t := _find(ev.target)
 			if t != null and b.is_on_board(t):
@@ -572,6 +582,24 @@ func _on_event(ev: Dictionary) -> void:
 				_board_view.add_float(b.position_of(t), "+%d" % ev.delta, Color("5bd17a"))
 		"obstacle_damaged":
 			_board_view.add_float(ev.at, "-%d" % ev.value, Color("e0a070"))
+
+
+# Animations temporaires : une ATTAQUE fait un pas vers la case visée et allume sa zone en rouge ;
+# une COMPÉTENCE fait sauter le lanceur.
+func _animate_card(ev: Dictionary) -> void:
+	var a := _find(ev.actor)
+	if a == null or not data.cards.has(ev.card):
+		return
+	var def: CardDef = data.cards[ev.card]
+	var source := a.linked if def.uses_flying_sword() and a.linked != null else a
+	var cell: Vector2i = ev.get("cell", controller.board.position_of(source))
+	if def.is_attack():
+		var zone: Array[Vector2i] = [cell]
+		if def.target != "trajet" and controller.board.is_on_board(source):
+			zone = controller.engine.zone_cells_for(source, def, cell)
+		_board_view.add_lunge(source, cell, zone)
+	elif def.type == "COMPETENCE":
+		_board_view.add_hop(source)
 
 
 func _find(id: String) -> Combatant:
