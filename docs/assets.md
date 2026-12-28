@@ -1,6 +1,6 @@
 # Assets graphiques (Phase 8)
 
-> **Version 0.2.** Style choisi par l'auteur ; il reste à faire le test (§8). Ce document dit comment dessiner, nommer et animer les images du jeu.
+> **Version 0.3.** Style choisi par l'auteur ; il reste à faire le test (§8). Ce document dit comment dessiner, nommer et animer les images du jeu.
 > Les règles du jeu restent dans `GDD.md`. En cas de contradiction, le GDD l'emporte.
 > **(proposé)** : choix technique modifiable après le test.
 >
@@ -16,6 +16,7 @@
 | Décor | noir, blanc et légèrement violet, **peu saturé** |
 | Personnages et magie | couleurs **très vives**, pour ressortir sur le décor |
 | Qui dessine | **l'auteur**. Claude prépare les gabarits, le squelette et l'animation, et ne crée un visuel que sur demande, avec références et indications |
+| Vie | les personnages ne sont **jamais tout à fait immobiles** : respiration, bas de robe qui ondule |
 | Références | l'auteur les donnera au cas par cas |
 
 Repères (proposé) :
@@ -58,12 +59,12 @@ Conséquences du miroir : l'arme change de main à gauche de l'écran (courant d
 
 Le personnage est un **pantin** : chaque membre est une image, reliée aux autres par une articulation. On ne redessine pas le personnage à chaque geste, on fait tourner ses pièces.
 
-**11 pièces par vue** (« droite » et « gauche » sont celles **du personnage**) :
+**12 pièces par vue** (« droite » et « gauche » sont celles **du personnage**) :
 
-`tete` · `torse` · `bassin` · `bras_d` · `bras_g` · `avant_bras_d` · `avant_bras_g` (main comprise) · `cuisse_d` · `cuisse_g` · `jambe_d` · `jambe_g` (pied compris)
+`tete` · `torse` · `robe` · `robe_fond` · `bras_d` · `bras_g` · `avant_bras_d` · `avant_bras_g` (main comprise) · `cuisse_d` · `cuisse_g` · `jambe_d` · `jambe_g` (pied compris)
 
 ```
-bassin
+bassin (os sans image, porte robe et robe_fond)
 ├─ torse
 │  ├─ tete              ● point « tete », ● point « visage »
 │  ├─ bras_d
@@ -76,21 +77,35 @@ bassin
 ```
 
 Règles de dessin :
-- Chaque pièce est dessinée **à sa place** sur le canevas complet : superposées, les 11 pièces redonnent le personnage debout. Un script pourra ensuite rogner le vide.
+- Chaque pièce est dessinée **à sa place** sur le canevas complet : superposées, les 12 pièces redonnent le personnage debout. Un script pourra ensuite rogner le vide.
 - Chaque pièce **dépasse sous sa voisine** d'environ 12 px, avec un bout arrondi, pour qu'aucun trou n'apparaisse quand elle tourne.
 - L'articulation (**pivot**) est notée dans `pivots.csv` : `vue,piece,x,y`, en pixels sur le canevas.
 - Dans les deux vues, le côté **droit** est le plus proche de nous : le bras droit passe **devant** le torse, le gauche **derrière**. L'arme en main droite reste donc bien visible.
 
 Dans Godot : `Skeleton2D` et `Bone2D` pour les os, un `Sprite2D` par pièce, `AnimationPlayer` pour les gestes. Un squelette par vue, avec **les mêmes noms d'os**.
 
+### La robe courte
+
+- `robe` : le bas du vêtement, de la taille jusqu'au-dessus des genoux, en **une seule image**, dessinée **au repos et sans plis de mouvement**. Une ceinture cache bien la jonction avec le torse.
+- `robe_fond` : l'intérieur de la robe, en couleur sombre, placé derrière les jambes. On le voit quand le bas se soulève.
+- C'est le jeu qui la fait onduler : le haut reste fixe, le bas bouge doucement. Rien à dessiner en plus.
+- Les cuisses sont presque cachées, mais il faut les dessiner : on les voit pendant la marche et les attaques.
+
 ### Gabarit du héros
 
 Dans `docs/gabarits/`, à la bonne taille, avec les pièces et les articulations déjà placées :
 - `gabarit_heros_explique.png` : le schéma avec les noms, à lire en premier ;
-- `gabarit_heros_avant` et `gabarit_heros_arriere`, en **PNG** (1024 × 1024, à mettre en calque du dessous) ou en **SVG** (un calque par pièce dans Inkscape) ;
+- `gabarit_heros_avant` et `gabarit_heros_arriere`, en **PNG** (1024 × 1024, à mettre en calque du dessous) ou en **SVG** (un groupe nommé par pièce, pour Illustrator) ;
+- `mouvement_mannequin.gif` : l'idée du mouvement au repos ;
 - `pivots.csv` : les articulations, sur le canevas de 512.
 
 Le mannequin est un **guide** : la forme des pièces est libre (cheveux, vêtements, muscles). Il faut seulement garder les articulations à leur place, ou me dire lesquelles bougent. Avant d'exporter, masque le gabarit.
+
+**Envoyer le dessin**, en un seul fichier avec un calque nommé par pièce :
+- **Procreate** : Actions > Partager > **PSD** (les calques et leurs noms sont conservés). Canevas de 1024 × 1024 ;
+- **Illustrator** : **SVG**, plan de travail de 512 × 512, textes et effets vectorisés. Le PSD d'Illustrator peut fusionner des calques.
+
+Claude découpe ensuite ce fichier en PNG avec les bons noms.
 
 Le gabarit est produit par `tools/gabarit_heros.py`, pour changer les proportions facilement.
 
@@ -106,10 +121,10 @@ Un équipement est une image attachée à un point du squelette : il suit tout s
 | `torse` | Plastron de Givre |
 | `dos` | Cape des Ombres, Cape du Zéphyr, Ailes de Vampire |
 | avant-bras | Brassards Brûlants, Anneau foudroyant (simple éclat à la main) |
-| ceinture (`bassin`) | Topaze Étincelante, Saphir de Givre, Rubis de Salamandre, Crystal Coloré, Le Nekololicon |
+| ceinture (os `bassin`) | Topaze Étincelante, Saphir de Givre, Rubis de Salamandre, Crystal Coloré, Le Nekololicon |
 
 - Le visage n'est pas visible en vue `arriere` : ces équipements n'y ont pas d'image.
-- **Cape** : derrière le corps en vue `avant`, **devant** le corps en vue `arriere`. Elle a 3 segments (`cape_1` à `cape_3`), articulés pour onduler.
+- **Cape** : derrière le corps en vue `avant`, **devant** le corps en vue `arriere`. **Une seule image** par vue, déformée par 3 os pour onduler, comme la robe.
 - **Deux équipements au même point** : on affiche le dernier équipé, l'autre garde ses effets (proposé). C'est de l'affichage, les règles ne changent pas.
 
 ## 6. Animations
@@ -133,8 +148,9 @@ L'arme est une image à part, attachée à `main_d`.
 
 ### Animations communes
 
-`repos` (boucle) · `marche` (boucle) · `competence` · `reaction` · `touche` · `poussee` · `chute` · `mort`
+`repos` (boucle : respiration et tissus) · `marche` (boucle) · `competence` · `reaction` · `touche` · `poussee` · `chute` · `mort`
 
+- **Tissus** (robe, cape) : ils ondulent dans toutes les animations, un peu plus fort pendant la marche et les attaques. Image découpée en maillage et déformée par des os ou un shader (proposé). Chaque personnage commence à un instant différent, pour qu'ils ne bougent pas tous ensemble.
 - Durées de départ (proposé) : attaque 0,5 s, coup reçu 0,3 s, marche 0,3 s par case.
 - Chaque attaque a un repère `impact` : c'est à cet instant que partent l'effet visuel et le chiffre de dégâts.
 - Le rendu écoute les événements du moteur et ne modifie jamais l'état du combat (GDD §2).
@@ -161,23 +177,23 @@ Une particule est une petite image répétée beaucoup de fois. On dessine peu d
 
 Un héros, 2 vues, une couronne, une cape et un effet de foudre.
 
-- [ ] Héros : 11 pièces × 2 vues = **22 images**
+- [ ] Héros : 12 pièces × 2 vues = **24 images**
 - [ ] Couronne de Petrikov : **2 images**
-- [ ] Une cape : 3 segments × 2 vues = **6 images**
+- [ ] Une cape : 1 image × 2 vues = **2 images**
 - [ ] Foudre : éclair (planche de 4 dessins) et étincelle = **2 images**
 - [ ] Ombre au sol : **1 image**
-- [ ] Animation `repos` dans les 2 vues, pour voir bouger la cape (Claude)
+- [ ] Animation `repos` dans les 2 vues, pour voir bouger la robe et la cape (Claude)
 
 Les images sont dessinées par l'auteur, le montage et l'animation sont faits par Claude.
-**Ordre conseillé** : la vue `avant` du héros seule (11 images), montée et animée pour vérifier, puis le reste.
+**Ordre conseillé** : la vue `avant` du héros seule (12 images), montée et animée pour vérifier, puis le reste.
 
-**33 images.** Questions pour valider : est-ce que le style plaît ? Le héros reste-t-il lisible à la taille du jeu ? La couronne et la cape suivent-elles bien ? L'effet de foudre gêne-t-il la lecture ?
+**31 images.** Questions pour valider : est-ce que le style plaît ? Le héros reste-t-il lisible à la taille du jeu ? La couronne et la cape suivent-elles bien ? L'effet de foudre gêne-t-il la lecture ?
 
 ## 9. Noms et rangement des fichiers
 
 - Minuscules, sans accent ni espace, mots séparés par `_`.
 - On reprend l'**`id` de `data/`** quand il existe (`couronne_petrikov`, `cape_zephyr`, `liche`) : le jeu retrouve l'image tout seul.
-- Ordre du nom : **quoi, vue, numéro** (`tete_avant.png`, `cape_zephyr_1_arriere.png`).
+- Ordre du nom : **quoi, puis vue** (`tete_avant.png`, `cape_zephyr_arriere.png`).
 
 ```
 assets/

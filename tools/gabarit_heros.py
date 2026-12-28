@@ -11,14 +11,14 @@ TOP, FEET = 208, 448
 # Articulations de chaque vue, en pixels sur le canevas 512 x 512.
 JOINTS = {
     "avant": {
-        "tete": (257, 279), "torse": (256, 352), "bassin": (256, 362),
+        "tete": (257, 279), "torse": (256, 352), "robe": (256, 362),
         "bras_d": (229, 294), "avant_bras_d": (221, 325), "main_d": (225, 354),
         "bras_g": (283, 290), "avant_bras_g": (291, 320), "main_g": (290, 349),
         "cuisse_d": (244, 370), "jambe_d": (242, 407), "pied_d": (240, 443),
         "cuisse_g": (268, 368), "jambe_g": (270, 403), "pied_g": (270, 435),
     },
     "arriere": {
-        "tete": (255, 279), "torse": (256, 352), "bassin": (256, 362),
+        "tete": (255, 279), "torse": (256, 352), "robe": (256, 362),
         "bras_d": (283, 294), "avant_bras_d": (291, 325), "main_d": (289, 354),
         "bras_g": (229, 290), "avant_bras_g": (221, 320), "main_g": (222, 349),
         "cuisse_d": (268, 370), "jambe_d": (270, 407), "pied_d": (270, 443),
@@ -26,11 +26,12 @@ JOINTS = {
     },
 }
 # Du fond vers l'avant : le côté droit du personnage est le plus proche.
-ORDER = ["bras_g", "avant_bras_g", "cuisse_g", "jambe_g", "cuisse_d", "jambe_d",
-         "bassin", "torse", "tete", "bras_d", "avant_bras_d"]
+# robe_fond (intérieur sombre de la robe) passe derrière les jambes ; il tourne avec la robe.
+ORDER = ["bras_g", "avant_bras_g", "robe_fond", "cuisse_g", "jambe_g", "cuisse_d", "jambe_d",
+         "robe", "torse", "tete", "bras_d", "avant_bras_d"]
 NEXT = {"bras": "avant_bras", "avant_bras": "main", "cuisse": "jambe", "jambe": "pied"}
 WIDTH = {"bras": 21, "avant_bras": 19, "cuisse": 25, "jambe": 21}
-COLORS = {"tete": "#f2c14e", "torse": "#5aa9e6", "bassin": "#8f7ae5"}
+COLORS = {"tete": "#f2c14e", "torse": "#5aa9e6", "robe": "#8f7ae5", "robe_fond": "#4a3a86"}
 
 
 def color(piece: str) -> str:
@@ -57,8 +58,10 @@ def shape(view: str, piece: str) -> str:
                  f"M{cx-9},{TOP+HEAD-10:.1f} h18 v20 h-18 Z"]
     elif piece == "torse":
         paths = ["M230,284 Q256,274 282,284 L276,350 Q256,366 236,350 Z"]
-    elif piece == "bassin":
-        paths = ["M235,342 Q256,334 277,342 L281,370 Q256,390 231,370 Z"]
+    elif piece == "robe":
+        paths = ["M235,342 Q256,334 277,342 Q282,372 293,396 Q256,414 219,396 Q230,372 235,342 Z"]
+    elif piece == "robe_fond":
+        paths = ["M236,350 L276,350 Q282,374 291,395 Q256,384 221,395 Q230,374 236,350 Z"]
     else:
         base, side = piece.rsplit("_", 1)
         end = j[f"{NEXT[base]}_{side}"]
@@ -84,13 +87,19 @@ def guides() -> str:
     return "".join(out)
 
 
+def pivot(view: str, piece: str) -> tuple:
+    return JOINTS[view]["robe" if piece == "robe_fond" else piece]
+
+
 def pivots(view: str) -> str:
-    return "".join(f'<circle cx="{JOINTS[view][p][0]}" cy="{JOINTS[view][p][1]}" r="3.5" '
+    return "".join(f'<circle cx="{pivot(view, p)[0]}" cy="{pivot(view, p)[1]}" r="3.5" '
                    f'fill="#fff" stroke="#d6336c" stroke-width="2"/>' for p in ORDER)
 
 
 def layer(name: str, body: str) -> str:
-    return (f'<g id="{name}" inkscape:groupmode="layer" inkscape:label="{name}">{body}</g>\n')
+    # La robe est translucide dans le gabarit, pour voir les cuisses dessous.
+    alpha = ' opacity=".6"' if name == "robe" else ""
+    return (f'<g id="{name}" inkscape:groupmode="layer" inkscape:label="{name}"{alpha}>{body}</g>\n')
 
 
 def svg(view: str) -> str:
@@ -110,7 +119,7 @@ def main() -> None:
         for view, joints in JOINTS.items():
             (OUT / f"gabarit_heros_{view}.svg").write_text(svg(view), encoding="utf-8")
             for piece in ORDER:
-                w.writerow([view, piece, *joints[piece]])
+                w.writerow([view, piece, *pivot(view, piece)])
 
 
 if __name__ == "__main__":
