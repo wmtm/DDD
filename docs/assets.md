@@ -1,21 +1,26 @@
 # Assets graphiques (Phase 8)
 
-> **Version 0.1, brouillon.** Ce document dit comment dessiner, nommer et animer les images du jeu.
+> **Version 0.2.** Style choisi par l'auteur ; il reste à faire le test (§8). Ce document dit comment dessiner, nommer et animer les images du jeu.
 > Les règles du jeu restent dans `GDD.md`. En cas de contradiction, le GDD l'emporte.
-> **(proposé)** : choix technique modifiable après le test. **(à décider)** : attend la réponse de l'auteur.
+> **(proposé)** : choix technique modifiable après le test.
 >
 > **Méthode : un petit test d'abord (§8).** Rien d'autre n'est dessiné avant qu'il soit validé.
 
-## 1. Style (à décider)
+## 1. Style
 
-| Sujet | Options | Choix |
-|---|---|---|
-| Ambiance | sombre avec humour / sombre et sérieux / coloré et joyeux | à décider |
-| Proportions | grosse tête, environ 3 têtes de haut / réaliste, 5 à 6 têtes | à décider |
-| Traits | contour foncé et aplats / sans contour / aspect peint | à décider |
-| Couleurs | décor violet sombre et magie vive / naturelles / autre | à décider |
-| Qui dessine | Claude en vectoriel / l'auteur ou un dessinateur / les deux | à décider |
-| Références | 1 à 3 jeux, dessins animés ou BD | à décider |
+| Sujet | Choix |
+|---|---|
+| Ambiance | donjon sombre, avec de l'humour |
+| Proportions | environ **3,5 têtes** de haut : grosse tête, corps court |
+| Traits | contour foncé épais, couleurs en aplats, une seule ombre |
+| Décor | noir, blanc et légèrement violet, **peu saturé** |
+| Personnages et magie | couleurs **très vives**, pour ressortir sur le décor |
+| Qui dessine | **l'auteur**. Claude prépare les gabarits, le squelette et l'animation, et ne crée un visuel que sur demande, avec références et indications |
+| Références | l'auteur les donnera au cas par cas |
+
+Repères (proposé) :
+- **Contour** : environ 6 px sur le canevas de 512, soit un peu plus de 2 px à l'écran. Couleur `#1B1624` (presque noir, un peu violet).
+- **Gris du décor** : `#16131D` · `#3A3545` · `#77718A` · `#C6C1D0` · `#F2F0F5`. Les couleurs vives sont réservées aux personnages, à la magie et aux cases spéciales.
 
 ## 2. Tailles et format
 
@@ -25,13 +30,13 @@ Tout est dessiné **à la même échelle**, celle de la case du GDD (§3).
 |---|---|---|
 | Case, dessus | losange 256 × 128 | GDD §3 |
 | Case, image complète | 256 × 328 | losange en haut, 200 px de faces dessous |
-| Héros, hauteur visible | environ 240 (proposé) | un peu moins qu'une largeur de case |
+| Héros, hauteur visible | environ 240 (proposé) | 3,5 têtes, donc une tête d'environ 69 px |
 | Héros, canevas | 512 × 512 (proposé) | la marge sert à la cape, aux armes et aux grands gestes |
 | Boss, canevas | 768 × 768 (proposé) | plus grand qu'un héros, même échelle |
 | Minion, canevas | 512 × 512 (proposé) | environ 160 px de haut |
 
 - **Point d'ancrage** : le milieu entre les pieds, toujours en **(256, 448)** sur le canevas de 512. Dans le jeu, ce point se pose au centre de la case.
-- **Fichier source** : SVG (dessin en formes, agrandissable sans perte) ou le fichier du dessinateur.
+- **Fichier de travail** : celui de ton logiciel de dessin, avec **un calque par pièce**. Si le logiciel travaille en pixels, dessine en **1024 × 1024** (le double) : la réduction à 512 se fait ensuite.
 - **Fichier du jeu** : PNG 32 bits, **fond transparent**, sRGB. Filtrage **linéaire** (GDD §3).
 - **Lumière** : toujours en haut à gauche. L'ombre au sol est une image à part, jamais dessinée avec le personnage.
 - L'écran de combat actuel affiche des cases de 96 × 48 : les images y seront réduites à 37,5 %. Un détail de moins de 6 px sur le dessin y disparaît.
@@ -77,6 +82,17 @@ Règles de dessin :
 - Dans les deux vues, le côté **droit** est le plus proche de nous : le bras droit passe **devant** le torse, le gauche **derrière**. L'arme en main droite reste donc bien visible.
 
 Dans Godot : `Skeleton2D` et `Bone2D` pour les os, un `Sprite2D` par pièce, `AnimationPlayer` pour les gestes. Un squelette par vue, avec **les mêmes noms d'os**.
+
+### Gabarit du héros
+
+Dans `docs/gabarits/`, à la bonne taille, avec les pièces et les articulations déjà placées :
+- `gabarit_heros_explique.png` : le schéma avec les noms, à lire en premier ;
+- `gabarit_heros_avant` et `gabarit_heros_arriere`, en **PNG** (1024 × 1024, à mettre en calque du dessous) ou en **SVG** (un calque par pièce dans Inkscape) ;
+- `pivots.csv` : les articulations, sur le canevas de 512.
+
+Le mannequin est un **guide** : la forme des pièces est libre (cheveux, vêtements, muscles). Il faut seulement garder les articulations à leur place, ou me dire lesquelles bougent. Avant d'exporter, masque le gabarit.
+
+Le gabarit est produit par `tools/gabarit_heros.py`, pour changer les proportions facilement.
 
 ## 5. Équipements accrochés
 
@@ -150,7 +166,10 @@ Un héros, 2 vues, une couronne, une cape et un effet de foudre.
 - [ ] Une cape : 3 segments × 2 vues = **6 images**
 - [ ] Foudre : éclair (planche de 4 dessins) et étincelle = **2 images**
 - [ ] Ombre au sol : **1 image**
-- [ ] Animation `repos` dans les 2 vues, pour voir bouger la cape
+- [ ] Animation `repos` dans les 2 vues, pour voir bouger la cape (Claude)
+
+Les images sont dessinées par l'auteur, le montage et l'animation sont faits par Claude.
+**Ordre conseillé** : la vue `avant` du héros seule (11 images), montée et animée pour vérifier, puis le reste.
 
 **33 images.** Questions pour valider : est-ce que le style plaît ? Le héros reste-t-il lisible à la taille du jeu ? La couronne et la cape suivent-elles bien ? L'effet de foudre gêne-t-il la lecture ?
 
@@ -169,7 +188,7 @@ assets/
   cases/                 sol_1.png, mur_1.png, rune_feu.png …
   effets/                foudre_eclair.png, foudre_etincelle.png …
   icones/                cartes/, equipements/, tatouages/, etats/
-  sources/               fichiers SVG, mêmes dossiers
+  sources/               fichiers de travail, mêmes dossiers
 ```
 
 ## 10. Liste des images à faire après le test
