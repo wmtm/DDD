@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.19, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.20, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.20 : écran de combat : **animations temporaires** de repère et PA/PM plus visibles (§13).
 > v0.7.19 : premier **écran de combat** (Phase 3, placeholders) ; choix par défaut de l'écran (§13).
 > v0.7.18 : règles générales de l'IA : casser un obstacle qui bloque le passage ; un minion qui doit attaquer avance vers sa cible (§4). Début de la Phase 3 (interface).
 > v0.7.17 : une salle a toujours **au moins une case `m`** ; l'Éditeur prévient s'il en manque (§5).
@@ -995,6 +996,12 @@ Mis de côté pour le moment.
 - Avant le combat : choix de la salle, du boss, du nombre de héros (1 à 5) et de l'arme de chaque héros, puis chaque héros choisit sa case H (ou « placement au hasard »).
 - Pendant son tour : cliquer une case bleue pour marcher (le chemin s'affiche au survol) ; cliquer une carte, puis une case orange (la zone touchée s'affiche au survol). Une carte « sur soi » se joue dès le clic. Trajets : tracer case par case puis « Valider ». Clic droit ou Échap : annuler ; Entrée : fin du tour. Molette : zoom ; clic du milieu : déplacer la vue.
 - Les mains de tous les héros sont visibles (l'information cachée en hotseat reste un point ouvert, §14).
+- Fiche du personnage : les PA et PM sont affichés en plus gros que le reste.
+- **Animations temporaires** (repères visuels pour tester la maquette, elles seront retirées) :
+  - **Attaque** (carte ATTAQUE ou attaque d'un minion) : le personnage fait un léger mouvement vers la case attaquée, et les cases touchées sont en **surbrillance rouge** pendant environ **1/8 de seconde**.
+  - **Compétence** : le personnage fait un **petit saut** sur place.
+  - Les animations se jouent **une par une**, dans l'ordre des événements ; les chiffres de dégâts et de soins suivent. Le boss et les minions attendent la fin d'une animation avant de continuer leur tour.
+  - Les cartes RÉACTION n'ont pas d'animation **(défaut)**.
 
 **Jalon visé : Phase 1 fonctionnelle**, avec des tests automatiques sur les dégâts, la collision, les réactions et les états. Les exemples chiffrés de ce document servent de cas de test.
 
