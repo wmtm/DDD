@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animations à dessiner</title>
+<meta name="claude:search" content="Liste à cocher des animations à dessiner pour un jeu vidéo tactique : héros, attaques par arme, boss, minions, effets et décor. On coche chaque vue quand elle est faite, l'épée du héros se remplit avec l'avancement, et des filtres montrent ce qui reste. On peut ajouter ses propres animations. Aussi appelée checklist, suivi de production ou to-do list d'animation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#201c29;--deep:#16131d;--panel:#2d2938;--line:#585168;--ink:#fdeeef;--dim:#bdb4c8;--red:#f0343e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.band{padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--deep)}
+header .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,330px);gap:8px 40px;align-items:end;padding-top:32px}
+header img{width:100%;display:block;margin-bottom:-14px;position:relative}
+h1{font-size:clamp(38px,6vw,56px)}
+#sum{font-size:20px;margin:10px 0 0}#sum b{font-size:30px;font-family:"Grenze Gotisch",serif}
+#left{color:var(--dim);margin:2px 0 14px}
+.sword{width:100%;height:auto;display:block;margin-bottom:20px}
+.cats{list-style:none;margin:0 0 30px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:2px 24px}
+.cats a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;color:var(--ink);text-decoration:none;padding:7px 0;min-height:44px}
+.cats a:hover span{text-decoration:underline}
+.cats small{color:var(--dim);font-size:15px}
+.bar{grid-column:1/-1;height:6px;background:var(--line);align-self:end}
+.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+nav .wrap{display:flex;gap:8px;padding-block:9px;overflow-x:auto}
+nav button{flex:none;min-height:44px;padding:0 clamp(10px,3vw,16px);border:2px solid var(--line);background:none;border-radius:4px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink);font-weight:700}
+#store{margin-left:auto;align-self:center;flex:none;font-size:14px;color:var(--dim);padding-left:12px}
+#store.bad{color:#ff9ba0}
+section{padding-top:38px}
+section>h2{font-size:34px;display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:8px}
+section>h2 small{font:500 18px "Alegreya Sans",sans-serif;color:var(--dim);flex:none}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px 40px;padding-top:20px}
+h3{font-size:25px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+h3 small{font:500 16px "Alegreya Sans",sans-serif;color:var(--dim)}
+ul.items{list-style:none;margin:0;padding:0}
+ul.items li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:9px 0;border-bottom:1px solid #463f55}
+li b{font-weight:700}
+li p{margin:0;color:var(--dim);font-size:15.5px;line-height:1.3}
+li.all b{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.tag{font-size:14px;font-weight:700;color:var(--deep);background:var(--ink);padding:0 7px;border-radius:3px;margin-left:8px;white-space:nowrap}
+.v{display:flex;gap:6px}
+.v button{min-height:46px;min-width:92px;padding:0 10px 0 8px;display:flex;align-items:center;gap:7px;background:var(--panel);border:2px solid var(--line);border-radius:4px;font-size:16px}
+.v button:hover{border-color:var(--ink)}
+.v svg{width:22px;height:22px;flex:none;border:2px solid var(--dim);border-radius:3px;background:var(--deep);overflow:visible}
+.v path{fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.v [aria-pressed=true]{border-color:var(--red);background:#421f2d}
+.v [aria-pressed=true] path{visibility:visible}
+.v .del{min-width:44px;justify-content:center;background:none;padding:0}
+#none{padding:40px 0;color:var(--dim);font-size:19px}
+form{margin:46px 0 60px;padding:22px;background:var(--panel);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) auto;gap:12px;align-items:end}
+form h2{grid-column:1/-1;font-size:28px}
+label{display:grid;gap:4px;font-size:15.5px;color:var(--dim)}
+input,select{height:46px;background:var(--deep);border:2px solid var(--line);border-radius:4px;padding:0 12px;color:var(--ink);width:100%}
+form button{height:46px;padding:0 22px;background:var(--ink);color:var(--deep);border:0;border-radius:4px;font-weight:700}
+[hidden]{display:none!important}
+@media(max-width:620px){
+header .top{grid-template-columns:minmax(0,1fr) 118px;gap:0 12px;padding-top:22px}
+header .full{grid-column:1/-1}header img{margin-bottom:0}
+ul.items li{grid-template-columns:1fr}.v button{flex:1}.v .del{flex:none}
+form{grid-template-columns:1fr;padding:18px}
+}
+@media(min-width:621px){header img{grid-row:1/3;grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+<div><h1>Animations à dessiner</h1><p id="sum">Chargement de la liste…</p><p id="left"></p></div>
+<img src="heros.png" alt="Le héros et sa grande épée">
+<div class="full"><svg class="sword" viewBox="0 0 700 84" role="img" aria-label="Avancement">
+<defs><clipPath id="blade"><path d="M118 18 L632 18 L688 42 L632 66 L118 66 Z"/></clipPath></defs>
+<path d="M118 18 L632 18 L688 42 L632 66 L118 66 Z" fill="#585168"/><rect id="fill" x="118" y="18" width="0" height="48" fill="#f0343e" clip-path="url(#blade)"/>
+<path d="M118 18 L632 18 L688 42 L632 66 L118 66 Z M150 42 L560 42" fill="none" stroke="#fdeeef" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M34 32 H102 V52 H34 Z M102 4 H120 V80 H102 Z" fill="#16131d" stroke="#fdeeef" stroke-width="5" stroke-linejoin="round"/><circle cx="22" cy="42" r="14" fill="#16131d" stroke="#fdeeef" stroke-width="5"/></svg></div>
+</div>
+<div class="wrap"><ul class="cats" id="cats"></ul><div style="height:1px"></div></div></header>
+<nav class="band" aria-label="Filtres"><div class="wrap" id="filters">
+<button data-f="tout" aria-pressed="true">Tout</button><button data-f="reste" aria-pressed="false">Restantes</button><button data-f="fait" aria-pressed="false">Faites</button><button data-f="test" aria-pressed="false">Test</button><span id="store" role="status">Connexion…</span></div></nav>
+<main class="band"><div class="wrap"><div id="list"></div><p id="none" hidden></p>
+<form id="add"><h2>Ajouter une animation</h2><label>Nom<input id="nom" maxlength="80" autocomplete="off" required></label><label>Catégorie<select id="cat"></select></label><button>Ajouter</button></form>
+</div></main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS="anims-v1",LABEL={avant:"Avant",arriere:"Arrière",unique:"Faite"};
+let items=[],custom=[],state={},filter="tout",db=null,CATS=[];
+try{filter=localStorage.getItem(LS+"-filtre")||"tout"}catch(e){}
+// --- lecture du CSV (guillemets compris) ---
+const parse=t=>{const rows=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"')q=true;else if(h===","){r.push(c);c=""}else if(h==="\n"){r.push(c);rows.push(r);r=[];c=""}else if(h!=="\r")c+=h}if(c||r.length){r.push(c);rows.push(r)}const k=rows.shift();return rows.filter(x=>x.length===k.length).map(x=>Object.fromEntries(k.map((n,i)=>[n,x[i]])))};
+const all=()=>[...items,...custom];
+const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
+const done=(a,v)=>!!state[a.id]?.[v],complete=a=>a.vues.every(v=>done(a,v));
+const isTest=(a,v)=>a.test==="oui"||a.test===v;
+const count=l=>l.reduce((n,a)=>[n[0]+a.vues.filter(v=>done(a,v)).length,n[1]+a.vues.length],[0,0]);
+const store=(t,bad)=>{$("store").textContent=t;$("store").className=bad?"bad":""};
+const show=a=>filter==="tout"||(filter==="reste"?!complete(a):filter==="fait"?a.vues.some(v=>done(a,v)):!!a.test);
+const viewsOf=a=>filter==="test"?a.vues.filter(v=>isTest(a,v)):a.vues;
+const row=a=>`<li data-id="${esc(a.id)}" class="${complete(a)?"all":""}"><div><b>${esc(a.nom)}</b>${a.test?'<span class="tag">Test</span>':""}<p>${esc([a.detail,a.dessins>0?`environ ${a.dessins} dessin${a.dessins>1?"s":""} par vue`.replace(" par vue",a.vues.length>1?" par vue":""):""].filter(Boolean).join(" · "))}</p></div><div class="v">${viewsOf(a).map(v=>`<button data-v="${v}" aria-pressed="${done(a,v)}" aria-label="${esc(a.nom+", "+LABEL[v])}"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11 L9.5 17 L20 2"/></svg>${LABEL[v]}</button>`).join("")}${a.perso?`<button class="del" data-del aria-label="Supprimer ${esc(a.nom)}">✕</button>`:""}</div></li>`;
+function render(){let h="";
+  for(const c of CATS){const inCat=all().filter(a=>a.categorie===c),vis=inCat.filter(show);if(!vis.length)continue;
+    const gs=[...new Set(vis.map(a=>a.groupe))];
+    const body=gs.length===1&&!gs[0]?`<ul class="items">${vis.map(row).join("")}</ul>`:`<div class="groups">${gs.map(g=>`<div data-g="${esc(g)}">${`<h3>${esc(g||"Autres")}<small></small></h3>`}<ul class="items">${vis.filter(a=>a.groupe===g).map(row).join("")}</ul></div>`).join("")}</div>`;
+    h+=`<section id="${slug(c)}" data-c="${esc(c)}"><h2>${esc(c)}<small></small></h2>${body}</section>`}
+  $("list").innerHTML=h;$("none").hidden=!!h;
+  $("none").textContent=filter==="fait"?"Rien de coché pour l'instant.":filter==="reste"?"Tout est dessiné. Bravo !":"Aucune animation ici.";
+  document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filter));totals()}
+function totals(){const [n,t]=count(all()),rest=all().reduce((s,a)=>s+a.vues.filter(v=>!done(a,v)).length*(+a.dessins||0),0);
+  $("sum").innerHTML=`<b>${n}</b> sur ${t} vues faites`;$("left").textContent=`Il reste ${t-n} vues, soit environ ${rest.toLocaleString("fr-FR")} dessins.`;
+  $("fill").setAttribute("width",570*(t?n/t:0));document.querySelector(".sword").setAttribute("aria-label",`${n} vues faites sur ${t}`);
+  $("cats").innerHTML=CATS.map(c=>{const [x,y]=count(all().filter(a=>a.categorie===c));return `<li><a href="#${slug(c)}"><span>${esc(c)}</span><small>${x}/${y}</small><div class="bar"><i style="width:${y?x/y*100:0}%"></i></div></a></li>`}).join("");
+  document.querySelectorAll("section").forEach(s=>{const l=all().filter(a=>a.categorie===s.dataset.c),[x,y]=count(l);s.querySelector("h2 small").textContent=`${x}/${y}`;
+    s.querySelectorAll("[data-g]").forEach(g=>{const [p,q]=count(l.filter(a=>a.groupe===g.dataset.g));g.querySelector("h3 small").textContent=`${p}/${q}`})})}
+// --- sauvegarde : base en ligne, sinon ce navigateur ---
+const busy={},again={};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({state,custom}))}catch(e){}};
+async function save(id){if(!db){lsSave();return}
+  if(busy[id]){again[id]=true;return}busy[id]=true;store("Enregistrement…");
+  try{do{again[id]=false;await db.collection("anims").doc(id).set({...state[id]})}while(again[id]);store("Enregistré")}
+  catch(e){store("Pas enregistré, réessaie",true)}finally{busy[id]=false}}
+$("list").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const li=b.closest("li"),a=all().find(x=>x.id===li.dataset.id);
+  if("del" in b.dataset){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Sûr ?";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="✕"}},3000);return}
+    custom=custom.filter(x=>x!==a);delete state[a.id];render();
+    if(!db)lsSave();else try{await db.collection("anims").doc(a.id).delete();await db.collection("perso").doc(a.id).delete();store("Enregistré")}catch(x){store("Pas supprimé, réessaie",true)}return}
+  const v=b.dataset.v;state[a.id]={...state[a.id],[v]:!done(a,v)};b.setAttribute("aria-pressed",done(a,v));li.classList.toggle("all",complete(a));totals();save(a.id)});
+$("filters").addEventListener("click",e=>{const f=e.target.dataset?.f;if(!f)return;filter=f;try{localStorage.setItem(LS+"-filtre",f)}catch(x){}render()});
+$("cats").addEventListener("click",e=>{const a=e.target.closest("a");if(a&&!$(a.hash.slice(1))){filter="tout";render()}});
+$("add").addEventListener("submit",async e=>{e.preventDefault();const nom=$("nom").value.trim();if(!nom)return;const cat=$("cat").value;
+  const d={nom,categorie:cat,vues:/Effets|Décor/.test(cat)?["unique"]:["avant","arriere"]},id="perso_"+Date.now().toString(36);
+  custom.push(mk(id,d));$("nom").value="";filter="tout";render();document.querySelector(`[data-id="${id}"]`)?.scrollIntoView({block:"center"});
+  if(!db)lsSave();else try{await db.collection("perso").doc(id).set(d);store("Enregistré")}catch(x){store("Pas enregistré, réessaie",true)}});
+const mk=(id,d)=>({id,nom:String(d.nom||""),categorie:CATS.includes(d.categorie)?d.categorie:CATS[0],groupe:"",detail:"",dessins:0,test:"",perso:true,vues:Array.isArray(d.vues)?d.vues.filter(v=>LABEL[v]):["avant","arriere"]});
+async function connect(){let api=null;try{api=window.claude&&await window.claude.use("db")}catch(e){}
+  if(!api){try{const l=JSON.parse(localStorage.getItem(LS)||"{}");state=l.state||{};custom=l.custom||[]}catch(e){}store("Gardé dans ce navigateur");render();return}
+  db=api;const t=setTimeout(()=>store("Connexion lente…",true),10000),err=()=>{clearTimeout(t);store("Coches indisponibles",true)};
+  db.collection("anims").onSnapshot(s=>{clearTimeout(t);const n={};s.docs.forEach(d=>n[d.id]=busy[d.id]?state[d.id]:{...d.data()});for(const k in busy)if(busy[k]&&!n[k])n[k]=state[k];
+    const same=JSON.stringify(n)===JSON.stringify(state);state=n;store("Enregistré");if(!same)render()},err);
+  db.collection("perso").onSnapshot(s=>{custom=s.docs.map(d=>mk(d.id,d.data()));render()},err)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({nom:$("nom").value,cat:$("cat").value}));
+fetch("animations.csv").then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{items=parse(t).map(a=>({...a,vues:a.vues.split(";")}));CATS=[...new Set(items.map(a=>a.categorie))];
+  $("cat").innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");hot?.ready?.(d=>{if(d?.nom)$("nom").value=d.nom;if(d?.cat)$("cat").value=d.cat});render();
+  if(location.hash)$(location.hash.slice(1))?.scrollIntoView();connect()}).catch(()=>{$("sum").textContent="La liste n'a pas pu être chargée. Recharge la page."});
+}
+</script>
+</body>
+</html>
