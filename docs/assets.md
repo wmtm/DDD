@@ -1,6 +1,6 @@
 # Assets graphiques (Phase 8)
 
-> **Version 0.5.** Animation dessinée **image par image** (décidé) ; équipements accrochés grâce à **3 points par image** (proposé, §5). Ce document dit comment dessiner, nommer et animer les images du jeu.
+> **Version 0.5.** Animation dessinée **image par image** (décidé) ; équipements accrochés grâce à **3 points par image** (décidé, §5). Ce document dit comment dessiner, nommer et animer les images du jeu.
 > Les règles du jeu restent dans `GDD.md`. En cas de contradiction, le GDD l'emporte.
 > **(proposé)** : choix technique modifiable après le test.
 >
@@ -102,8 +102,14 @@ Sur un calque `points`, au-dessus de chaque image, 3 petits ronds de couleur :
 | Point | Couleur | Sert à |
 |---|---|---|
 | menton | vert | avec le suivant : position, angle et taille de la tête |
-| haut du crâne | vert | la couronne penche et rétrécit avec la tête |
+| haut du crâne | jaune orangé | la couronne penche et rétrécit avec la tête |
 | cou | bleu | départ de la cape, position des amulettes |
+
+Exemple en image : `docs/gabarits/placer_les_points.png`.
+- Rond plein, bord net, opacité 100 %, environ 20 px de large sur le canevas de 1536.
+- **Haut du crâne** : le sommet de la tête **sans compter la pointe de la capuche**.
+- Partie cachée par un bras : placer le point **là où elle devrait être**.
+- Tête illisible (smear, dos) : pas de point vert ni jaune, la couronne sera cachée. Garder le **cou** sur toutes les images.
 
 Claude lit ces points et remplit `points.csv` (`animation,vue,image,point,x,y`). Sans calque `points`, Claude les place à l'œil et l'auteur vérifie. Pour un équipement tenu ailleurs (brassards, ceinture), on ajoutera un point quand on en aura besoin, pas avant.
 
