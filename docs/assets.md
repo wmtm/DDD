@@ -238,7 +238,7 @@ assets/
 
 ## 10. Liste des images à faire après le test
 
-**Animations** : liste à cocher dans l'artifact « Animations à dessiner » (slug `22cdda4c-3360-4df2-a0d2-1fd61be1510b`). La liste est dans `docs/animations.csv`, la page dans `animations.html`. Les coches et les ajouts de l'auteur sont dans la base de l'artifact (collections `anims` et `perso`) : ne jamais changer un `id` existant. Après une modification, republier avec `publish_files` : `index.html` = `animations.html`, `animations.csv` = `docs/animations.csv`, `heros.png` = `docs/animations_heros.png`.
+**Animations et équipements** : liste à cocher dans l'artifact « Animations à dessiner » (slug `22cdda4c-3360-4df2-a0d2-1fd61be1510b`). La liste est dans `docs/animations.csv`, la page dans `animations.html`. Les coches et les ajouts de l'auteur sont dans la base de l'artifact (collections `anims` et `perso`) : ne jamais changer un `id` existant. Après une modification, republier avec `publish_files` : `index.html` = `animations.html`, `animations.csv` = `docs/animations.csv`, `heros.png` = `docs/animations_heros.png`.
 
 Rien ici n'est commencé. Les nombres viennent de `data/`.
 

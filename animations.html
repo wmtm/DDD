@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Animations à dessiner</title>
-<meta name="claude:search" content="Liste à cocher des animations à dessiner pour un jeu vidéo tactique : héros, attaques par arme, boss, minions, effets et décor. On coche chaque vue quand elle est faite, l'épée du héros se remplit avec l'avancement, et des filtres montrent ce qui reste. On peut ajouter ses propres animations. Aussi appelée checklist, suivi de production ou to-do list d'animation.">
+<meta name="claude:search" content="Liste à cocher des animations à dessiner pour un jeu vidéo tactique : héros, attaques par arme, équipements, boss, minions, effets et décor. On coche chaque vue quand elle est faite, l'épée du héros se remplit avec l'avancement, et des filtres montrent ce qui reste. On peut ajouter ses propres animations. Aussi appelée checklist, suivi de production ou to-do list d'animation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -93,7 +93,7 @@ form{grid-template-columns:1fr;padding:18px}
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LS="anims-v1",LABEL={avant:"Avant",arriere:"Arrière",unique:"Faite"};
+const LS="anims-v1",LABEL={avant:"Avant",arriere:"Arrière",unique:"Faite",icone:"Icône"};
 let items=[],custom=[],state={},filter="tout",db=null,CATS=[];
 try{filter=localStorage.getItem(LS+"-filtre")||"tout"}catch(e){}
 // --- lecture du CSV (guillemets compris) ---
@@ -101,12 +101,12 @@ const parse=t=>{const rows=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){
 const all=()=>[...items,...custom];
 const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
 const done=(a,v)=>!!state[a.id]?.[v],complete=a=>a.vues.every(v=>done(a,v));
-const isTest=(a,v)=>a.test==="oui"||a.test===v;
+const isTest=(a,v)=>a.test==="oui"||a.test.split(";").includes(v);
 const count=l=>l.reduce((n,a)=>[n[0]+a.vues.filter(v=>done(a,v)).length,n[1]+a.vues.length],[0,0]);
 const store=(t,bad)=>{$("store").textContent=t;$("store").className=bad?"bad":""};
 const show=a=>filter==="tout"||(filter==="reste"?!complete(a):filter==="fait"?a.vues.some(v=>done(a,v)):!!a.test);
 const viewsOf=a=>filter==="test"?a.vues.filter(v=>isTest(a,v)):a.vues;
-const row=a=>`<li data-id="${esc(a.id)}" class="${complete(a)?"all":""}"><div><b>${esc(a.nom)}</b>${a.test?'<span class="tag">Test</span>':""}<p>${esc([a.detail,a.dessins>0?`environ ${a.dessins} dessin${a.dessins>1?"s":""} par vue`.replace(" par vue",a.vues.length>1?" par vue":""):""].filter(Boolean).join(" · "))}</p></div><div class="v">${viewsOf(a).map(v=>`<button data-v="${v}" aria-pressed="${done(a,v)}" aria-label="${esc(a.nom+", "+LABEL[v])}"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11 L9.5 17 L20 2"/></svg>${LABEL[v]}</button>`).join("")}${a.perso?`<button class="del" data-del aria-label="Supprimer ${esc(a.nom)}">✕</button>`:""}</div></li>`;
+const row=a=>`<li data-id="${esc(a.id)}" class="${complete(a)?"all":""}"><div><b>${esc(a.nom)}</b>${a.test?'<span class="tag">Test</span>':""}<p>${esc([a.detail,a.dessins>1?`environ ${a.dessins} dessins par vue`.replace(" par vue",a.vues.length>1?" par vue":""):""].filter(Boolean).join(" · "))}</p></div><div class="v">${viewsOf(a).map(v=>`<button data-v="${v}" aria-pressed="${done(a,v)}" aria-label="${esc(a.nom+", "+LABEL[v])}"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11 L9.5 17 L20 2"/></svg>${LABEL[v]}</button>`).join("")}${a.perso?`<button class="del" data-del aria-label="Supprimer ${esc(a.nom)}">✕</button>`:""}</div></li>`;
 function render(){let h="";
   for(const c of CATS){const inCat=all().filter(a=>a.categorie===c),vis=inCat.filter(show);if(!vis.length)continue;
     const gs=[...new Set(vis.map(a=>a.groupe))];
@@ -116,8 +116,8 @@ function render(){let h="";
   $("none").textContent=filter==="fait"?"Rien de coché pour l'instant.":filter==="reste"?"Tout est dessiné. Bravo !":"Aucune animation ici.";
   document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filter));totals()}
 function totals(){const [n,t]=count(all()),rest=all().reduce((s,a)=>s+a.vues.filter(v=>!done(a,v)).length*(+a.dessins||0),0);
-  $("sum").innerHTML=`<b>${n}</b> sur ${t} vues faites`;$("left").textContent=`Il reste ${t-n} vues, soit environ ${rest.toLocaleString("fr-FR")} dessins.`;
-  $("fill").setAttribute("width",570*(t?n/t:0));document.querySelector(".sword").setAttribute("aria-label",`${n} vues faites sur ${t}`);
+  $("sum").innerHTML=`<b>${n}</b> sur ${t} cases cochées`;$("left").textContent=`Il reste ${t-n} cases, soit environ ${rest.toLocaleString("fr-FR")} dessins.`;
+  $("fill").setAttribute("width",570*(t?n/t:0));document.querySelector(".sword").setAttribute("aria-label",`${n} cases cochées sur ${t}`);
   $("cats").innerHTML=CATS.map(c=>{const [x,y]=count(all().filter(a=>a.categorie===c));return `<li><a href="#${slug(c)}"><span>${esc(c)}</span><small>${x}/${y}</small><div class="bar"><i style="width:${y?x/y*100:0}%"></i></div></a></li>`}).join("");
   document.querySelectorAll("section").forEach(s=>{const l=all().filter(a=>a.categorie===s.dataset.c),[x,y]=count(l);s.querySelector("h2 small").textContent=`${x}/${y}`;
     s.querySelectorAll("[data-g]").forEach(g=>{const [p,q]=count(l.filter(a=>a.groupe===g.dataset.g));g.querySelector("h3 small").textContent=`${p}/${q}`})})}
@@ -136,7 +136,7 @@ $("list").addEventListener("click",async e=>{const b=e.target.closest("button");
 $("filters").addEventListener("click",e=>{const f=e.target.dataset?.f;if(!f)return;filter=f;try{localStorage.setItem(LS+"-filtre",f)}catch(x){}render()});
 $("cats").addEventListener("click",e=>{const a=e.target.closest("a");if(a&&!$(a.hash.slice(1))){filter="tout";render()}});
 $("add").addEventListener("submit",async e=>{e.preventDefault();const nom=$("nom").value.trim();if(!nom)return;const cat=$("cat").value;
-  const d={nom,categorie:cat,vues:/Effets|Décor/.test(cat)?["unique"]:["avant","arriere"]},id="perso_"+Date.now().toString(36);
+  const d={nom,categorie:cat,vues:/Effets|Décor/.test(cat)?["unique"]:cat==="Équipements"?["avant","arriere","icone"]:["avant","arriere"]},id="perso_"+Date.now().toString(36);
   custom.push(mk(id,d));$("nom").value="";filter="tout";render();document.querySelector(`[data-id="${id}"]`)?.scrollIntoView({block:"center"});
   if(!db)lsSave();else try{await db.collection("perso").doc(id).set(d);store("Enregistré")}catch(x){store("Pas enregistré, réessaie",true)}});
 const mk=(id,d)=>({id,nom:String(d.nom||""),categorie:CATS.includes(d.categorie)?d.categorie:CATS[0],groupe:"",detail:"",dessins:0,test:"",perso:true,vues:Array.isArray(d.vues)?d.vues.filter(v=>LABEL[v]):["avant","arriere"]});
