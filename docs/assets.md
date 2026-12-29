@@ -89,7 +89,8 @@ Séparer l'arme permet de réutiliser le même corps pour deux armes du même ty
 
 - **Procreate** : une image par groupe de calques, puis Actions > Partager > **PSD**. Sans calques séparés, un export en **fichiers PNG** suffit.
 - **Illustrator** : un SVG ou un PNG transparent par image.
-- **Fond transparent** obligatoire. Une vidéo MP4 est parfaite pour montrer le mouvement, mais elle n'a pas de transparence et abîme les traits fins.
+- **Vidéo d'une IA** : fond blanc uni, 1080p si possible. `tools/nettoyer_animation.py` remet les images en 3 couleurs nettes sur fond transparent. Les lames étirées aux bords flous et les dessins ratés (mains) restent à reprendre à la main.
+- **Fond transparent** obligatoire pour les images finales. Une vidéo MP4 est parfaite pour montrer le mouvement, mais elle n'a pas de transparence et abîme les traits fins.
 
 ## 5. Équipements accrochés
 
