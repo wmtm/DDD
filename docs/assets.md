@@ -1,6 +1,6 @@
 # Assets graphiques (Phase 8)
 
-> **Version 0.4.** D'après le premier héros de l'auteur : **animation dessinée image par image**, à la place du squelette (proposé, à confirmer). Ce document dit comment dessiner, nommer et animer les images du jeu.
+> **Version 0.5.** Animation dessinée **image par image** (décidé) ; équipements accrochés grâce à **3 points par image** (proposé, §5). Ce document dit comment dessiner, nommer et animer les images du jeu.
 > Les règles du jeu restent dans `GDD.md`. En cas de contradiction, le GDD l'emporte.
 > **(proposé)** : choix technique modifiable après le test.
 >
@@ -23,7 +23,8 @@
 
 Repères (proposé) :
 - **Contour** : environ 6 px sur le canevas de 512, soit un peu plus de 2 px à l'écran. Couleur noir, comme sur le premier héros.
-- **Liseré clair** : un héros noir se perd sur un sol sombre. Le jeu ajoute seul un fin contour blanc rosé autour de la silhouette (proposé). L'autre solution est un sol clair.
+- **Liseré clair** (décidé) : le jeu ajoute seul un fin contour blanc rosé autour du personnage équipé, pour qu'il ressorte sur un sol du même esprit.
+- **Sol de la démo** : sombre, mais pas trop : dessus `#585168`, faces `#373244` et `#2D2938`, fond `#201C29` (proposé).
 - **Croix** : dessinée en **rouge vif**, le jeu remplace ce rouge par la couleur du joueur. Aucun autre rouge sur le héros, sinon il changerait aussi.
 - **Gris du décor** : `#16131D` · `#3A3545` · `#77718A` · `#C6C1D0` · `#F2F0F5`. Les couleurs vives sont réservées aux personnages, à la magie et aux cases spéciales.
 
@@ -73,6 +74,7 @@ Le corps est **le même pour tous les joueurs** : seule la croix change de coule
 ### Calques d'une animation
 
 Dans chaque image, si possible :
+0. `points` : les 3 points de couleur du §5 (jamais affiché dans le jeu) ;
 1. `fx` : motion lines, impact ;
 2. `arme` : l'arme et sa traînée ;
 3. `corps` : le héros, mains comprises.
@@ -91,7 +93,37 @@ Séparer l'arme permet de réutiliser le même corps pour deux armes du même ty
 
 ## 5. Équipements accrochés
 
-Un équipement est **une image à part**, dessinée sur le même canevas que le héros, dans les 2 vues. Pour qu'elle suive une animation, on note sur chaque dessin la position et l'angle de la tête, du torse et du dos (fichier `points.csv`, rempli par Claude).
+On ne redessine **pas** les équipements sur chaque image. Chaque équipement est dessiné **une fois par vue**, et le jeu le replace sur chaque dessin.
+
+### Les 3 points
+
+Sur un calque `points`, au-dessus de chaque image, 3 petits ronds de couleur :
+
+| Point | Couleur | Sert à |
+|---|---|---|
+| menton | vert | avec le suivant : position, angle et taille de la tête |
+| haut du crâne | vert | la couronne penche et rétrécit avec la tête |
+| cou | bleu | départ de la cape, position des amulettes |
+
+Claude lit ces points et remplit `points.csv` (`animation,vue,image,point,x,y`). Sans calque `points`, Claude les place à l'œil et l'auteur vérifie. Pour un équipement tenu ailleurs (brassards, ceinture), on ajoutera un point quand on en aura besoin, pas avant.
+
+### Trois familles
+
+| Famille | Comment elle suit | Dessin |
+|---|---|---|
+| **Rigide** : couronne, masque, amulette | collée aux points : position, angle, taille | 1 par vue |
+| **Souple** : capes, ailes | attachée au cou ; le jeu la fait traîner et s'étirer avec la vitesse | 1 par vue, à plat et au repos |
+| **Discret** : gemmes, langue, œil, crocs, anneau, brassards | petit détail au repos, caché pendant les grands gestes ; toujours visible en icône sur la fiche | 1 par vue, ou l'icône seule |
+
+### Réglages par image
+
+Pour chaque image et chaque famille, `points.csv` peut dire : `devant` (normal), `derriere` (un bras passe devant la couronne) ou `cache`.
+- **Smear frame ou tête invisible** : l'équipement rigide est caché. À 1/24 s, l'œil ne le remarque pas.
+- **Si une image reste moche** : l'auteur redessine l'équipement sur cette seule image, et le jeu prend ce dessin à la place.
+
+Essai fait sur l'attaque de la Trancheuse (17 images) : couronne devant sur 13 images, derrière un bras sur 2, cachée sur 2.
+
+### Où va chaque équipement
 
 | Point | Équipements (`data/equipements.csv`) |
 |---|---|
@@ -104,8 +136,7 @@ Un équipement est **une image à part**, dessinée sur le même canevas que le 
 | ceinture | Topaze Étincelante, Saphir de Givre, Rubis de Salamandre, Crystal Coloré, Le Nekololicon |
 
 - Le visage n'est pas visible en vue `arriere` : ces équipements n'y ont pas d'image.
-- **Cape** : derrière le corps en vue `avant`, **devant** le corps en vue `arriere`. Au repos, **une seule image** par vue, que le jeu fait onduler. Pendant les grands gestes (salto), elle est cachée ou redessinée : à voir pendant le test.
-- Sur les smear frames, la couronne et le visage peuvent disparaître une image : l'œil ne le remarque pas.
+- **Cape** : derrière le corps en vue `avant`, **devant** le corps en vue `arriere`. Elle s'arrête au sol.
 - **Deux équipements au même point** : on affiche le dernier équipé, l'autre garde ses effets (proposé). C'est de l'affichage, les règles ne changent pas.
 
 ## 6. Animations
@@ -125,13 +156,12 @@ Un équipement est **une image à part**, dessinée sur le même canevas que le 
 | `attaque_lyre` | pincer les cordes | Lyre des Démons |
 | `attaque_lancer` | jeter | « Je te présente Pierre » |
 
-### Rythme
+### Rythme (décidé)
 
-L'attaque de la Trancheuse envoyée par l'auteur dure **2,7 s** (24 images par seconde). Dans un combat où l'on attaque plusieurs fois par tour, c'est long. Proposé :
-- **version courte**, environ **1,4 s** : une vingtaine de dessins, en gardant l'élan, les smears et l'impact ;
-- **version longue**, pour les grands moments (coup fatal, boss).
+- **Attaque normale : environ 1 seconde**, 24 images par seconde. L'essai garde 17 dessins de l'attaque de la Trancheuse.
+- **Version longue** pour quelques coups fatals.
 
-Repères : élan lent (tenir 4 images), coup très rapide (1 image par dessin), impact tenu (5 images), retour rapide.
+Repères : élan lent (tenir 3 images), coup très rapide (1 image par dessin), impact tenu (4 images), retour rapide.
 
 ### Animations communes
 
