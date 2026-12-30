@@ -221,13 +221,22 @@ Une particule est une petite image répétée beaucoup de fois. On dessine peu d
 
 ### Pics de glace (règles de l'auteur, 30/12/2026)
 
-Joué sur **chaque case touchée** par : Conte du Blizzard, Espadon des Glaces Éternelles, arme de l'Armure possédée. **À confirmer** : le Saphir de Givre a aussi été cité, mais il donne du block et ne touche aucune case.
+Joué par (décidé) :
+
+| Source | Cases où l'effet apparaît |
+|---|---|
+| Conte du Blizzard, Espadon des Glaces Éternelles, arme de l'Armure possédée | chaque case touchée |
+| Pique de Glace (Grand Mage) | les 8 cases autour du Mage, pas la sienne |
+| Amulette Givre | la case de l'attaquant puni |
+| Couronne de Petrikov | la case de chaque personnage touché, à 1-3 cases |
+
+**Ordre d'affichage, pour tous les effets (décidé)** : on dessine du fond vers l'avant (`x + y` croissant), et dans une même case le personnage puis l'effet. Un effet sur une case située derrière un personnage passe donc **derrière** lui.
 
 - **Grand pic** : 1 dessin sur 5 au hasard, au centre, 100 %, incliné de −4° à +4°. Il grossit d'un coup et ralentit à la fin.
 - **Petits pics** : 2 ou 3 en même temps, de 15 à 25 %, penchés vers l'extérieur de la case (−4° à 0° à gauche, 0° à +4° à droite).
 - **Croix** : 1 à 3, au hasard dans la case autour du personnage. Elles oscillent en douceur entre 60 et 100 %, puis disparaissent au bout de 1 à 1,5 s.
 - **Cercles** : un par croix, même centre, même taille, en rotation lente.
-- **(proposé)** : apparition en 0,22 s ; pics visibles 1,2 s ; effet dessiné devant le personnage de la case.
+- **(proposé)** : apparition en 0,22 s ; pics visibles 1,2 s ; sur sa propre case, l'effet passe devant le personnage.
 
 Code : `render/effects/ice_spikes.gd` ; réglages : `assets/effets/pics_de_glace_reglages.json` ; dessins d'origine : `assets/effets/sources/pics_de_glace/`, assemblés en une planche par `tools/planche_effet.py`. Pas encore branché à l'écran de combat.
 
