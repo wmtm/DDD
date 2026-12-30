@@ -47,11 +47,16 @@ Tout est dessiné **à la même échelle**, celle de la case du GDD (§3).
 - **Lumière** : toujours en haut à gauche. L'ombre au sol est une image à part, jamais dessinée avec le personnage.
 - L'écran de combat actuel affiche des cases de 96 × 48 : les images y seront réduites à 37,5 %. Un détail de moins de 6 px sur le dessin y disparaît.
 
-### Même échelle, pas même taille (proposé)
+### Même échelle, pas même taille
 
 - **Personnage** : même hauteur et même point des pieds dans toutes ses animations. Le canevas de 768 couvre 3 cases de large. Si un geste en sort, on agrandit le canevas, jamais le personnage à l'intérieur.
-- **Sort de zone** : le geste du lanceur et l'effet sont **deux animations séparées**. L'effet est dessiné pour **une case** (canevas 512 × 512, soit 1024 × 1024 sur le dessin) et le jeu le répète sur chaque case touchée, avec un léger décalage. Une carte dont la zone change ne demande donc aucun nouveau dessin.
-- **Exception** : quelques sorts spectaculaires peuvent avoir un grand dessin unique, à la taille de leur zone.
+- **Sort de zone** : le geste du lanceur et l'effet sont **deux animations séparées**. Deux façons de faire l'effet, au choix pour chaque sort (décidé le 30/12/2026) :
+  - **Case par case** : dessiné pour **une case** (canevas 512 × 512, soit 1024 × 1024 sur le dessin), le jeu le répète sur chaque case touchée. Si la zone d'une carte change, il n'y a rien à redessiner.
+  - **Un seul visuel** : un grand dessin à la taille de toute la zone.
+- **Varier le case par case** (idée de l'utilisateur) :
+  - **Plusieurs dessins** du même effet, par exemple 2 ou 3 nuages de poison. Le jeu en choisit un par case. Noms : `effet_poison_a_01.png`, `effet_poison_b_01.png`.
+  - **Un seul dessin, modifié par le jeu** : inclinaison, taille, miroir et départ légèrement différents. Par défaut : ± 10°, ± 10 % de taille, départ décalé de 0 à 0,15 s, à régler à l'œil. Un pic de glace s'incline autour de sa base : dessiner celle-ci au centre de la case.
+  - Ces variations ne sont que de l'affichage. Elles se calculent à partir de la case, **jamais avec le générateur du moteur**, pour ne pas changer les tirages du combat.
 
 ## 3. Directions
 
