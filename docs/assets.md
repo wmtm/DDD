@@ -1,6 +1,6 @@
 # Assets graphiques (Phase 8)
 
-> **Version 0.5.** Animation dessinée **image par image** (décidé) ; équipements accrochés grâce à **3 points par image** (décidé, §5). Ce document dit comment dessiner, nommer et animer les images du jeu.
+> **Version 0.6.** Animation dessinée **image par image** (décidé) ; équipements accrochés grâce à **3 points par image** (décidé, §5). Ce document dit comment dessiner, nommer et animer les images du jeu.
 > Les règles du jeu restent dans `GDD.md`. En cas de contradiction, le GDD l'emporte.
 > **(proposé)** : choix technique modifiable après le test.
 >
@@ -10,7 +10,7 @@
 
 | Sujet | Choix |
 |---|---|
-| Héros | robe et capuche noires, peau et armes blanc rosé, contour noir à la main, bas de robe en dents |
+| Héros | robe et capuche noires, peau et armes **blanc pur** (décidé le 30/12/2026), contour noir à la main, bas de robe en dents |
 | Marqueur du joueur | la **croix** du vêtement : J1 rouge, J2 bleu, J3 jaune, J4 vert, J5 violet (mêmes couleurs que le GDD §12) |
 | Ambiance | donjon sombre, avec de l'humour |
 | Proportions | environ **3,5 têtes** de haut : grosse tête, corps court |
@@ -52,10 +52,11 @@ Tout est dessiné **à la même échelle**, celle de la case du GDD (§3).
 - **Personnage** : même hauteur et même point des pieds dans toutes ses animations. Le canevas de 768 couvre 3 cases de large. Si un geste en sort, on agrandit le canevas, jamais le personnage à l'intérieur.
 - **Sort de zone** : le geste du lanceur et l'effet sont **deux animations séparées**. Deux façons de faire l'effet, au choix pour chaque sort (décidé le 30/12/2026) :
   - **Case par case** : dessiné pour **une case** (canevas 512 × 512, soit 1024 × 1024 sur le dessin), le jeu le répète sur chaque case touchée. Si la zone d'une carte change, il n'y a rien à redessiner.
+  - Gabarit : `docs/gabarits/gabarit_effet.png` (et `.svg`). Le losange fait **512 × 256** et son centre est toujours en **(512, 768)** sur le dessin, soit (256, 384) dans le jeu. Un impact au sol est écrasé comme le losange ; un effet qui monte a sa base dans le losange.
   - **Un seul visuel** : un grand dessin à la taille de toute la zone.
 - **Varier le case par case** (idée de l'utilisateur) :
   - **Plusieurs dessins** du même effet, par exemple 2 ou 3 nuages de poison. Le jeu en choisit un par case. Noms : `effet_poison_a_01.png`, `effet_poison_b_01.png`.
-  - **Un seul dessin, modifié par le jeu** : inclinaison, taille, miroir et départ légèrement différents. Par défaut : ± 10°, ± 10 % de taille, départ décalé de 0 à 0,15 s, à régler à l'œil. Un pic de glace s'incline autour de sa base : dessiner celle-ci au centre de la case.
+  - **Un seul dessin, modifié par le jeu** : inclinaison, taille, miroir et départ légèrement différents. Par défaut : ± 10°, ± 10 % de taille, départ décalé de 0 à 0,15 s, à régler à l'œil. Un pic de glace s'incline autour de sa base : dessiner celle-ci au centre du losange.
   - Ces variations ne sont que de l'affichage. Elles se calculent à partir de la case, **jamais avec le générateur du moteur**, pour ne pas changer les tirages du combat.
 
 ## 3. Directions
