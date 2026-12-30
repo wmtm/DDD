@@ -89,7 +89,7 @@ Séparer l'arme permet de réutiliser le même corps pour deux armes du même ty
 
 - **Procreate** : une image par groupe de calques, puis Actions > Partager > **PSD**. Sans calques séparés, un export en **fichiers PNG** suffit.
 - **Illustrator** : un SVG ou un PNG transparent par image.
-- **Vidéo d'une IA** : fond blanc uni, 1080p si possible. `tools/nettoyer_animation.py` remet les images en 3 couleurs nettes sur fond transparent. Les lames étirées aux bords flous et les dessins ratés (mains) restent à reprendre à la main.
+- **Vidéo d'une IA** : **fond vert vif uni** si la peau est blanche (sur fond blanc, le blanc disparaît au détourage) ; 720p suffit (960 × 960 en carré, pour 768 × 768 dans le jeu). Croix toujours dessinée en rouge, le jeu la recolore. `tools/nettoyer_animation.py` (fond blanc et peau rosée seulement, à adapter au fond vert) remet les images en 3 couleurs nettes sur fond transparent. Les lames étirées aux bords flous et les dessins ratés (mains) restent à reprendre à la main.
 - **Fond transparent** obligatoire pour les images finales. Une vidéo MP4 est parfaite pour montrer le mouvement, mais elle n'a pas de transparence et abîme les traits fins.
 
 ## 5. Équipements accrochés
