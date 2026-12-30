@@ -47,6 +47,12 @@ Tout est dessiné **à la même échelle**, celle de la case du GDD (§3).
 - **Lumière** : toujours en haut à gauche. L'ombre au sol est une image à part, jamais dessinée avec le personnage.
 - L'écran de combat actuel affiche des cases de 96 × 48 : les images y seront réduites à 37,5 %. Un détail de moins de 6 px sur le dessin y disparaît.
 
+### Même échelle, pas même taille (proposé)
+
+- **Personnage** : même hauteur et même point des pieds dans toutes ses animations. Le canevas de 768 couvre 3 cases de large. Si un geste en sort, on agrandit le canevas, jamais le personnage à l'intérieur.
+- **Sort de zone** : le geste du lanceur et l'effet sont **deux animations séparées**. L'effet est dessiné pour **une case** (canevas 512 × 512, soit 1024 × 1024 sur le dessin) et le jeu le répète sur chaque case touchée, avec un léger décalage. Une carte dont la zone change ne demande donc aucun nouveau dessin.
+- **Exception** : quelques sorts spectaculaires peuvent avoir un grand dessin unique, à la taille de leur zone.
+
 ## 3. Directions
 
 On dessine **2 vues**. Les 2 autres sont leur **miroir**, fait par le jeu.
@@ -152,7 +158,8 @@ Essai fait sur l'attaque de la Trancheuse (17 images) : couronne devant sur 13 i
 
 | Animation | Geste | Armes |
 |---|---|---|
-| `attaque_estoc` | coup de pointe vers l'avant | Lance, Rapière Maudite |
+| `attaque_lance` | longue poussée à deux mains | Lance |
+| `attaque_rapiere` | fente rapide, à une main | Rapière Maudite |
 | `attaque_tranche` | coup de lame rapide, à une main | Lame Incandescente, Katana des Montagnes |
 | `attaque_lourde` | grand balayage, à deux mains | Trancheuse de Dragon, Espadon des Glaces Éternelles |
 | `attaque_double_lame` | moulinet | Double Lame de Foudre |
@@ -217,7 +224,7 @@ Un héros, 2 vues, une couronne, une cape et un effet de foudre.
 - [ ] Foudre : éclair (4 dessins) et étincelle
 - [ ] Montage dans Godot (Claude)
 
-Questions pour valider : le héros reste-t-il lisible à la taille du jeu ? La couronne et la cape suivent-elles bien ? L'effet de foudre gêne-t-il la lecture ? **Combien de temps a demandé une attaque ?** Il y a 10 types d'attaque et 2 vues : cette réponse décide de la suite.
+Questions pour valider : le héros reste-t-il lisible à la taille du jeu ? La couronne et la cape suivent-elles bien ? L'effet de foudre gêne-t-il la lecture ? **Combien de temps a demandé une attaque ?** Il y a 11 types d'attaque et 2 vues : cette réponse décide de la suite.
 
 ## 9. Noms et rangement des fichiers
 

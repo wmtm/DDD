@@ -1,7 +1,8 @@
 id,categorie,groupe,nom,detail,vues,dessins,test
 repos_lourde,Héros au repos,,Épée lourde,"Trancheuse de Dragon, Espadon des Glaces Éternelles",avant;arriere,1,oui
 repos_baton,Héros au repos,,Bâton magique,"Bâton cerné d'un Rubis, Bâton des tempêtes",avant;arriere,1,
-repos_estoc,Héros au repos,,Lance et rapière,"Lance, Rapière Maudite",avant;arriere,1,
+repos_lance,Héros au repos,,Lance,Lance,avant;arriere,1,
+repos_rapiere,Héros au repos,,Rapière,Rapière Maudite,avant;arriere,1,
 repos_tranche,Héros au repos,,Épée à une main,"Lame Incandescente, Katana des Montagnes",avant;arriere,1,
 repos_double_lame,Héros au repos,,Double lame,Double Lame de Foudre,avant;arriere,1,
 repos_frappe,Héros au repos,,Arme de frappe,"Pelle, Morgenstern, La Martache, Bâton stylé",avant;arriere,1,
@@ -11,7 +12,8 @@ repos_lyre,Héros au repos,,Lyre,Lyre des Démons,avant;arriere,1,
 repos_lancer,Héros au repos,,Pierre,« Je te présente Pierre »,avant;arriere,1,
 attaque_lourde,Attaques des héros,,Épée lourde,"Grand coup à deux mains : Trancheuse de Dragon, Espadon des Glaces Éternelles",avant;arriere,17,avant
 attaque_baton,Attaques des héros,,Bâton magique,"Lever le bâton, puis pointer : Bâton cerné d'un Rubis, Bâton des tempêtes",avant;arriere,12,
-attaque_estoc,Attaques des héros,,Lance et rapière,"Coup de pointe vers l'avant : Lance, Rapière Maudite",avant;arriere,10,
+attaque_lance,Attaques des héros,,Lance,"Longue poussée à deux mains, touche jusqu'à 3 cases : Lance",avant;arriere,10,
+attaque_rapiere,Attaques des héros,,Rapière,"Fente rapide à une main : Rapière Maudite",avant;arriere,10,
 attaque_tranche,Attaques des héros,,Épée à une main,"Coup de lame rapide : Lame Incandescente, Katana des Montagnes",avant;arriere,10,
 attaque_double_lame,Attaques des héros,,Double lame,Moulinet : Double Lame de Foudre,avant;arriere,14,
 attaque_frappe,Attaques des héros,,Arme de frappe,"Coup de haut en bas : Pelle, Morgenstern, La Martache, Bâton stylé",avant;arriere,12,
