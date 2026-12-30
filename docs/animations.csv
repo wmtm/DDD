@@ -146,7 +146,8 @@ minion_bandit_attaque,Minions,Bandit (en réserve),Attaque,Tir à distance,avant
 minion_bandit_mort,Minions,Bandit (en réserve),Mort,,avant;arriere,4,
 effet_foudre,Effets magiques et états,,Foudre,Éclairs et étincelles,unique,4,oui
 effet_feu,Effets magiques et états,,Feu,Brûlure et dégâts de feu,unique,4,
-effet_glace,Effets magiques et états,,Glace,Block et dégâts de glace,unique,4,
+effet_glace_degats,Effets magiques et états,,Dégâts de glace,"Pics de glace sur chaque case touchée : 5 pics, 3 croix, 3 cercles",unique,11,
+effet_glace_block,Effets magiques et états,,Block de glace,Le personnage gagne du block de glace,unique,4,
 effet_tenebres,Effets magiques et états,,Ténèbres,Dégâts de ténèbres,unique,4,
 effet_poison,Effets magiques et états,,Poison,Bulles,unique,4,
 effet_rage,Effets magiques et états,,Rage,Vapeur rouge,unique,4,

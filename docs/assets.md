@@ -213,10 +213,23 @@ Une particule est une petite image répétée beaucoup de fois. On dessine peu d
 |---|---|---|
 | Foudre | éclairs brefs autour du corps, étincelles | **test**, dégâts de foudre |
 | Feu | flammèches qui montent | Brûlure, dégâts de feu |
-| Glace | cristaux et buée au sol | block de glace, dégâts de glace |
+| Pics de glace | voir ci-dessous | dégâts de glace |
+| Block de glace | cristaux et buée au sol | block de glace |
 | Ténèbres | fumée violette qui descend | dégâts de Ténèbres |
 | Poison | bulles vertes | Poison |
 | Rage | vapeur rouge | Rage |
+
+### Pics de glace (règles de l'auteur, 30/12/2026)
+
+Joué sur **chaque case touchée** par : Conte du Blizzard, Espadon des Glaces Éternelles, arme de l'Armure possédée. **À confirmer** : le Saphir de Givre a aussi été cité, mais il donne du block et ne touche aucune case.
+
+- **Grand pic** : 1 dessin sur 5 au hasard, au centre, 100 %, incliné de −4° à +4°. Il grossit d'un coup et ralentit à la fin.
+- **Petits pics** : 2 ou 3 en même temps, de 15 à 25 %, penchés vers l'extérieur de la case (−4° à 0° à gauche, 0° à +4° à droite).
+- **Croix** : 1 à 3, au hasard dans la case autour du personnage. Elles oscillent en douceur entre 60 et 100 %, puis disparaissent au bout de 1 à 1,5 s.
+- **Cercles** : un par croix, même centre, même taille, en rotation lente.
+- **(proposé)** : apparition en 0,22 s ; pics visibles 1,2 s ; effet dessiné devant le personnage de la case.
+
+Code : `render/effects/ice_spikes.gd` ; réglages : `assets/effets/pics_de_glace_reglages.json` ; dessins d'origine : `assets/effets/sources/pics_de_glace/`, assemblés en une planche par `tools/planche_effet.py`. Pas encore branché à l'écran de combat.
 
 ## 8. Le test (à faire en premier)
 
