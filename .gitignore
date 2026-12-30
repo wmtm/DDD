@@ -1,3 +1,6 @@
 # Cache et fichiers générés par Godot
 .godot/
 export_presets.cfg
+
+# Cache Python
+__pycache__/
