@@ -28,6 +28,23 @@ Repères (proposé) :
 - **Croix** : dessinée en **rouge vif**, le jeu remplace ce rouge par la couleur du joueur. Aucun autre rouge sur le héros, sinon il changerait aussi.
 - **Gris du décor** : `#16131D` · `#3A3545` · `#77718A` · `#C6C1D0` · `#F2F0F5`. Les couleurs vives sont réservées aux personnages, à la magie et aux cases spéciales.
 
+### Palette (choisie par l'auteur le 01/01/2027, encore modifiable)
+
+Couleurs à utiliser **exactement**, en aplats et sans dégradé : elles pourront alors être remplacées d'un coup. Image : `docs/palette_ddd.png`.
+
+| Élément | ombre · base · clair |
+|---|---|
+| Glace | `#2374B3` · `#339DC6` · `#74D8FF` |
+| Feu | `#BC2423` · `#DD5339` · `#FFA83F` |
+| Foudre | `#DDA313` · `#FFDC10` · `#FFFF69` |
+| Poison | `#86AD3A` · `#A0D142` · `#C0FF66` |
+| Ténèbres | `#469B62` · `#42CD89` · `#88FEC1` |
+| Rage | `#A22E55` · `#D33361` · `#EF5B71` |
+| Violet | `#8744E1` · `#B24AF7` · `#DD8DFF` |
+| Joueurs J1 à J5 | `#F34141` · `#45A4F4` · `#FFDC10` · `#2DD99F` · `#B24AF7` |
+| Objets, obstacles, divers | `#A56E50` · `#D19F6E` · `#F3B65B` · `#FFE29C` · `#765544` · `#DEA391` · `#E77F38` · `#CCF4FE` · `#CC5A26` · `#5A0884` · `#275CE0` |
+| Neutres | `#000000` · `#28222C` · `#817B87` · `#B9BACE` · `#F4F4F4` · `#FFFFFF` |
+
 ## 2. Tailles et format
 
 Tout est dessiné **à la même échelle**, celle de la case du GDD (§3).
