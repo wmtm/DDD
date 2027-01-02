@@ -1,6 +1,6 @@
 # Assets graphiques (Phase 8)
 
-> **Version 0.6.** Animation dessinée **image par image** (décidé) ; équipements accrochés grâce à **3 points par image** (décidé, §5). Ce document dit comment dessiner, nommer et animer les images du jeu.
+> **Version 0.7.** Animation dessinée **image par image** (décidé) ; équipements accrochés grâce à **3 points par image** (décidé, §5). Ce document dit comment dessiner, nommer et animer les images du jeu.
 > Les règles du jeu restent dans `GDD.md`. En cas de contradiction, le GDD l'emporte.
 > **(proposé)** : choix technique modifiable après le test.
 >
@@ -241,7 +241,7 @@ Une particule est une petite image répétée beaucoup de fois. On dessine peu d
 | Feu | flammèches qui montent | Brûlure, dégâts de feu |
 | Pics de glace | voir ci-dessous | dégâts de glace |
 | Block de glace | cristaux et buée au sol | block de glace |
-| Ténèbres | fumée violette qui descend | dégâts de Ténèbres |
+| Ténèbres | fumée vert d'eau (palette §1) qui descend | dégâts de Ténèbres |
 | Poison | bulles vertes | Poison |
 | Rage | vapeur rouge | Rage |
 
@@ -272,7 +272,7 @@ Un héros, 2 vues, une couronne, une cape et un effet de foudre.
 
 - [x] Repos, vue `avant` : Trancheuse et bâton
 - [ ] Attaque de la Trancheuse, vue `avant` : mouvement montré en vidéo, à fournir en images transparentes
-- [ ] Repos, vue `arriere` : 1 dessin
+- [ ] Repos, vue `arriere` : 1 dessin (pose à décalquer fournie le 30/12/2026, dessin final de l'auteur attendu)
 - [ ] Couronne de Petrikov : 2 images
 - [ ] Une cape : 2 images
 - [ ] Foudre : éclair (4 dessins) et étincelle
@@ -302,7 +302,9 @@ assets/
 
 **Animations et équipements** : liste à cocher dans l'artifact « Animations à dessiner » (slug `22cdda4c-3360-4df2-a0d2-1fd61be1510b`). La liste est dans `docs/animations.csv`, la page dans `animations.html`. Les coches et les ajouts de l'auteur sont dans la base de l'artifact (collections `anims` et `perso`) : ne jamais changer un `id` existant. Après une modification, republier avec `publish_files` : `index.html` = `animations.html`, `animations.csv` = `docs/animations.csv`, `heros.png` = `docs/animations_heros.png`.
 
-Rien ici n'est commencé. Les nombres viennent de `data/`.
+**Chronologie visuelle** (demandée le 02/01/2027) : chaque nouveau visuel de l'auteur est ajouté, avec sa date, à la chronologie de `roadmap.html` (artifact « Roadmap du jeu »).
+
+État au 02/01/2027 : hors du test du §8, seuls les pics de glace sont dessinés et montés ; la première case du sol est attendue. Les nombres viennent de `data/`.
 
 | Groupe | À faire |
 |---|---|
