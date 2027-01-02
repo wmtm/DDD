@@ -99,7 +99,7 @@ details.leg summary{cursor:pointer;font-weight:700;min-height:28px}
 <body>
 <header>
 <h1>Simulation de combat</h1>
-<p>2 héros contre le Liche sur une petite carte. Les chiffres viennent des fichiers de <b>data/</b> ; règles du GDD v0.6.9, résumé en bas de page.</p>
+<p>2 héros contre le Liche sur une petite carte. Les chiffres viennent des fichiers de <b>data/</b> ; règles du GDD v0.7.21, résumé en bas de page.</p>
 <div class="tb">
 <label class="opt"><input type="checkbox" id="xtra" checked> Ajouter Rage, Parade ! et Esquive ! aux decks</label>
 <button class="btn" id="bRe">Rejouer cette graine</button><button class="btn" id="bNew">Nouvelle partie</button>
@@ -132,9 +132,9 @@ details.leg summary{cursor:pointer;font-weight:700;min-height:28px}
 <li>Début de tour : réaction armée défaussée, <b>Piège</b>, block retiré, main défaussée (sauf Retenue), Poison et Brûlure, +PA, +PM, pioche, puis les autres <b>cases spéciales</b>.</li>
 <li>Endroit Perché : +2 portée max aux attaques à distance (Arc, Lancer, arme du Liche) tant qu'on est dessus. Rune de Ténèbres : mort, boss compris.</li>
 <li>Réactions : jouées pendant son tour, elles restent armées jusqu'à leur déclenchement ou le début de votre prochain tour. Une seule à la fois (confirmation si vous la remplacez).</li>
-<li>Portée Manhattan, ligne de tir de Bresenham (rochers, caisses et personnages bloquent, pas les trous). Déplacement en 4 directions, 1 PM par case.</li>
+<li>Portée Manhattan, ligne de tir tracée de centre à centre (rochers, caisses et personnages bloquent, pas les trous ; entre deux cases, pile au coin, il faut que les deux bloquent). Déplacement en 4 directions, 1 PM par case.</li>
 <li>Coincé : pour bouger, défausser une ATTAQUE. Il disparaît si le squelette qui vous tient bouge ou meurt, ou à la fin de votre tour. Esquive ! ne se déclenche pas si vous êtes Coincé.</li>
-<li>Simplifications : les squelettes n'apparaissent jamais sur une case spéciale ; l'IA du Liche est volontairement simple. Pas encore là : poussée, chute, équipements, tatouages, Trésors.</li>
+<li>Simplifications : les squelettes n'apparaissent jamais sur une case spéciale ; l'IA du Liche est volontairement simple. Pas encore là : hauteurs, poussée, chute, équipements, tatouages, Trésors.</li>
 </ul>
 </section>
 
@@ -225,9 +225,14 @@ const isChar=u=>u&&u.side!=="obj";
 const tileAt=u=>S.tiles[u.x+","+u.y];
 
 // ---------- Portée, ligne de tir ----------
-function los(ax,ay,bx,by){let x=ax,y=ay;const dx=Math.abs(bx-ax),dy=-Math.abs(by-ay),sx=ax<bx?1:-1,sy=ay<by?1:-1;let e=dx+dy;
-  while(true){if(x===bx&&y===by)return true;const e2=2*e;if(e2>=dy){e+=dy;x+=sx}if(e2<=dx){e+=dx;y+=sy}
-  if(x===bx&&y===by)return true;if(S.rocks.has(x+","+y)||occ(x,y))return false}}
+// Tracé de centre à centre (GDD §3). Passage exact par un coin : bloqué seulement si les deux cases qui l'entourent bloquent.
+function los(ax,ay,bx,by){const dx=Math.abs(bx-ax),dy=Math.abs(by-ay),sx=Math.sign(bx-ax),sy=Math.sign(by-ay);
+  const stop=(x,y)=>!(x===bx&&y===by)&&(S.rocks.has(x+","+y)||!!occ(x,y));let x=ax,y=ay,ix=0,iy=0;
+  while(ix<dx||iy<dy){const c=(1+2*ix)*dy-(1+2*iy)*dx;
+    if(c===0){if(stop(x+sx,y)&&stop(x,y+sy))return false;x+=sx;y+=sy;ix++;iy++}
+    else if(c<0){x+=sx;ix++}else{y+=sy;iy++}
+    if(stop(x,y))return false}
+  return true}
 const weapon=u=>DATA.weapons[u.w];
 // CaC ou Distance : une carte ARME prend le type de l'arme (GDD §3).
 function rangeKind(u,c){if(c.type!=="ATTAQUE")return"";return c.type_portee==="ARME"?weapon(u).type_portee:c.type_portee}

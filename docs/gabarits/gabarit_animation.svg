@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1536" viewBox="0 0 1536 1536">
+<rect x="2" y="2" width="1532" height="1532" fill="none" stroke="#8a7fa3" stroke-width="4"/>
+<path d="M768,1072 l256,128 l-256,128 l-256,-128 Z" fill="#8a7fa3" fill-opacity=".2" stroke="#8a7fa3" stroke-width="3"/>
+<path d="M468,1200 h600 M768,680 V1240" stroke="#d6336c" stroke-width="2"/>
+<path d="M468,720.0 h600" stroke="#8a7fa3" stroke-width="2" stroke-dasharray="10 10"/>
+<path d="M468,857.1 h600" stroke="#8a7fa3" stroke-width="2" stroke-dasharray="10 10"/>
+<path d="M468,994.3 h600" stroke="#8a7fa3" stroke-width="2" stroke-dasharray="10 10"/>
+<path d="M468,1131.4 h600" stroke="#8a7fa3" stroke-width="2" stroke-dasharray="10 10"/>
+<text x="1078" y="728" font-family="sans-serif" font-size="24" fill="#5b5470">haut de la tête</text>
+<text x="1078" y="1208" font-family="sans-serif" font-size="24" fill="#5b5470">pieds (sol)</text>
+<text x="708" y="1370" font-family="sans-serif" font-size="24" fill="#5b5470">une case</text>
+<text x="30" y="50" font-family="sans-serif" font-size="24" fill="#5b5470">Bord du canevas : rien ne doit dépasser</text>
+<text x="1078" y="865.1428571428571" font-family="sans-serif" font-size="24" fill="#5b5470">bas de la tête</text>
+</svg>
