@@ -1,10 +1,11 @@
 # GDD : Jeu de cartes tactique (deckbuilding + grille isométrique)
 
-> **Version 0.7.20, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
+> **Version 0.7.21, document vivant.** Contient les règles validées et, en fin de document, les points encore ouverts.
 > Les mentions **(défaut)** signalent une règle retenue par défaut, non confirmée explicitement, donc modifiable.
 > Les cartes, équipements, tatouages et boss cités sont des **exemples**, sauf le deck de base (§6) et les armes (§8) qui sont du contenu réel.
 > Données chiffrées : voir le dossier `data/` (`cards.csv`, `weapons.csv`, `equipements.csv`, `tatouages.csv`, `insultes.csv`, `boss.csv`, `minions.csv`, `cases.csv`).
 
+> v0.7.21 : la **Phase 8** (graphismes) a commencé en parallèle de la Phase 3 ; règles de dessin dans `docs/assets.md`, chronologie en images dans `roadmap.html` (§13). Aucune règle de jeu changée.
 > v0.7.20 : écran de combat : **animations temporaires** de repère et PA/PM plus visibles (§13).
 > v0.7.19 : premier **écran de combat** (Phase 3, placeholders) ; choix par défaut de l'écran (§13).
 > v0.7.18 : règles générales de l'IA : casser un obstacle qui bloque le passage ; un minion qui doit attaquer avance vers sa cible (§4). Début de la Phase 3 (interface).
@@ -988,7 +989,7 @@ Mis de côté pour le moment.
 | 5 | Équipements et tatouages |
 | 6 | Donjon procédural, récompenses, shop |
 | 7 | Contenu (héros, boss, cartes, événements, sons et musique) |
-| 8 | Graphismes et animations : direction artistique, sprites (cases, héros, boss, minions), animations, effets visuels, icônes, habillage de l'interface. Peut commencer en parallèle : le rendu lit les événements de l'Engine, les placeholders de la Phase 3 sont remplacés au fur et à mesure |
+| 8 | Graphismes et animations **(commencée en parallèle, voir `docs/assets.md`)** : direction artistique, sprites (cases, héros, boss, minions), animations, effets visuels, icônes, habillage de l'interface. Le rendu lit les événements de l'Engine, les placeholders de la Phase 3 sont remplacés au fur et à mesure |
 | 9 | Multijoueur réseau (en dernier) |
 
 **Écran de combat (Phase 3)**, choix **(défaut)** en attendant les phases suivantes :

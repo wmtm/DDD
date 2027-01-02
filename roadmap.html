@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap du jeu</title>
-<meta name="claude:search" content="Feuille de route d'un jeu vidéo de deckbuilding tactique sur grille isométrique, présentée comme une carte de donjon : chaque phase de développement est une salle. On y voit ce qui est fait, la prochaine étape, l'inventaire du contenu (cartes, armes, équipements, tatouages, boss) et les points de design encore ouverts. Aussi appelée roadmap, plan de développement ou suivi de projet.">
+<meta name="claude:search" content="Feuille de route d'un jeu vidéo de deckbuilding tactique sur grille isométrique, présentée comme une carte de donjon : chaque phase de développement est une salle. On y voit ce qui est fait, la prochaine étape, une chronologie en images de tous les visuels créés (maquettes, salles, héros, effets, palette), l'inventaire du contenu (cartes, armes, équipements, tatouages, boss) et les points de design encore ouverts. Aussi appelée roadmap, plan de développement ou suivi de projet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -26,12 +26,12 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 #top{background:var(--deep)}
 #top h1{font-size:clamp(40px,6vw,58px)}
 .lede{font-size:19px;max-width:62ch;color:var(--dim);margin:12px 0 0}
-.lede b{color:var(--ink)}
+.lede b{color:var(--ink)}.lede a{color:var(--ice)}
 .map{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:34px 4px 10px;scroll-snap-type:x mandatory}
 .room{flex:1 0 96px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;scroll-snap-align:start}
 .room::before{content:"";position:absolute;top:34px;left:-50%;width:100%;border-top:4px dotted var(--line);z-index:0}
 .room:first-child::before{display:none}
-.room.done::before,.room.now::before{border-top-color:var(--ice)}
+.room.done::before,.room.done+.room.now::before{border-top-color:var(--ice)}
 .tile{width:56px;height:56px;transform:rotate(45deg);margin:6px 0 22px;border:3px solid var(--line);background:var(--stone);display:grid;place-items:center;position:relative;z-index:1;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
 .tile span{transform:rotate(-45deg);font:800 24px "Grenze Gotisch",serif}
 .done .tile{background:var(--ice);border-color:var(--ice);color:var(--deep)}
@@ -48,14 +48,50 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 <header id="top" class="band">
 <div class="wrap">
 <h1>Roadmap du jeu</h1>
-<p class="lede">Deckbuilding tactique sur grille isométrique, 1 à 5 héros contre un boss. <b>La conception (salle 0) est terminée.</b> Les <b>Phases 1 et 2</b> (moteur de combat et plateau, en logique pure) sont terminées. On est dans la <b>Phase 3, l'interface</b> : un premier écran de combat jouable dans Godot.</p>
+<p class="lede">Deckbuilding tactique sur grille isométrique, 1 à 5 héros contre un boss. <b>La conception (salle 0) est terminée.</b> Les <b>Phases 1 et 2</b> (moteur de combat et plateau, en logique pure) sont terminées. On est dans la <b>Phase 3, l'interface</b> : un premier écran de combat jouable dans Godot. En parallèle, la <b>Phase 8, les graphismes</b>, a commencé : voir <a href="#evolution">l'évolution en images</a>.</p>
 <nav class="map" aria-label="Phases du projet" id="map"></nav>
 <div class="next">
 <strong>Prochaine étape</strong>
-<p>Un premier écran de combat se joue dans Godot (touche F5) : choix de la salle, du boss, du nombre de héros et de leurs armes ; placement des héros ; plateau isométrique en formes simples ; main de cartes, PA et PM ; fenêtres de choix ; journal. Le boss et les minions sont joués par un pilote simple en attendant l'IA (Phase 4). Des animations temporaires servent de repère : une attaque fait un pas vers la case visée et l'allume en rouge, une compétence fait sauter le personnage ; elles passent une par une. 258 tests automatiques réussis. Il reste à animer la marche et les poussées.</p>
+<p><b>Dans le jeu :</b> faire glisser les personnages de case en case quand ils marchent ou sont poussés. C'est la dernière tâche de la Phase 3.<br><b>Côté dessin :</b> la première case du sol (le dessus et les 2 faces). Son gabarit est prêt.</p>
 </div>
 </div>
 </header>
+
+<style>
+#evolution{background:var(--deep)}
+.sub{color:var(--dim);max-width:62ch;margin:-8px 0 26px}
+.day{position:relative;padding:0 0 34px 40px;border-left:4px dotted var(--ice);margin-left:12px}
+.day:last-child{padding-bottom:0;border-left-color:transparent}
+.day::before{content:"";position:absolute;left:-14px;top:4px;width:20px;height:20px;transform:rotate(45deg);background:var(--ice);border:2px solid var(--ice)}
+.day.wait::before{background:var(--ember);border-color:#ffb199}
+.day h3{margin:0 0 14px;font:800 26px/1.1 "Grenze Gotisch",serif}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.shot{margin:0;background:var(--stone);display:flex;flex-direction:column}
+.shot .m{position:relative;display:block;width:100%;aspect-ratio:16/10;background:#15121b;border:0;padding:0;cursor:zoom-in}
+.shot img,.shot video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.shot .m:focus-visible,#big button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.shot figcaption{padding:12px 16px 16px}
+.shot b{display:block;font-size:18px;line-height:1.25}
+.shot p{margin:4px 0 0;font-size:16px;line-height:1.45;color:var(--dim)}
+.who{display:inline-block;font-size:14px;font-weight:700;margin-bottom:4px;color:var(--dim)}
+.who.auteur{color:var(--ember)}.who.jeu{color:var(--ice)}
+.empty{border:3px dashed var(--line);background:none;padding:18px 20px}
+#big{border:0;padding:0;background:var(--deep);color:var(--ink);width:min(1400px,96vw);max-width:none;max-height:96vh}
+#big::backdrop{background:rgba(5,10,13,.88)}
+#big img,#big video{display:block;width:100%;max-height:80vh;object-fit:contain;background:#15121b}
+#big div{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:10px 16px}
+#big button{min-height:44px;padding:0 20px;border:0;background:var(--ember);color:var(--deep);font:700 17px "Alegreya Sans",system-ui,sans-serif;cursor:pointer}
+@media(min-width:900px){.shots:has(.shot:only-child){grid-template-columns:minmax(0,820px)}.shot:only-child:not(.empty){flex-direction:row}.shot:only-child .m{flex:0 0 60%}.shot:only-child figcaption{align-self:center;padding:20px 24px}}
+@media(max-width:600px){.day{padding-left:24px;margin-left:10px}}
+</style>
+<section id="evolution" class="band">
+<div class="wrap">
+<h2>L'évolution en images</h2>
+<p class="sub">Tous les visuels du projet, du plus ancien au plus récent. Touche une image pour l'agrandir ou lancer la vidéo.</p>
+<div id="days"></div>
+</div>
+</section>
+<dialog id="big" aria-label="Visuel agrandi"><span id="bigM"></span><div><b id="bigT"></b><button id="bigX">Fermer</button></div></dialog>
 
 <style>
 #phases .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
@@ -72,6 +108,7 @@ h2{font-size:clamp(30px,4vw,40px);margin-bottom:18px}
 .card li::before{content:"";position:absolute;left:4px;top:10px;width:10px;height:10px;transform:rotate(45deg);border:2px solid var(--line)}
 .card li.y::before{background:var(--ice);border-color:var(--ice)}
 .card li.p::before{background:var(--ember);border-color:var(--ember)}
+.card.now ul{color:var(--ink)}
 .card li.y{color:var(--dim)}
 </style>
 <section id="phases" class="band">
@@ -113,7 +150,7 @@ footer{padding:20px max(5vw,16px) 36px;color:var(--dim);font-size:14px}
 <ol id="open"></ol>
 </div>
 </section>
-<footer><div class="wrap">D'après le GDD v0.7.20. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
+<footer><div class="wrap">Mise à jour : 2 janvier 2027, d'après le GDD v0.7.21. Les phases et le contenu suivent le plan de développement (§13) et les points ouverts (§14).</div></footer>
 
 <script>
 {
@@ -134,8 +171,8 @@ const P=[
 ["y","Récompenses et Trésors"],["y","Prix du marchand"],["","Salles et génération du donjon"],["","Événements spéciaux"],["","Score de fin de partie"]]},
 {n:7,t:"Contenu",s:"",l:"Bien avancé",pc:50,i:[
 ["y","Armes, cartes, équipements, tatouages"],["y","8 boss et leurs minions définis"],["","Héros différents les uns des autres"],["","Autres boss et cartes (plus tard), événements"],["","Sons et musique (dont le Colon irritable)"]]},
-{n:8,t:"Graphismes et animations",s:"",l:"À faire (peut commencer en parallèle)",pc:0,i:[
-["","Direction artistique : style, palette, taille des cases isométriques"],["","Sprites des cases : sol, murs, obstacles (plusieurs variantes), trous, cases spéciales, hauteurs"],["","Sprites des héros (et de leurs armes)"],["","Sprites des boss, minions, invocations et de l'épée volante"],["","Animations : marche, attaque, coup reçu, mort, poussée, chute, téléportation"],["","Effets visuels : éléments (feu, glace, foudre…), états, zones"],["","Icônes et illustrations : cartes, équipements, tatouages, états"],["","Habillage de l'interface : cadres de cartes, boutons, polices"]]},
+{n:8,t:"Graphismes et animations",s:"now",l:"Commencée en parallèle",pc:5,i:[
+["y","Direction artistique : style, palette (encore modifiable), taille des cases"],["y","Guide de dessin et gabarits : animation, effet, case du sol"],["y","Méthode : gestes dessinés image par image, équipements accrochés par 3 points"],["y","Liste à cocher des 163 animations et équipements à dessiner"],["p","Sprites des cases (premier sol attendu) : sol, murs, obstacles (plusieurs variantes), trous, cases spéciales, hauteurs"],["p","Sprites des héros et de leurs armes : 2 poses de face dessinées (bâton, Trancheuse)"],["","Sprites des boss, minions, invocations et de l'épée volante"],["","Animations : marche, attaque, coup reçu, mort, poussée, chute, téléportation"],["p","Effets visuels : pics de glace animés dans Godot, pas encore branchés au combat ; restent les autres éléments et les états"],["","Icônes et illustrations : cartes, équipements, tatouages, états"],["","Habillage de l'interface : cadres de cartes, boutons, polices"]]},
 {n:9,t:"Multijoueur en ligne",s:"",l:"En dernier",pc:0,i:[
 ["","Serveur réutilisant le moteur"],["","Chat (et le Serment de Pureté)"]]}
 ];
@@ -146,8 +183,46 @@ document.getElementById("cards").innerHTML=P.map(p=>`<article class="card ${cls(
 const C=[["Cartes",79],["Tatouages",35],["Armes",25],["Équipements",19],["Boss",8],["Minions",8],["Cases spéciales",15],["Salles",8],["Insultes",14]];
 const mx=Math.max(...C.map(c=>c[1]));
 document.getElementById("inv").innerHTML=C.map(([a,n])=>`<div class="row"><span>${esc(a)}</span><div class="track"><div class="fill" style="width:${n/mx*100}%"></div></div><div class="n">${n}</div></div>`).join("");
-const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Chat","à concevoir"],["CaC ou Distance","confirmer l'étiquette de chaque arme et attaque"]];
+const O=[["États","le Gel et d'autres à décrire"],["Score","formule de fin de partie"],["Héros","ce qui les distingue les uns des autres"],["Donjon","types de salles, événements, condition de victoire"],["Valeurs en or","cartes, Lance, Pelle, contenu du marchand"],["Arme de départ","fixe, au hasard ou liée au héros ?"],["Hotseat","information cachée (mains, brouillard)"],["Périmètre de la V1","1 boss, 2 héros, une arène, un combat"],["Contenu à venir","cartes, équipements, événements"],["Chat","à concevoir"],["CaC ou Distance","confirmer l'étiquette de chaque arme et attaque"],["Palette","à quoi sert le Violet, et quelle couleur pour le soin ?"],["Animations","tout à la main, ou une IA entre les poses clés ?"]];
 document.getElementById("open").innerHTML=O.map(([a,b])=>`<li><b>${esc(a)}</b> <em>— ${esc(b)}</em></li>`).join("");
+// Chronologie en images. Pour ajouter un visuel : déposer le fichier dans docs/evolution/ (nom : AAAA-MM-JJ_sujet),
+// puis une ligne ici, à sa date. Vidéo .mp4 : mettre aussi une image .jpg du même nom (affichée avant la lecture).
+// w = qui l'a fait : "auteur" (dessin de l'auteur), "mixte" (dessin de l'auteur monté par Claude), "jeu" (capture), "claude", "ia" (essai de l'auteur avec une IA).
+const V=[
+["2026-12-18","jeu","Première maquette de l'écran de combat","Une image pour imaginer le jeu : plateau, main de cartes et journal.","maquette_combat.jpg"],
+["2026-12-18","jeu","Simulation de combat jouable","Deux héros contre le Liche, dans le navigateur. Capture de la version actuelle.","simulation.jpg"],
+["2026-12-21","auteur","Les 7 premières salles","Dessinées dans l'Éditeur de salles, avec leurs hauteurs, leurs trous et leurs pièges. Affichées ici par le jeu.","sept_salles.jpg"],
+["2026-12-23","jeu","Le combat se joue dans Godot","Des formes simples en attendant les dessins. Une attaque allume les cases touchées en rouge, une compétence fait sauter le personnage. Filmé le 2 janvier.","combat_godot.mp4"],
+["2026-12-28","claude","Mannequin d'essai","Première idée : un héros découpé en pièces, avec une robe qui ondule. Abandonnée le lendemain pour le dessin image par image.","mannequin.mp4"],
+["2026-12-29","auteur","Les deux premiers héros","Le bâton et la Trancheuse de Dragon. La croix donnera la couleur du joueur.","deux_heros.jpg"],
+["2026-12-29","ia","L'attaque de la Trancheuse","Un premier essai de mouvement. Il sert de modèle, ce n'est pas une image finale du jeu.","attaque_trancheuse.mp4"],
+["2026-12-29","mixte","Cinq joueurs, cinq couleurs","Les héros respirent au repos, et leur croix change de couleur : rouge, bleu, jaune, vert, violet.","couleurs_joueurs.mp4"],
+["2026-12-29","mixte","Couronne et cape accrochées","Chaque équipement est dessiné une seule fois, et le jeu le cale sur chaque image. Couronne et cape provisoires.","equipements.mp4"],
+["2026-12-29","mixte","Nettoyage automatique des images","Traits nets, trois couleurs et fond transparent, à partir de la vidéo.","nettoyage.jpg"],
+["2026-12-30","claude","Poses à décalquer","Le héros de dos et sa marche dans les 4 directions. Des modèles pour dessiner les poses finales.","marche.mp4"],
+["2026-12-30","auteur","Les cinq pics de glace","Le premier effet magique dessiné pour le jeu.","dessins_pics.jpg"],
+["2026-12-30","mixte","Les pics de glace animés","Montés dans Godot : un grand pic au hasard, des petits autour, des croix et des cercles. Pas encore branchés au combat.","pics_de_glace.mp4"],
+["2027-01-01","auteur","La palette de couleurs","Les couleurs de chaque élément, des joueurs et des objets. Planche mise en page par Claude.","palette.jpg"],
+["2027-01-02","claude","Gabarit de la case du sol","Le dessus et les deux faces, aux bonnes dimensions.","gabarit_case.jpg"]
+];
+// Le prochain visuel attendu (titre, texte), ou null.
+const NEXT=["La première case du sol","Le dessus et les deux faces, dessinés sur le gabarit."];
+const WHO={auteur:"Dessin de l'auteur",mixte:"Dessin de l'auteur, monté par Claude",jeu:"Le jeu",claude:"Préparé par Claude",ia:"Essai de l'auteur avec une IA vidéo"};
+const src=v=>"docs/evolution/"+v[0]+"_"+v[4],pic=v=>src(v).replace(/mp4$/,"jpg"),vid=v=>v[4].endsWith(".mp4");
+const dayName=d=>{const[y,m,j]=d.split("-").map(Number);return new Date(y,m-1,j).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})};
+document.getElementById("days").innerHTML=[...new Set(V.map(v=>v[0]))].sort().map(d=>`<div class="day"><h3>${dayName(d)}</h3><div class="shots">${V.map((v,i)=>v[0]!==d?"":`<figure class="shot"><button class="m" data-i="${i}" aria-label="${vid(v)?"Lire la vidéo":"Agrandir"} : ${esc(v[2])}">${vid(v)?`<video src="${src(v)}" poster="${pic(v)}" muted loop playsinline preload="none"></video>`:`<img src="${src(v)}" alt="" loading="lazy">`}</button><figcaption><span class="who ${v[1]}">${WHO[v[1]]}${vid(v)?" · vidéo":""}</span><b>${esc(v[2])}</b><p>${esc(v[3])}</p></figcaption></figure>`).join("")}</div></div>`).join("")+(NEXT?`<div class="day wait"><h3>Prochain visuel</h3><div class="shots"><div class="shot empty"><b>${esc(NEXT[0])}</b><p>${esc(NEXT[1])}</p></div></div></div>`:"");
+// Les vidéos tournent seules quand elles sont à l'écran, sauf si la personne préfère moins de mouvement.
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
+const seen=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.5});
+document.querySelectorAll("#days video").forEach(v=>seen.observe(v));
+}
+const big=document.getElementById("big"),bigM=document.getElementById("bigM");
+document.getElementById("days").onclick=e=>{const b=e.target.closest(".m");if(!b)return;const v=V[b.dataset.i];
+bigM.innerHTML=vid(v)?`<video src="${src(v)}" poster="${pic(v)}" muted loop playsinline controls autoplay></video>`:`<img src="${src(v)}" alt="${esc(v[2])}">`;
+document.getElementById("bigT").textContent=v[2];big.showModal()};
+document.getElementById("bigX").onclick=()=>big.close();
+big.onclick=e=>{if(e.target===big)big.close()};
+big.onclose=()=>{bigM.innerHTML=""};
 addEventListener("claude:export",e=>e.detail.setRows("#cards",P.flatMap(p=>p.i.map(([k,x])=>({Phase:p.n+" "+p.t,Statut:p.l,Tâche:x,Fait:k==="y"?"oui":k==="p"?"en cours":"non"})))));
 }
 </script>

@@ -9,7 +9,7 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 
 ## Règles de travail
 - **Architecture** : Engine (règles) / Input Layer / Render Layer, strictement séparés. L'Engine ne dépend ni de l'affichage ni du réseau.
-- **Phase actuelle : Phase 3** (interface visuelle minimale, placeholders). Les Phases 1 (moteur de combat) et 2 (plateau en logique pure) sont terminées. Le réseau vient en dernier.
+- **Phase actuelle : Phase 3** (interface visuelle minimale, placeholders). Les Phases 1 (moteur de combat) et 2 (plateau en logique pure) sont terminées. La Phase 8 (graphismes) avance en parallèle : règles dans `docs/assets.md`. Le réseau vient en dernier.
 - **Data-driven** : cartes, armes, états, équipements en CSV/JSON. Aucune carte codée en dur. Constantes dans un fichier de réglages.
 - **RNG** : un seul générateur seedé, jamais d'aléatoire libre (jets de dégâts compris).
 - **Langage** : GDScript avec typage statique ; tests avec GUT. Code en anglais, GDD et données en français (GDD §15).
@@ -23,6 +23,7 @@ Respecte le vocabulaire du GDD (§4) : **Personnage** (héros, boss, minions, in
 - **Éditeur de salles** : `salles.html` (artifact « Éditeur de salles », slug `0a50c4e2-c0c6-4d0b-9f84-66a47b2b4de7`). L'utilisateur y dessine ses salles ; elles sont gardées dans la base de l'artifact (collection `salles`, un document par salle : `nom`, `description`, `lignes`, `hauteurs`). Pour récupérer ses salles, lis-les avec `db_list` (slug ci-dessus, collection `salles`) et écris-les dans `data/salles/<nom>.txt`. Après une modification de `salles.html`, de `data/legende_salles.csv` ou de `data/cases.csv`, republie l'artifact avec `publish_files` : `index.html` = `salles.html`, `data/legende_salles.csv`, `data/cases.csv`, `data/salles/salle_essai.txt`. Un nouveau symbole de la légende a besoin d'une apparence dans `LOOK` (salles.html).
 - **Minions en réserve** : quand on prépare un **nouveau boss**, rappelle à l'utilisateur les minions en réserve (GDD §4, `boss = reserve` dans `minions.csv` : Bandit…) et propose-les.
 - **Roadmap** : après chaque étape importante, mets à jour `roadmap.html` (statuts, tâches, inventaire du contenu compté dans `data/`, questions ouvertes) sans changer son style.
+- **Chronologie en images** (demandée par l'utilisateur) : chaque nouveau visuel (dessin de l'utilisateur, montage, capture importante du jeu) est ajouté à la section « L'évolution en images » de `roadmap.html`. Dépose le fichier dans `docs/evolution/` (`AAAA-MM-JJ_sujet.jpg`, ou `.mp4` avec une image `.jpg` du même nom), puis ajoute sa ligne dans la liste `V` en disant qui l'a fait, et mets `NEXT` à jour. Republie l'artifact « Roadmap du jeu » (slug `ed8d6d3a-3810-4abb-a7bc-651ab2019087`) avec `publish_files` : `index.html` = `roadmap.html`, et les nouveaux fichiers sous `docs/evolution/`.
 
 ## Code
 - `engine/` : le moteur (règles seules). `input/` : qui choisit les actions. `render/` : l'affichage. `tests/unit/` : tests GUT. `tools/` : scripts à lancer.
