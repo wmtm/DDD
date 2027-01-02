@@ -76,6 +76,15 @@ Tout est dessiné **à la même échelle**, celle de la case du GDD (§3).
   - **Un seul dessin, modifié par le jeu** : inclinaison, taille, miroir et départ légèrement différents. Par défaut : ± 10°, ± 10 % de taille, départ décalé de 0 à 0,15 s, à régler à l'œil. Un pic de glace s'incline autour de sa base : dessiner celle-ci au centre du losange.
   - Ces variations ne sont que de l'affichage. Elles se calculent à partir de la case, **jamais avec le générateur du moteur**, pour ne pas changer les tirages du combat.
 
+### Cases du sol (proposé)
+
+Gabarit : `docs/gabarits/gabarit_case.png` (et `.svg`), 1024 × 1024, centre du dessus en (512, 256). Claude découpe et assemble l'image de bloc 256 × 328 du GDD §3.
+
+- **Dessus** : 512 × 256 sur le dessin, 3 ou 4 variantes de sol pour éviter la répétition.
+- **Faces** : 1 gauche et 1 droite par matière, réutilisées sous tous les dessus. Visibles au bord du plateau, autour des trous et sous les cases hautes. Le bas se raccorde avec le haut, car une case peut monter jusqu'au niveau 20. Face gauche plus claire : la lumière vient d'en haut à gauche.
+- **Cases spéciales** (runes, pièges, flèches) : seulement le motif, sur fond transparent, posé par le jeu sur un sol normal.
+- **Murs, obstacles** : dessin à part, sur `gabarit_effet` (base dans le losange).
+
 ## 3. Directions
 
 On dessine **2 vues**. Les 2 autres sont leur **miroir**, fait par le jeu.
